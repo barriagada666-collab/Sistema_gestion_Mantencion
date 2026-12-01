@@ -1,6 +1,6 @@
-Imports System.Collections.Generic
+﻿Imports System.Collections.Generic
 Imports System.Data
-Imports System.Data.SqlClient
+Imports Microsoft.Data.SqlClient
 Imports System.Drawing
 Imports System.Windows.Forms
 

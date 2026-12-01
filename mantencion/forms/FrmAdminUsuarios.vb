@@ -7,11 +7,9 @@ Public Class FrmAdminUsuarios
     Private _modoEdicion As Boolean = False
     Private _cargando As Boolean = False
 
-    Private ReadOnly Property GrillasPermisos As DataGridView()
-        Get
-            Return New DataGridView() {grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores}
-        End Get
-    End Property
+    Private Function ObtenerGrillasPermisos() As DataGridView()
+        Return New DataGridView() {grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores}
+    End Function
 
     Private Sub FrmAdminUsuarios_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
@@ -92,7 +90,7 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub ConfirmarEdicionGrillasPermisos()
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla IsNot Nothing AndAlso grilla.IsCurrentCellInEditMode Then
                 grilla.EndEdit()
             End If
@@ -102,7 +100,7 @@ Public Class FrmAdminUsuarios
     Private Function RecolectarPermisosGrillas() As Dictionary(Of Integer, Boolean)
         ConfirmarEdicionGrillasPermisos()
         Dim mapa As New Dictionary(Of Integer, Boolean)()
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)
@@ -120,7 +118,7 @@ Public Class FrmAdminUsuarios
     End Function
 
     Private Sub AplicarMapaPermisosAGrillas(ByVal mapa As Dictionary(Of Integer, Boolean))
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing OrElse grilla.Columns.Count < 3 Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)
@@ -140,7 +138,7 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub MarcarTodosLosPermisos(ByVal estado As Boolean)
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing OrElse grilla.Columns.Count < 3 Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)

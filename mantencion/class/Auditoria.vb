@@ -1,4 +1,4 @@
-﻿Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class Auditoria
     Public Sub CrgInfAuditoria(ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DS As DataSet)

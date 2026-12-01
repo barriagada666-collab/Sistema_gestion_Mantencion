@@ -14,12 +14,6 @@ Partial Class Login
             MyBase.Dispose(disposing)
         End Try
     End Sub
-    Friend WithEvents UsernameLabel As System.Windows.Forms.Label
-    Friend WithEvents PasswordLabel As System.Windows.Forms.Label
-    Friend WithEvents User As System.Windows.Forms.TextBox
-    Friend WithEvents Password As System.Windows.Forms.TextBox
-    Friend WithEvents OK As System.Windows.Forms.Button
-    Friend WithEvents Cancel As System.Windows.Forms.Button
 
     'Requerido por el Diseñador de Windows Forms
     Private components As System.ComponentModel.IContainer
@@ -131,6 +125,12 @@ Partial Class Login
         Me.PerformLayout()
 
     End Sub
+    Friend WithEvents UsernameLabel As System.Windows.Forms.Label
+    Friend WithEvents PasswordLabel As System.Windows.Forms.Label
+    Friend WithEvents User As System.Windows.Forms.TextBox
+    Friend WithEvents Password As System.Windows.Forms.TextBox
+    Friend WithEvents OK As System.Windows.Forms.Button
+    Friend WithEvents Cancel As System.Windows.Forms.Button
     Friend WithEvents pnlLateral As System.Windows.Forms.Panel
 
 End Class

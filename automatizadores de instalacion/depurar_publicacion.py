@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Depura una carpeta de publicación autocontenida (.NET 8 WinForms) eliminando:
+Depura una carpeta de publicación autocontenida (.NET 11 WinForms) eliminando:
   - Ensamblados y nativos exclusivos de WPF (no usados por Windows Forms)
   - Símbolos de depuración y herramientas de diagnóstico (.pdb, .xml, createdump, mscordaccore, DiaSymReader)
   - Carpetas de idiomas extranjeros (conserva únicamente 'es')

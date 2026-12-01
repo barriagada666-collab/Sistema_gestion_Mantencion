@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Public Class frm_OT
     Dim utilitario As New Utilitarios
     Public id_nodo_ot_select As String

@@ -1,14 +1,43 @@
-Imports System.Data.SqlClient
+Imports Microsoft.Data.SqlClient
 Imports System.Configuration
 Imports System.IO
 Imports System.Xml
 
 Public Class Conexion
 
-    Private Shared ReadOnly DefaultConnectionString As String = "Data Source = SrvMagicInfo; Initial Catalog = mantencion; User Id = mantencion; Password = cambiaso"
+    Private Shared ReadOnly DefaultConnectionString As String = "Data Source=SrvMagicInfo;Initial Catalog=mantencion;User Id=mantencion;Password=cambiaso;Encrypt=Optional;TrustServerCertificate=True"
     Private Shared ReadOnly _estadoLock As New Object()
 
     Private Shared _connectionStringCache As String = Nothing
+
+    ''' <summary>
+    ''' Normaliza un SqlConnectionStringBuilder garantizando compatibilidad TLS/LAN en Microsoft.Data.SqlClient.
+    ''' </summary>
+    Private Shared Function NormalizarBuilder(ByVal cadena As String, Optional ByVal aplicarPool As Boolean = True) As SqlConnectionStringBuilder
+        Dim sb As New SqlConnectionStringBuilder(cadena)
+        sb.Encrypt = SqlConnectionEncryptOption.Optional
+        sb.TrustServerCertificate = True
+        If aplicarPool Then
+            sb.Pooling = True
+            If sb.MinPoolSize < 5 Then sb.MinPoolSize = 5
+            If sb.MaxPoolSize < 100 Then sb.MaxPoolSize = 100
+            If sb.ConnectTimeout < 5 Then
+                sb.ConnectTimeout = 10
+            ElseIf sb.ConnectTimeout > 120 Then
+                sb.ConnectTimeout = 120
+            End If
+            sb.Enlist = False
+            sb.PacketSize = 8192
+            sb.MultipleActiveResultSets = True
+            sb.LoadBalanceTimeout = 0
+        End If
+        If String.IsNullOrEmpty(sb.ApplicationName) OrElse
+           sb.ApplicationName = ".Net SqlClient Data Provider" OrElse
+           sb.ApplicationName = "Core Microsoft SqlClient Data Provider" Then
+            sb.ApplicationName = "Sistema de Gestion Mantencion"
+        End If
+        Return sb
+    End Function
 
     ''' <summary>
     ''' Cadena de conexión original de fábrica de Cambiaso Hnos. S.A.C.
@@ -70,14 +99,18 @@ Public Class Conexion
 
         Dim cadena As String = DefaultConnectionString
 
-        ' 1. Prioridad: archivo de usuario en LocalApplicationData (sobreviene a actualizaciones y no requiere admin)
-        ' 2. Respaldo: archivo portable junto al ejecutable
+        ' 1. En modo portable (portable.mode), priorizar conexion_servidor.cfg junto al ejecutable
+        ' 2. En modo instalado, priorizar archivo de usuario en LocalApplicationData (sobreviene a actualizaciones)
         ' 3. Respaldo: ConfigurationManager (.config XML)
         Try
             Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
             Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
+            Dim preferirPortable As Boolean = Utilitarios.EsModoPortable()
 
-            If File.Exists(rutaUsuarioCfg) Then
+            If preferirPortable AndAlso File.Exists(rutaPortableCfg) Then
+                Dim contenido As String = File.ReadAllText(rutaPortableCfg).Trim()
+                If Not String.IsNullOrEmpty(contenido) Then cadena = contenido
+            ElseIf File.Exists(rutaUsuarioCfg) Then
                 Dim contenido As String = File.ReadAllText(rutaUsuarioCfg).Trim()
                 If Not String.IsNullOrEmpty(contenido) Then cadena = contenido
             ElseIf File.Exists(rutaPortableCfg) Then
@@ -94,23 +127,7 @@ Public Class Conexion
 
         ' Pool de conexiones de alto rendimiento para reutilizar sockets y acelerar todas las consultas
         Try
-            Dim sb As New SqlConnectionStringBuilder(cadena)
-            sb.Pooling = True
-            If sb.MinPoolSize < 5 Then sb.MinPoolSize = 5
-            If sb.MaxPoolSize < 100 Then sb.MaxPoolSize = 100
-            If sb.ConnectTimeout < 5 Then
-                sb.ConnectTimeout = 10
-            ElseIf sb.ConnectTimeout > 120 Then
-                sb.ConnectTimeout = 120
-            End If
-            sb.Enlist = False
-            sb.PacketSize = 8192
-            sb.MultipleActiveResultSets = True
-            sb.LoadBalanceTimeout = 0
-            If String.IsNullOrEmpty(sb.ApplicationName) OrElse sb.ApplicationName = ".Net SqlClient Data Provider" Then
-                sb.ApplicationName = "Sistema de Gestion Mantencion"
-            End If
-            cadena = sb.ConnectionString
+            cadena = NormalizarBuilder(cadena, True).ConnectionString
         Catch
         End Try
 
@@ -265,7 +282,7 @@ Public Class Conexion
     ''' </summary>
     Public Shared Function ProbarConexion(ByVal cadena As String) As (Exito As Boolean, Mensaje As String)
         Try
-            Dim sb As New SqlConnectionStringBuilder(cadena)
+            Dim sb As SqlConnectionStringBuilder = NormalizarBuilder(cadena, False)
             sb.ConnectTimeout = 5
             Using testCnx As New SqlConnection(sb.ConnectionString)
                 testCnx.Open()
@@ -286,36 +303,54 @@ Public Class Conexion
             If String.IsNullOrWhiteSpace(nuevaCadena) Then
                 Return (False, "La cadena de conexión no puede estar vacía.")
             End If
-            ' Validar sintaxis de cadena de conexión antes de persistir
-            Dim sbValid As New SqlConnectionStringBuilder(nuevaCadena)
+            ' Validar sintaxis y normalizar parámetros TLS/LAN antes de persistir
+            Dim sbValid As SqlConnectionStringBuilder = NormalizarBuilder(nuevaCadena, False)
             Dim cadenaValidada As String = sbValid.ConnectionString
 
             Dim timestamp As String = DateTime.Now.ToString("yyyyMMdd_HHmmss")
+            Dim esPortable As Boolean = Utilitarios.EsModoPortable()
+            Dim guardadoPortable As Boolean = False
 
-            ' 1. Guardar en LocalApplicationData (siempre escribible sin privilegios de administrador en Windows)
-            Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
-            Dim dirUsuario As String = Path.GetDirectoryName(rutaUsuarioCfg)
-            If Not String.IsNullOrWhiteSpace(dirUsuario) AndAlso Not Directory.Exists(dirUsuario) Then
-                Directory.CreateDirectory(dirUsuario)
-            End If
-            If File.Exists(rutaUsuarioCfg) Then
-                File.Copy(rutaUsuarioCfg, rutaUsuarioCfg & "." & timestamp & ".bak", True)
-                DepurarBackupsConfig(dirUsuario, Path.GetFileName(rutaUsuarioCfg))
-            End If
-            File.WriteAllText(rutaUsuarioCfg, cadenaValidada)
-
-            ' 2. Copia best-effort en directorio base (instalaciones portables o desarrollo)
-            Try
-                Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
-                If Not String.Equals(rutaPortableCfg, rutaUsuarioCfg, StringComparison.OrdinalIgnoreCase) Then
+            If esPortable Then
+                ' En modo portable: guardar exclusivamente dentro de la carpeta portable (sin alterar el perfil del equipo anfitrión)
+                Try
+                    Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
                     If File.Exists(rutaPortableCfg) Then
                         File.Copy(rutaPortableCfg, rutaPortableCfg & "." & timestamp & ".bak", True)
                         DepurarBackupsConfig(Path.GetDirectoryName(rutaPortableCfg), Path.GetFileName(rutaPortableCfg))
                     End If
                     File.WriteAllText(rutaPortableCfg, cadenaValidada)
+                    guardadoPortable = True
+                Catch
+                End Try
+            End If
+
+            If Not guardadoPortable Then
+                ' 1. Guardar en LocalApplicationData (siempre escribible sin privilegios de administrador en Windows)
+                Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
+                Dim dirUsuario As String = Path.GetDirectoryName(rutaUsuarioCfg)
+                If Not String.IsNullOrWhiteSpace(dirUsuario) AndAlso Not Directory.Exists(dirUsuario) Then
+                    Directory.CreateDirectory(dirUsuario)
                 End If
-            Catch
-            End Try
+                If File.Exists(rutaUsuarioCfg) Then
+                    File.Copy(rutaUsuarioCfg, rutaUsuarioCfg & "." & timestamp & ".bak", True)
+                    DepurarBackupsConfig(dirUsuario, Path.GetFileName(rutaUsuarioCfg))
+                End If
+                File.WriteAllText(rutaUsuarioCfg, cadenaValidada)
+
+                ' 2. Copia best-effort en directorio base (instalaciones portables o desarrollo)
+                Try
+                    Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
+                    If Not String.Equals(rutaPortableCfg, rutaUsuarioCfg, StringComparison.OrdinalIgnoreCase) Then
+                        If File.Exists(rutaPortableCfg) Then
+                            File.Copy(rutaPortableCfg, rutaPortableCfg & "." & timestamp & ".bak", True)
+                            DepurarBackupsConfig(Path.GetDirectoryName(rutaPortableCfg), Path.GetFileName(rutaPortableCfg))
+                        End If
+                        File.WriteAllText(rutaPortableCfg, cadenaValidada)
+                    End If
+                Catch
+                End Try
+            End If
 
             ' 3. Actualizar también en el archivo XML de configuración (.dll.config) si es escribible
             Try

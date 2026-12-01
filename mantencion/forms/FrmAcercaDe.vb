@@ -56,7 +56,7 @@ Public Class FrmAcercaDe
     Public Sub CargarDatosAcercaDe()
         Dim info As Utilitarios.InformacionInstalacion = Utilitarios.ObtenerInformacionInstalacion()
         Dim arq As String = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()
-        lblValorVersion.Text = "v" & info.Version & " LTS"
+        lblValorVersion.Text = "v" & info.Version
         lblValorFechaInstalacion.Text = info.FechaHoraInstalacion
         lblValorCompilacion.Text = String.Format("{0} ({1} · {2})", info.VersionArchivo, RuntimeInformation.FrameworkDescription, arq)
         lblValorOrigen.Text = info.OrigenRegistro

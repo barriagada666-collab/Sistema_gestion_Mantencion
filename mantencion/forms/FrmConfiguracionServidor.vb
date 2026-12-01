@@ -1,7 +1,7 @@
 Imports System
 Imports System.Drawing
 Imports System.Windows.Forms
-Imports System.Data.SqlClient
+Imports Microsoft.Data.SqlClient
 
 Public Class FrmConfiguracionServidor
     Inherits Form
@@ -361,6 +361,8 @@ Public Class FrmConfiguracionServidor
         sb.Password = txtPassword.Text
         sb.ConnectTimeout = CInt(numTimeout.Value)
         sb.Pooling = True
+        sb.Encrypt = SqlConnectionEncryptOption.Optional
+        sb.TrustServerCertificate = True
         sb.ApplicationName = "Sistema de Gestion Mantencion"
         Return sb.ConnectionString
     End Function

@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Public Class FrmMp
     Public DS2 As New DataSet
     Public DST_TAREAS As New DataSet

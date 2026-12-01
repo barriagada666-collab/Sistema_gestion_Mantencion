@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class Sintoma
     Public Sub crgCmbSintoma(ByRef combo As ComboBox)

@@ -1,7 +1,0 @@
-Archivo: Instalador_Sistema_Mantencion_v2026.2.3.exe
-Versión: 2026.2.3
-Tamaño: 41.47 MB (43484210 bytes)
-Fecha Generación: 2026-11-24 15:41:18
-Plataforma: Microsoft .NET 8 LTS (Windows x64 - Autocontenido)
-Algoritmo: SHA-256
-Hash: 64A25499BA2C14A0DA1E286647A920698BB925322B7F8ABCB856A499798FAD2A

@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Public Class FrmInfMantPrev
     Public id_nodo_select As String = ""
     Public nombre_nodo_select As String = ""
@@ -7,7 +7,7 @@ Public Class FrmInfMantPrev
     Private _cargandoFiltros As Boolean = False
     Private _buscando As Boolean = False
     Private _ultimoIdMpCargado As String = ""
-    Friend WithEvents chkSoloCicloGantt As CheckBox
+    Friend chkSoloCicloGantt As CheckBox
 
     Private Sub FrmInfMantPrev_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True

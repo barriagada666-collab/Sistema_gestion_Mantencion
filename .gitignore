@@ -19,7 +19,7 @@ mantencion/obj/
 Backup/
 
 # Carpetas temporales de empaquetado (los releases finales se conservan en Instalador/)
-nupkg/
+portable-staging/
 
 # Credenciales locales y tokens (no sincronizar con Git)
 .github_token

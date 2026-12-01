@@ -1,11 +1,11 @@
-name: CI/CD - Compilación y Empaquetado (.NET 8 x64)
+name: CI/CD - Compilación y Empaquetado (.NET 11 x64 + Inno Setup 7)
 
 on:
   push:
     branches:
       - main
       - master
-      - migracion-net8
+      - migracion-net11
     paths-ignore:
       - '**.md'
       - '.gitignore'
@@ -15,11 +15,11 @@ on:
     branches:
       - main
       - master
+      - migracion-net11
   workflow_dispatch:
 
 permissions:
   contents: write
-  packages: write
 
 jobs:
   resolve-version:
@@ -49,7 +49,7 @@ jobs:
           echo "Versión resuelta: $APP_VER (Tag: v$APP_VER)"
 
   build-and-package:
-    name: Build, Publicación Autocontenida e Instalador
+    name: Build .NET 11, Instalador Inno Setup 7 y Paquete Portable
     needs: resolve-version
     runs-on: windows-latest
 
@@ -59,36 +59,70 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: 2. Configurar Microsoft .NET 8 SDK
+      - name: 2. Configurar Microsoft .NET 11 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '11.0.x'
 
       - name: 3. Cachear Paquetes NuGet
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.vbproj') }}
+          key: ${{ runner.os }}-net11-nuget-${{ hashFiles('**/*.vbproj') }}
           restore-keys: |
-            ${{ runner.os }}-nuget-
+            ${{ runner.os }}-net11-nuget-
 
-      - name: 4. Instalar Inno Setup 6
+      - name: 4. Instalar Inno Setup 7 (64-bit)
         run: |
-          choco install innosetup --no-progress --no-color
-          echo "C:\Program Files (x86)\Inno Setup 6" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $iscc = $null
+          $searchPaths = @(
+            "C:\Program Files\Inno Setup 7\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 7\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe"
+          )
+
+          foreach ($p in $searchPaths) {
+            if (Test-Path $p) { $iscc = $p; break }
+          }
+
+          if (-not $iscc) {
+            $isExe = Join-Path $env:TEMP "innosetup-7-x64.exe"
+            try {
+              Invoke-WebRequest -Uri "https://jrsoftware.org/download.php/is.exe" -OutFile $isExe -TimeoutSec 120
+              $p = Start-Process -FilePath $isExe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /ALLUSERS" -Wait -PassThru
+              if ($p.ExitCode -ne 0) { throw "Inno Setup installer exit code $($p.ExitCode)" }
+            } catch {
+              Write-Host "[AVISO] Descarga directa falló ($_); instalando vía winget JRSoftware.InnoSetup.7..."
+              winget install --id JRSoftware.InnoSetup.7 --silent --accept-package-agreements --accept-source-agreements
+            }
+
+            foreach ($p in $searchPaths) {
+              if (Test-Path $p) { $iscc = $p; break }
+            }
+          }
+
+          if (-not $iscc) {
+            Write-Error "No se encontró ISCC.exe de Inno Setup 7 tras la instalación."
+            exit 1
+          }
+          $isccDir = Split-Path $iscc -Parent
+          $isccDir | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "ISCC7_EXE=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Inno Setup 7 localizado en: $iscc"
+          & $iscc /? 2>&1 | Select-Object -First 4
 
       - name: 5. Restaurar Dependencias NuGet
         run: |
-          dotnet restore mantencion.sln
+          dotnet restore mantencion.sln --nologo
 
-      - name: 6. Compilar Solución (Debug y Release)
+      - name: 6. Compilar Solución (Debug y Release sin advertencias)
         run: |
           dotnet build mantencion.sln -c Debug --no-restore --no-incremental --nologo
           dotnet build mantencion.sln -c Release --no-restore --no-incremental --nologo
 
       - name: 7. Publicar Aplicación Autocontenida (Self-Contained win-x64)
         run: |
-          $publishDir = "mantencion\bin\Release\net8-selfcontained-x64"
+          $publishDir = "mantencion\bin\Release\net11-selfcontained-x64"
           if (Test-Path $publishDir) {
               Remove-Item $publishDir -Recurse -Force
           }
@@ -101,7 +135,7 @@ jobs:
               exit $LASTEXITCODE
           }
 
-          # Prueba rápida de arranque en Windows (valida deps.json y ausencia de ensamblados faltantes)
+          # Prueba rápida de arranque en Windows x64 (.NET 11)
           $exePath = Join-Path $publishDir "Sistema de Gestion Mantencion.exe"
           $proc = Start-Process -FilePath $exePath -WorkingDirectory $publishDir -PassThru
           Start-Sleep -Seconds 5
@@ -110,9 +144,9 @@ jobs:
               exit 1
           }
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-          Write-Host "✓ Arranque en Windows 64-bit verificado tras depuración."
+          Write-Host "✓ Arranque en Windows 64-bit (.NET 11) verificado tras depuración."
 
-      - name: 8. Compilar Instalador con Inno Setup
+      - name: 8. Compilar Instalador Zero-Dependency con Inno Setup 7
         run: |
           $appVer = "${{ needs.resolve-version.outputs.version }}"
           @"
@@ -121,84 +155,144 @@ jobs:
           #define MyAppFileVersion "$appVer.0"
           #define MyAppTagVersion "v$appVer"
           "@ | Set-Content -Path "version.iss" -Encoding UTF8
-          iscc Setup_Mantencion.iss
+          & $env:ISCC7_EXE Setup_Mantencion.iss
+          if ($LASTEXITCODE -ne 0) {
+              Write-Error "Inno Setup 7 falló con código $LASTEXITCODE"
+              exit $LASTEXITCODE
+          }
 
-      - name: 9. Validar y Calcular Hash SHA256 del Instalador
+      - name: 9. Empaquetar Paquete Portable Zero-Dependency (.zip) y Verificar Arranque
+        run: |
+          $appVer = "${{ needs.resolve-version.outputs.version }}"
+          $publishDir = "mantencion\bin\Release\net11-selfcontained-x64"
+          $stagingRoot = "portable-staging"
+          $portableFolder = Join-Path $stagingRoot "Sistema_Mantencion_v${appVer}_Portable"
+          $zipPath = "Instalador\Sistema_Mantencion_v${appVer}_Portable_x64.zip"
+
+          if (Test-Path $stagingRoot) { Remove-Item $stagingRoot -Recurse -Force }
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          New-Item -ItemType Directory -Path $portableFolder -Force | Out-Null
+
+          Copy-Item -Path "$publishDir\*" -Destination $portableFolder -Recurse -Force
+          $tplDst = Join-Path $portableFolder "plantillas"
+          if (-not (Test-Path $tplDst)) { New-Item -ItemType Directory -Path $tplDst -Force | Out-Null }
+          Copy-Item -Path "mantencion\plantillas\*.xls" -Destination $tplDst -Force
+          Copy-Item -Path "mantencion\icons\app_icon.ico" -Destination $portableFolder -Force
+
+          "PORTABLE=1`r`nVERSION=$appVer`r`n" | Set-Content -Path (Join-Path $portableFolder "portable.mode") -Encoding UTF8
+          @"
+          Sistema de Gestión Departamento Mantención — v$appVer (Paquete Portable Windows 64 bits)
+          Cambiaso Hnos. S.A.C. — División de Mantención Industrial
+
+          USO RÁPIDO (ZERO-DEPENDENCY):
+          1. Descomprima esta carpeta completa en una ruta escribible (ej. C:\Temp\Sistema_Mantencion_Portable).
+          2. Ejecute 'Sistema de Gestion Mantencion.exe'. No requiere instalación previa ni runtime externo (.NET 11 incluido).
+          3. En modo portable, la configuración de servidor y los logs se conservan dentro de esta misma carpeta.
+          "@ | Set-Content -Path (Join-Path $portableFolder "LEEME_PORTABLE.txt") -Encoding UTF8
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+              (Resolve-Path $stagingRoot).Path,
+              (Join-Path (Get-Location).Path $zipPath),
+              [System.IO.Compression.CompressionLevel]::SmallestSize,
+              $false
+          )
+          Remove-Item $stagingRoot -Recurse -Force
+
+          # Smoke test del paquete portable descomprimido
+          $qaPortable = Join-Path $env:TEMP "qa_portable_ci"
+          if (Test-Path $qaPortable) { Remove-Item $qaPortable -Recurse -Force }
+          [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $zipPath).Path, $qaPortable)
+          $pExe = Join-Path $qaPortable "Sistema_Mantencion_v${appVer}_Portable\Sistema de Gestion Mantencion.exe"
+          $pProc = Start-Process -FilePath $pExe -WorkingDirectory (Split-Path $pExe -Parent) -PassThru
+          Start-Sleep -Seconds 5
+          if ($pProc.HasExited) {
+              Write-Error "El paquete portable finalizó prematuramente con código $($pProc.ExitCode)"
+              exit 1
+          }
+          Stop-Process -Id $pProc.Id -Force -ErrorAction SilentlyContinue
+          Remove-Item $qaPortable -Recurse -Force -ErrorAction SilentlyContinue
+          Write-Host "✓ Paquete Portable Zero-Dependency generado y verificado."
+
+      - name: 10. Validar y Calcular Hashes SHA-256 (Instalador y Portable)
         id: verify
         run: |
           $appVer = "${{ needs.resolve-version.outputs.version }}"
           $installer = "Instalador\Instalador_Sistema_Mantencion_v$appVer.exe"
-          if (-not (Test-Path $installer)) {
-              Write-Error "El instalador no fue generado en la ruta esperada: $installer"
-              exit 1
-          }
-          $item = Get-Item $installer
-          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash
-          $sizeMb = [Math]::Round($item.Length / 1MB, 2)
+          $portable = "Instalador\Sistema_Mantencion_v${appVer}_Portable_x64.zip"
+          if (-not (Test-Path $installer)) { Write-Error "Falta el instalador: $installer"; exit 1 }
+          if (-not (Test-Path $portable)) { Write-Error "Falta el paquete portable: $portable"; exit 1 }
+
+          $exeItem = Get-Item $installer
+          $exeHash = (Get-FileHash $installer -Algorithm SHA256).Hash
+          $exeSizeMb = [Math]::Round($exeItem.Length / 1MB, 2)
+
+          $zipItem = Get-Item $portable
+          $zipHash = (Get-FileHash $portable -Algorithm SHA256).Hash
+          $zipSizeMb = [Math]::Round($zipItem.Length / 1MB, 2)
 
           Write-Host "==========================================" -ForegroundColor Cyan
-          Write-Host "Instalador generado exitosamente:" -ForegroundColor Green
-          Write-Host "Archivo : $($item.Name)" -ForegroundColor White
-          Write-Host "Tamaño  : $sizeMb MB ($($item.Length) bytes)" -ForegroundColor White
-          Write-Host "SHA256  : $hash" -ForegroundColor Yellow
+          Write-Host "Instalador: $($exeItem.Name) ($exeSizeMb MB) SHA256=$exeHash" -ForegroundColor Green
+          Write-Host "Portable  : $($zipItem.Name) ($zipSizeMb MB) SHA256=$zipHash" -ForegroundColor Green
           Write-Host "==========================================" -ForegroundColor Cyan
 
-          # Guardar información en archivo de texto para los artefactos
           $info = @"
-          Archivo: $($item.Name)
           Versión: $appVer
-          Tamaño: $sizeMb MB ($($item.Length) bytes)
           Fecha Generación: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-          Plataforma: Microsoft .NET 8 LTS (Windows x64 - Autocontenido)
+          Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
           Algoritmo: SHA-256
-          Hash: $hash
+
+          [Instalador Windows]
+          Archivo: $($exeItem.Name)
+          Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
+          Hash: $exeHash
+
+          [Paquete Portable]
+          Archivo: $($zipItem.Name)
+          Tamaño: $zipSizeMb MB ($($zipItem.Length) bytes)
+          Hash: $zipHash
           "@
-          Set-Content -Path "Instalador\checksums_sha256.txt" -Value $info
+          Set-Content -Path "Instalador\checksums_sha256.txt" -Value $info -Encoding UTF8
 
-      - name: 10. Empaquetar y Publicar en GitHub Packages (NuGet)
-        if: github.ref == 'refs/heads/main'
-        run: |
-          dotnet pack mantencion\mantencion.vbproj -c Release -o nupkg
-          dotnet nuget push nupkg\*.nupkg --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate
-
-      - name: 11. Publicar Artefacto - Instalador Oficial y Paquete NuGet
+      - name: 11. Publicar Artefacto - Instalador y Paquete Portable
         uses: actions/upload-artifact@v7
         with:
           name: Instalador-Sistema-Mantencion-v${{ needs.resolve-version.outputs.version }}
           path: |
             Instalador/Instalador_Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}.exe
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_Portable_x64.zip
             Instalador/checksums_sha256.txt
-            nupkg/*.nupkg
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
 
       - name: 12. Publicar en GitHub Releases (Oficial)
         uses: softprops/action-gh-release@v3
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migracion-net11'
         with:
           tag_name: ${{ needs.resolve-version.outputs.tag }}
-          name: Sistema de Gestión Mantención ${{ needs.resolve-version.outputs.tag }} LTS
+          name: Sistema de Gestión Mantención ${{ needs.resolve-version.outputs.tag }} (.NET 11)
           draft: false
           prerelease: false
           files: |
             Instalador/Instalador_Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}.exe
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_Portable_x64.zip
             Instalador/checksums_sha256.txt
-            nupkg/*.nupkg
           token: ${{ secrets.GITHUB_TOKEN }}
 
   sync-installers-to-repo:
-    name: Sincronizar Instaladores Oficiales en Carpeta /Instalador
+    name: Sincronizar Instalador y Portable en Carpeta /Instalador
     needs: [resolve-version, build-and-package]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/migracion-net11'
     runs-on: ubuntu-24.04
 
     steps:
       - name: Descargar Código Fuente (Checkout)
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Descargar Artefactos Windows y NuGet
+      - name: Descargar Artefactos Windows (Instalador y Portable)
         uses: actions/download-artifact@v8
         with:
           name: Instalador-Sistema-Mantencion-v${{ needs.resolve-version.outputs.version }}
@@ -209,23 +303,21 @@ jobs:
           mkdir -p Instalador
           find Instalador -maxdepth 1 -type f ! -name 'README.md' -delete
           cp -fv temp-win/Instalador/* Instalador/ 2>/dev/null || cp -fv temp-win/* Instalador/ 2>/dev/null || true
-          if [ -d "temp-win/nupkg" ]; then cp -fv temp-win/nupkg/*.nupkg Instalador/ 2>/dev/null || true; fi
           rm -rf temp-win
           ls -la Instalador/
 
-      - name: Commit, Push a main y Actualizar Tag ${{ needs.resolve-version.outputs.tag }}
+      - name: Commit, Push a ${{ github.ref_name }} y Actualizar Tag ${{ needs.resolve-version.outputs.tag }}
         run: |
           TAG_NAME="${{ needs.resolve-version.outputs.tag }}"
+          BRANCH_NAME="${{ github.ref_name }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A Instalador/
           if git diff --staged --quiet; then
             echo "No hay cambios pendientes en Instalador/."
           else
-            git commit -m "chore(release): actualizar instaladores $TAG_NAME en /Instalador [skip ci]"
-            git push origin main
+            git commit -m "chore(release): actualizar instalador y portable $TAG_NAME en /Instalador [skip ci]"
+            git push origin "$BRANCH_NAME"
           fi
           git tag -f "$TAG_NAME" HEAD
           git push origin "$TAG_NAME" --force
-
-

@@ -1,19 +1,19 @@
 ﻿<#
 .SYNOPSIS
     Actualiza y sincroniza centralizadamente la versión del proyecto en VERSION.txt,
-    version.iss (Inno Setup), mantencion.vbproj, InfoSoftware.rtf y las gráficas del instalador.
+    version.iss (Inno Setup 7), mantencion.vbproj, InfoSoftware.rtf, pantallas de
+    versión y las 4 gráficas del asistente del instalador.
 .EXAMPLE
-    .\Actualizar_Version.ps1 -NuevaVersion 2026.2.3
+    .\Actualizar_Version.ps1 -NuevaVersion 2026.3.0
     .\Actualizar_Version.ps1 -IncrementarPatch
-    .\Actualizar_Version.ps1 -IncrementarMinor -NotasVersion "Mejoras en Carta Gantt"
+    .\Actualizar_Version.ps1 -IncrementarMinor
 #>
 
 [CmdletBinding()]
 param(
     [string]$NuevaVersion,
     [switch]$IncrementarPatch,
-    [switch]$IncrementarMinor,
-    [string]$NotasVersion
+    [switch]$IncrementarMinor
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,7 +28,7 @@ if (-not (Test-Path (Join-Path $rootDir "mantencion\mantencion.vbproj"))) {
 }
 
 $versionFile = Join-Path $rootDir "VERSION.txt"
-$currentVersion = "2026.2.0"
+$currentVersion = "2026.3.0"
 if (Test-Path $versionFile) {
     $raw = (Get-Content -Path $versionFile -Raw).Trim()
     if (-not [string]::IsNullOrWhiteSpace($raw)) {
@@ -37,7 +37,7 @@ if (Test-Path $versionFile) {
 }
 
 if (-not ($currentVersion -match '^(\d+)\.(\d+)\.(\d+)$')) {
-    throw "Formato inválido en VERSION.txt ('$currentVersion'). Se esperaba MAYOR.MENOR.PARCHE (ejemplo: 2026.2.0)."
+    throw "Formato inválido en VERSION.txt ('$currentVersion'). Se esperaba MAYOR.MENOR.PARCHE (ejemplo: 2026.3.0)."
 }
 
 $major = [int]$Matches[1]
@@ -47,7 +47,7 @@ $patch = [int]$Matches[3]
 if (-not [string]::IsNullOrWhiteSpace($NuevaVersion)) {
     $clean = $NuevaVersion.Trim().TrimStart('v', 'V')
     if (-not ($clean -match '^(\d+)\.(\d+)\.(\d+)$')) {
-        throw "La versión especificada '$NuevaVersion' no cumple MAYOR.MENOR.PARCHE (ejemplo: 2026.2.1)."
+        throw "La versión especificada '$NuevaVersion' no cumple MAYOR.MENOR.PARCHE (ejemplo: 2026.3.0)."
     }
     $targetVersion = $clean
 } elseif ($IncrementarMinor) {
@@ -62,7 +62,7 @@ $fileVersion = "$targetVersion.0"
 $tagVersion = "v$targetVersion"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  CONTROL DE VERSIONADO — SISTEMA DE MANTENCIÓN" -ForegroundColor Cyan
+Write-Host "  CONTROL DE VERSIONADO — SISTEMA DE MANTENCIÓN (.NET 11)" -ForegroundColor Cyan
 Write-Host "  Versión anterior : $currentVersion" -ForegroundColor Gray
 Write-Host "  Versión objetivo : $targetVersion ($tagVersion / $fileVersion)" -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Cyan
@@ -70,17 +70,17 @@ Write-Host "==========================================================" -Foregro
 # 1. VERSION.txt
 [System.IO.File]::WriteAllText($versionFile, "$targetVersion`r`n", [System.Text.UTF8Encoding]::new($false))
 
-# 2. version.iss (Inno Setup)
+# 2. version.iss (Inno Setup 7)
 $versionIssPath = Join-Path $rootDir "version.iss"
 $versionIssContent = @"
-; Archivo centralizado de versión para Inno Setup (sincronizado automáticamente con VERSION.txt)
+; Archivo centralizado de versión para Inno Setup 7 (sincronizado automáticamente con VERSION.txt)
 #define MyAppVersion "$targetVersion"
 #define MyAppFileVersion "$fileVersion"
 #define MyAppTagVersion "$tagVersion"
 "@
 [System.IO.File]::WriteAllText($versionIssPath, $versionIssContent, [System.Text.UTF8Encoding]::new($false))
 
-# 3. mantencion\mantencion.vbproj (respaldo estático y PackageReleaseNotes opcional)
+# 3. mantencion\mantencion.vbproj (respaldo estático)
 $vbprojPath = Join-Path $rootDir "mantencion\mantencion.vbproj"
 if (Test-Path $vbprojPath) {
     $vbprojText = [System.IO.File]::ReadAllText($vbprojPath, [System.Text.Encoding]::UTF8)
@@ -89,14 +89,6 @@ if (Test-Path $vbprojPath) {
         '<Version Condition="''\$\(Version\)'' == ''''">[^<]+</Version>',
         "<Version Condition=""'`$(Version)' == ''"">$targetVersion</Version>"
     )
-    if (-not [string]::IsNullOrWhiteSpace($NotasVersion)) {
-        $notasLimpias = [System.Security.SecurityElement]::Escape($NotasVersion.Trim())
-        $vbprojText = [regex]::Replace(
-            $vbprojText,
-            '<PackageReleaseNotes>[^<]*</PackageReleaseNotes>',
-            "<PackageReleaseNotes>Versión $targetVersion LTS: $notasLimpias</PackageReleaseNotes>"
-        )
-    }
     [System.IO.File]::WriteAllText($vbprojPath, $vbprojText, [System.Text.Encoding]::UTF8)
 }
 
@@ -104,19 +96,19 @@ if (Test-Path $vbprojPath) {
 $rtfPath = Join-Path $rootDir "InfoSoftware.rtf"
 if (Test-Path $rtfPath) {
     $rtfText = [System.IO.File]::ReadAllText($rtfPath, [System.Text.Encoding]::ASCII)
-    $rtfUpdated = [regex]::Replace($rtfText, "Versi\\'f3n\s+[0-9]+\.[0-9]+(?:\.[0-9]+)?\s+LTS", "Versi\'f3n $targetVersion LTS")
+    $rtfUpdated = [regex]::Replace($rtfText, "Versi\\'f3n\s+[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:\s+LTS)?", "Versi\'f3n $targetVersion")
     [System.IO.File]::WriteAllText($rtfPath, $rtfUpdated, [System.Text.Encoding]::ASCII)
 }
 
-# 5. Gráficas del instalador (wizard_banner.bmp 164x314 y wizard_banner_2x.bmp 328x628)
+# 5. Gráficas del instalador (wizard_banner 1x/2x y wizard_small 1x/2x)
 function New-RoundedRectPath {
     param([float]$X, [float]$Y, [float]$W, [float]$H, [float]$R)
-    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = $R * 2.0
+    $path = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $d = [float]($R * 2.0)
     $path.AddArc($X, $Y, $d, $d, 180, 90)
-    $path.AddArc($X + $W - $d, $Y, $d, $d, 270, 90)
-    $path.AddArc($X + $W - $d, $Y + $H - $d, $d, $d, 0, 90)
-    $path.AddArc($X, $Y + $H - $d, $d, $d, 90, 90)
+    $path.AddArc([float]($X + $W - $d), $Y, $d, $d, 270, 90)
+    $path.AddArc([float]($X + $W - $d), [float]($Y + $H - $d), $d, $d, 0, 90)
+    $path.AddArc($X, [float]($Y + $H - $d), $d, $d, 90, 90)
     $path.CloseFigure()
     return $path
 }
@@ -141,7 +133,7 @@ function New-WizardBannerBitmap {
         $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
-        $splitY = [float](212.0 * $s)
+        $splitY = [float](210.0 * $s)
 
         # Fondo degradado corporativo superior
         $topRect = [System.Drawing.RectangleF]::new(0.0, 0.0, [float]$w, [float]($splitY + 2.0 * $s))
@@ -170,7 +162,7 @@ function New-WizardBannerBitmap {
         $cardH = [float](56.0 * $s)
         $cardR = [float](8.0 * $s)
 
-        $shadowPath = New-RoundedRectPath ($cardX + 1.0 * $s) ($cardY + 2.0 * $s) $cardW $cardH $cardR
+        $shadowPath = New-RoundedRectPath ([float]($cardX + 1.0 * $s)) ([float]($cardY + 2.0 * $s)) $cardW $cardH $cardR
         $shadowBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(48, 0, 0, 0))
         $g.FillPath($shadowBrush, $shadowPath)
         $shadowBrush.Dispose()
@@ -200,7 +192,7 @@ function New-WizardBannerBitmap {
 
         # Emblema central (engranaje con sello de verificación)
         $cx = [float](82.0 * $s)
-        $cy = [float](138.0 * $s)
+        $cy = [float](136.0 * $s)
         $haloR = [float](32.0 * $s)
         $haloFill = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(18, 255, 255, 255))
         $g.FillEllipse($haloFill, [float]($cx - $haloR), [float]($cy - $haloR), [float](2.0 * $haloR), [float](2.0 * $haloR))
@@ -268,20 +260,20 @@ function New-WizardBannerBitmap {
         $sf.LineAlignment = [System.Drawing.StringAlignment]::Near
 
         $cSub = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(78, 195, 224))
-        $cVer = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(220, 232, 242))
-        $cPlat = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(140, 180, 204))
+        $cVer = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(226, 238, 248))
+        $cPlat = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(148, 188, 212))
 
         $fDiv = [System.Drawing.Font]::new("Segoe UI", [float](5.9 * $s), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Point)
         $fTit = [System.Drawing.Font]::new("Segoe UI", [float](9.0 * $s), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Point)
-        $fVer = [System.Drawing.Font]::new("Segoe UI", [float](7.5 * $s), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
-        $fPlat = [System.Drawing.Font]::new("Segoe UI", [float](6.7 * $s), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
+        $fVer = [System.Drawing.Font]::new("Segoe UI", [float](7.5 * $s), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Point)
+        $fPlat = [System.Drawing.Font]::new("Segoe UI", [float](6.2 * $s), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Point)
 
         try {
-            $g.DrawString("DIVISIÓN MANTENCIÓN INDUSTRIAL", $fDiv, $cSub, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](222.0 * $s), [float]($w - 4.0 * $s), [float](14.0 * $s)), $sf)
-            $g.DrawString("Sistema de Gestión", $fTit, [System.Drawing.Brushes]::White, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](238.0 * $s), [float]($w - 4.0 * $s), [float](16.0 * $s)), $sf)
-            $g.DrawString("Mantención", $fTit, [System.Drawing.Brushes]::White, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](253.0 * $s), [float]($w - 4.0 * $s), [float](16.0 * $s)), $sf)
-            $g.DrawString("Versión $VersionText LTS", $fVer, $cVer, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](275.0 * $s), [float]($w - 4.0 * $s), [float](15.0 * $s)), $sf)
-            $g.DrawString("Windows 10 / 11 (64 bits)", $fPlat, $cPlat, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](292.0 * $s), [float]($w - 4.0 * $s), [float](14.0 * $s)), $sf)
+            $g.DrawString("DIVISIÓN MANTENCIÓN INDUSTRIAL", $fDiv, $cSub, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](220.0 * $s), [float]($w - 4.0 * $s), [float](14.0 * $s)), $sf)
+            $g.DrawString("Sistema de Gestión", $fTit, [System.Drawing.Brushes]::White, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](236.0 * $s), [float]($w - 4.0 * $s), [float](16.0 * $s)), $sf)
+            $g.DrawString("Mantención", $fTit, [System.Drawing.Brushes]::White, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](251.0 * $s), [float]($w - 4.0 * $s), [float](16.0 * $s)), $sf)
+            $g.DrawString("Versión $VersionText · .NET 11", $fVer, $cVer, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](273.0 * $s), [float]($w - 4.0 * $s), [float](15.0 * $s)), $sf)
+            $g.DrawString("Windows 10 / 11 (64 bits)", $fPlat, $cPlat, [System.Drawing.RectangleF]::new([float](2.0 * $s), [float](291.0 * $s), [float]($w - 4.0 * $s), [float](14.0 * $s)), $sf)
         } finally {
             $fDiv.Dispose()
             $fTit.Dispose()
@@ -302,12 +294,65 @@ function New-WizardBannerBitmap {
     Move-Item -LiteralPath $tmpPath -Destination $OutputPath -Force
 }
 
+function New-WizardSmallBitmap {
+    param(
+        [string]$OutputPath,
+        [string]$LogoPath,
+        [int]$ScaleFactor = 1
+    )
+
+    $s = [float]$ScaleFactor
+    $dim = [int](55 * $s)
+
+    $bmp = [System.Drawing.Bitmap]::new($dim, $dim, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    try {
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+        $g.Clear([System.Drawing.Color]::White)
+
+        $pad = [float](3.5 * $s)
+        $box = [float]($dim - 2.0 * $pad)
+        $borderPath = New-RoundedRectPath $pad $pad $box $box ([float](8.0 * $s))
+        $borderPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(2, 94, 135), [float](2.4 * $s))
+        $g.DrawPath($borderPen, $borderPath)
+        $borderPen.Dispose()
+        $borderPath.Dispose()
+
+        if (Test-Path $LogoPath) {
+            $logo = [System.Drawing.Image]::FromFile($LogoPath)
+            try {
+                $innerPad = [float](9.0 * $s)
+                $avail = [float]($dim - 2.0 * $innerPad)
+                $ratio = [Math]::Min($avail / $logo.Width, $avail / $logo.Height)
+                $dw = [float]($logo.Width * $ratio)
+                $dh = [float]($logo.Height * $ratio)
+                $dx = [float](($dim - $dw) / 2.0)
+                $dy = [float](($dim - $dh) / 2.0)
+                $g.DrawImage($logo, [System.Drawing.RectangleF]::new($dx, $dy, $dw, $dh))
+            } finally {
+                $logo.Dispose()
+            }
+        }
+    } finally {
+        $g.Dispose()
+    }
+
+    $tmpPath = "$OutputPath.tmp"
+    $bmp.Save($tmpPath, [System.Drawing.Imaging.ImageFormat]::Bmp)
+    $bmp.Dispose()
+    Move-Item -LiteralPath $tmpPath -Destination $OutputPath -Force
+}
+
 $artDir = Join-Path $rootDir "mantencion\installer_art"
 $logoArt = Join-Path $artDir "cambiaso_logo_nuevo.png"
 if (Test-Path $artDir) {
     Add-Type -AssemblyName System.Drawing
     New-WizardBannerBitmap -OutputPath (Join-Path $artDir "wizard_banner.bmp") -LogoPath $logoArt -VersionText $targetVersion -ScaleFactor 1
     New-WizardBannerBitmap -OutputPath (Join-Path $artDir "wizard_banner_2x.bmp") -LogoPath $logoArt -VersionText $targetVersion -ScaleFactor 2
+    New-WizardSmallBitmap -OutputPath (Join-Path $artDir "wizard_small.bmp") -LogoPath $logoArt -ScaleFactor 1
+    New-WizardSmallBitmap -OutputPath (Join-Path $artDir "wizard_small_2x.bmp") -LogoPath $logoArt -ScaleFactor 2
 }
 
 Write-Host "[OK] Archivos sincronizados:" -ForegroundColor Green
@@ -317,7 +362,9 @@ Write-Host "     - mantencion\mantencion.vbproj"
 Write-Host "     - InfoSoftware.rtf"
 Write-Host "     - mantencion\installer_art\wizard_banner.bmp (164x314)"
 Write-Host "     - mantencion\installer_art\wizard_banner_2x.bmp (328x628)"
+Write-Host "     - mantencion\installer_art\wizard_small.bmp (55x55)"
+Write-Host "     - mantencion\installer_art\wizard_small_2x.bmp (110x110)"
 Write-Host ""
 Write-Host "Siguientes pasos sugeridos:" -ForegroundColor Yellow
-Write-Host "  1. Compilar instaladores: .\automatizadores de instalacion\Compilar_Instalador.ps1" -ForegroundColor Gray
-Write-Host "  2. Hacer commit y push a main para disparar la compilación/release $tagVersion en GitHub." -ForegroundColor Gray
+Write-Host "  1. Compilar instalador y paquete portable: .\automatizadores de instalacion\Compilar_Instalador.ps1" -ForegroundColor Gray
+Write-Host "  2. Hacer commit y push para disparar la compilación/release $tagVersion en GitHub." -ForegroundColor Gray

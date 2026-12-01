@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Imports System.Diagnostics
 Imports System.IO
 Imports System.Runtime.InteropServices
@@ -23,6 +23,15 @@ Public NotInheritable Class RegistroErrores
     ''' Carpeta persistente y siempre escribible donde se guardan los registros de depuración.
     ''' </summary>
     Public Shared Function ObtenerCarpetaLogs() As String
+        If Utilitarios.EsModoPortable() Then
+            Try
+                Dim carpetaPortable As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs")
+                If Not Directory.Exists(carpetaPortable) Then Directory.CreateDirectory(carpetaPortable)
+                Return carpetaPortable
+            Catch
+            End Try
+        End If
+
         Dim baseLocal As String = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
         If String.IsNullOrWhiteSpace(baseLocal) Then
             baseLocal = AppDomain.CurrentDomain.BaseDirectory

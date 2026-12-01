@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class ModoFalla
     Public Sub crgTipoFalla(ByRef combo As ComboBox)

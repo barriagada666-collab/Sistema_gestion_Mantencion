@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class DatosTecnicos
     Private Shared Function ParsearIdSeguro(ByVal valor As String, ByRef id As Integer) As Boolean

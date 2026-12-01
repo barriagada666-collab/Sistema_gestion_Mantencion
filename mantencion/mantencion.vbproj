@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net11.0-windows</TargetFramework>
     <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
     <RootNamespace>mantencion</RootNamespace>
     <AssemblyName>Sistema de Gestion Mantencion</AssemblyName>
@@ -18,22 +18,25 @@
     <OptionStrict>Off</OptionStrict>
     <OptionInfer>On</OptionInfer>
 
-    <!-- La versión se lee centralizadamente desde ..\VERSION.txt (fallback estático 2026.2.0) -->
+    <!-- La versión se lee centralizadamente desde ..\VERSION.txt -->
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <_AppVersionRaw Condition="Exists('$(MSBuildProjectDirectory)\..\VERSION.txt')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\VERSION.txt').Trim())</_AppVersionRaw>
     <Version Condition="'$(_AppVersionRaw)' != ''">$(_AppVersionRaw)</Version>
-    <Version Condition="'$(Version)' == ''">2026.2.3</Version>
+    <Version Condition="'$(Version)' == ''">2026.3.0</Version>
     <_AppVersionBase>$(Version.Split('-')[0])</_AppVersionBase>
     <AssemblyVersion Condition="'$(_AppVersionBase.Split(&quot;.&quot;).Length)' == '3'">$(_AppVersionBase).0</AssemblyVersion>
     <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_AppVersionBase)</AssemblyVersion>
     <FileVersion>$(AssemblyVersion)</FileVersion>
     <InformationalVersion>$(Version)</InformationalVersion>
-    <AssemblyTitle>Sistema de Gestión Departamento Mantención</AssemblyTitle>
-    <Copyright>Copyright © 2026 Cambiaso Hnos. S.A.C. — Desarrollado por Boris Arriagada</Copyright>
 
-    <!-- Habilita la deserialización segura de BinaryFormatter para recursos ResX heredados en .NET 8 -->
-    <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+    <!-- Metadatos del ensamblado Windows -->
+    <AssemblyTitle>Sistema de Gestión Departamento Mantención</AssemblyTitle>
+    <Product>Sistema de Gestión Departamento Mantención</Product>
+    <Company>Cambiaso Hnos. S.A.C. — División de Mantención Industrial</Company>
+    <Authors>Boris Arriagada</Authors>
+    <Copyright>Copyright © 2026 Cambiaso Hnos. S.A.C. — Desarrollado por Boris Arriagada</Copyright>
+    <Description>Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 — Cambiaso Hnos. S.A.C.: gestión de órdenes de trabajo, mantención preventiva, Carta Gantt, activos, personal, control de accesos e informes Excel y PDF.</Description>
 
     <!-- Habilita compilación de escritorio Windows en entornos CI/CD -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
@@ -41,26 +44,7 @@
     <!-- Compilación Release compacta sin archivos .pdb -->
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
     <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
-
-    <!-- Metadatos de GitHub Packages / NuGet -->
-    <PackageId>Sistema.Gestion.Mantencion</PackageId>
-    <Authors>Boris Arriagada</Authors>
-    <Company>Cambiaso Hnos. S.A.C. — División de Mantención Industrial</Company>
-    <Product>Sistema de Gestión Departamento Mantención</Product>
-    <Description>Sistema corporativo de Gestión de Mantención Industrial para Windows (64 bits) — Cambiaso Hnos. S.A.C.: gestión de órdenes de trabajo, mantención preventiva, programación Gantt, activos, personal, control de accesos y reportes en Excel y PDF.</Description>
-    <PackageProjectUrl>https://github.com/barriagada666-collab/Sistema_gestion_Mantencion</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/barriagada666-collab/Sistema_gestion_Mantencion</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
-    <PackageReleaseNotes>Versión 2026.2.3 LTS: Edición exclusiva para Windows (64 bits), gráficas del instalador renovadas, pipeline CI/CD optimizado, compilación sin advertencias y documentación actualizada.</PackageReleaseNotes>
-    <PackageTags>mantencion;gestion;industrial;cambiaso;cmms;mantenimiento;ot;preventivo;sqlserver;net8;windows</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>app_icon_rounded.png</PackageIcon>
   </PropertyGroup>
-
-  <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
-    <None Include="icons\app_icon_rounded.png" Pack="true" PackagePath="\" />
-  </ItemGroup>
 
   <!-- Importaciones globales del proyecto (My Project -> Referencias) -->
   <ItemGroup>
@@ -76,13 +60,12 @@
     <Import Include="System.Xml.Linq" />
   </ItemGroup>
 
-  <!-- Paquetes NuGet oficiales para .NET 8 -->
+  <!-- Paquetes NuGet modernos compatibles con .NET 11 -->
   <ItemGroup>
-    <PackageReference Include="System.Data.SqlClient" Version="4.8.6" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageReference Include="Microsoft.Office.Interop.Excel" Version="15.0.4795.1001" />
     <PackageReference Include="MicrosoftOfficeCore" Version="15.0.0" NoWarn="NU1701" />
-    <PackageReference Include="iTextSharp.LGPLv2.Core" Version="3.4.22" />
+    <PackageReference Include="iTextSharp.LGPLv2.Core" Version="3.8.8" />
   </ItemGroup>
 
   <!-- Generadores de código para My Project -->

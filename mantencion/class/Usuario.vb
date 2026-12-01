@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class Usuario
     Public Shared PermisoIngresarOt As Boolean = False

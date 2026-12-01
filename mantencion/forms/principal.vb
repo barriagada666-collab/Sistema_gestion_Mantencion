@@ -142,7 +142,7 @@ Public Class principal
         If lblVersionEstado Is Nothing Then Exit Sub
         Dim info = Utilitarios.ObtenerInformacionInstalacion()
         lblVersionEstado.Text = "v" & info.Version
-        lblVersionEstado.ToolTipText = String.Format("Versión {0} LTS · Instalado: {1} (clic para ver Acerca de)", info.Version, info.FechaHoraInstalacion)
+        lblVersionEstado.ToolTipText = String.Format("Versión {0} (.NET 11) · Instalado: {1} (clic para ver Acerca de)", info.Version, info.FechaHoraInstalacion)
     End Sub
 
     Private Sub AbrirAcercaDe()

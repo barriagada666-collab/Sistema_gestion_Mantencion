@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Imports System.Diagnostics
 Imports System.Drawing
 Imports System.Drawing.Printing
@@ -354,7 +354,7 @@ Public Class Utilitarios
     End Sub
 
     ''' <summary>
-    ''' Abre un documento o archivo con la aplicación predeterminada de Windows en .NET 8 (UseShellExecute = True).
+    ''' Abre un documento o archivo con la aplicación predeterminada de Windows en .NET 11 (UseShellExecute = True).
     ''' </summary>
     Public Shared Sub AbrirDocumento(ByVal ruta As String)
         If String.IsNullOrEmpty(ruta) OrElse Not File.Exists(ruta) Then Exit Sub
@@ -2098,11 +2098,25 @@ Public Class Utilitarios
             End If
         Catch
         End Try
-        Return "2026.2.0"
+        Return "2026.3.0"
     End Function
 
     ''' <summary>
-    ''' Devuelve versión, compilación, ruta y día/hora exacta de instalación (desde Registro Windows o marca temporal del ejecutable).
+    ''' Indica si la aplicación se está ejecutando desde un paquete portable (archivo marcador portable.mode junto al ejecutable).
+    ''' </summary>
+    Public Shared Function EsModoPortable() As Boolean
+        Try
+            Dim baseDir As String = AppDomain.CurrentDomain.BaseDirectory
+            If Not String.IsNullOrWhiteSpace(baseDir) Then
+                Return File.Exists(Path.Combine(baseDir, "portable.mode"))
+            End If
+        Catch
+        End Try
+        Return False
+    End Function
+
+    ''' <summary>
+    ''' Devuelve versión, compilación, ruta y día/hora exacta de instalación (desde modo portable, Registro Windows o marca temporal del ejecutable).
     ''' </summary>
     Public Shared Function ObtenerInformacionInstalacion() As InformacionInstalacion
         Dim info As New InformacionInstalacion()
@@ -2133,6 +2147,18 @@ Public Class Utilitarios
         End Try
         info.RutaInstalacion = If(Not String.IsNullOrWhiteSpace(rutaAsmDir), rutaAsmDir, Application.StartupPath)
 
+        Dim dtFile As DateTime = DateTime.Now
+        If Not String.IsNullOrWhiteSpace(rutaExe) AndAlso File.Exists(rutaExe) Then
+            dtFile = File.GetLastWriteTime(rutaExe)
+        End If
+
+        If EsModoPortable() Then
+            info.FechaHoraInstalacion = dtFile.ToString("dd-MM-yyyy HH:mm:ss")
+            info.OrigenRegistro = "Paquete Portable (.NET 11 x64)"
+            info.RutaInstalacion = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            Return info
+        End If
+
         Const subKeyApp As String = "Software\Cambiaso\SistemaMantencion"
         Const subKeyUninst As String = "Software\Microsoft\Windows\CurrentVersion\Uninstall\{81543D95-46BE-4730-8A08-A163B21205D7}_is1"
 
@@ -2154,10 +2180,6 @@ Public Class Utilitarios
         Dim fechaUninst As String = LeerValorRegistroMultiVista(RegistryHive.CurrentUser, subKeyUninst, "InstallDate")
         If String.IsNullOrWhiteSpace(fechaUninst) Then
             fechaUninst = LeerValorRegistroMultiVista(RegistryHive.LocalMachine, subKeyUninst, "InstallDate")
-        End If
-        Dim dtFile As DateTime = DateTime.Now
-        If Not String.IsNullOrWhiteSpace(rutaExe) AndAlso File.Exists(rutaExe) Then
-            dtFile = File.GetLastWriteTime(rutaExe)
         End If
 
         Dim dtParsed As DateTime
