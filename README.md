@@ -83,15 +83,20 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 > **100% Zero-Dependency:** Incluye el runtime `.NET 11` completo. No requiere instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office.
 
-| Modalidad | Archivo | Estado | Descarga |
+| Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.0.exe` | Publicado por CI | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Instalador_Sistema_Mantencion_v2026.3.0.exe) |
-| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | Publicado por CI | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Sistema_Mantencion_v2026.3.0_Portable_x64.zip) |
+| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.0.exe` | `43.98 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Instalador_Sistema_Mantencion_v2026.3.0.exe) |
+| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | `58.93 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Sistema_Mantencion_v2026.3.0_Portable_x64.zip) |
 
 <details>
 <summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
 
-Consulte [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) o los assets del [Release `v2026.3.0`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.0) para verificar las firmas SHA-256 oficiales generadas por GitHub Actions.
+| Archivo | Tamaño exacto | SHA-256 |
+| :--- | :---: | :--- |
+| `Instalador_Sistema_Mantencion_v2026.3.0.exe` | `46,113,247 bytes` | `E1C9369F3F4E56948BE0BC9359C9C0BEA2E606B80370A570F908F56FDEFC56B5` |
+| `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | `61,792,486 bytes` | `22F0EE56101A14CDAE7DC8DAEF787A038D01FD2EF1CA0290F3B0AA5C6DD6EED9` |
+
+También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.0`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.0).
 
 </details>
 

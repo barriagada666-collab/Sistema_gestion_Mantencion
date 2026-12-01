@@ -2,10 +2,10 @@
 
 Paquetes **100% autocontenidos (Zero-Dependency)** exclusivos para **Windows 10 / 11 (64 bits)**:
 
-| Archivo | Modalidad | Formato | Tamaño | Verificación |
+| Archivo | Modalidad | Formato | Tamaño | SHA-256 Oficial |
 | :--- | :--- | :---: | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.0.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | Sincronizado por CI | Ver `checksums_sha256.txt` tras CI |
-| `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | Sincronizado por CI | Ver `checksums_sha256.txt` tras CI |
+| `Instalador_Sistema_Mantencion_v2026.3.0.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | `43.98 MB` | `E1C9369F3F4E56948BE0BC9359C9C0BEA2E606B80370A570F908F56FDEFC56B5` |
+| `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | `58.93 MB` | `22F0EE56101A14CDAE7DC8DAEF787A038D01FD2EF1CA0290F3B0AA5C6DD6EED9` |
 
 ## 🚀 Uso Rápido (Windows 64 bits)
 - **Instalador (`.exe`):** Ejecute `Instalador_Sistema_Mantencion_v2026.3.0.exe` (soporta `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` para despliegue masivo y registra automáticamente la versión y fecha/hora exacta de instalación en **Acerca de**).
