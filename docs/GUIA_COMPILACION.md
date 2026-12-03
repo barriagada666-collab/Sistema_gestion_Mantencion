@@ -28,7 +28,7 @@ Utilice el script de versionamiento en la carpeta de automatizadores:
 .\automatizadores de instalacion\Actualizar_Version.ps1 -IncrementarMinor
 
 # Establecer una versión específica
-.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.1
+.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.2
 ```
 
 Este comando sincroniza automáticamente:

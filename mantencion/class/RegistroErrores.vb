@@ -73,6 +73,15 @@ Public NotInheritable Class RegistroErrores
         End If
 
         Dim texto As String = ObtenerMensajesEncadenados(ex).ToLowerInvariant()
+        Dim esCadenaInvalida As Boolean = (BuscarExcepcionTipo(Of ArgumentException)(ex) IsNot Nothing OrElse
+                                           BuscarExcepcionTipo(Of FormatException)(ex) IsNot Nothing OrElse
+                                           BuscarExcepcionTipo(Of System.Security.Cryptography.CryptographicException)(ex) IsNot Nothing) AndAlso
+                                          (texto.Contains("initialization string") OrElse
+                                           texto.Contains("connectionstring") OrElse
+                                           texto.Contains("keyword not supported") OrElse
+                                           texto.Contains("cadena de conexión"))
+        If esCadenaInvalida Then Return True
+
         Return texto.Contains("named pipes provider") OrElse
                texto.Contains("tcp provider") OrElse
                texto.Contains("network-related") OrElse
@@ -84,6 +93,16 @@ Public NotInheritable Class RegistroErrores
                texto.Contains("timeout expired") OrElse
                texto.Contains("no such host") OrElse
                texto.Contains("connection refused")
+    End Function
+
+    Private Shared Function BuscarExcepcionTipo(Of T As Exception)(ByVal ex As Exception) As T
+        Dim actual As Exception = ex
+        While actual IsNot Nothing
+            Dim match = TryCast(actual, T)
+            If match IsNot Nothing Then Return match
+            actual = actual.InnerException
+        End While
+        Return Nothing
     End Function
 
     ''' <summary>

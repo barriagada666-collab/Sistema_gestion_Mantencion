@@ -9,13 +9,13 @@
 **Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
 
 [![CI/CD](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml/badge.svg?branch=migracion-net11)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml)
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.1-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1)
-[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.2-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.2)
+[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.2)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
 <p align="center">
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Instalador_Sistema_Mantencion_v2026.3.1.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.1-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Sistema_Mantencion_v2026.3.1_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.1-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.2/Instalador_Sistema_Mantencion_v2026.3.2.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.2-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.2/Sistema_Mantencion_v2026.3.2_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.2-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>
 </p>
 
 </div>
@@ -30,20 +30,20 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 ## ⚙️ Características Principales
 
-- **Plataforma Moderna `.NET 11` + `Inno Setup 7` (Zero-Dependency):** Ejecutable autocontenido de alto rendimiento sin dependencias previas de runtime, con motor de datos moderno (`Microsoft.Data.SqlClient 8`), motor PDF nativo actualizado (`iTextSharp 3.8`), asistente adaptable al tema claro/oscuro de Windows y **modo portable real** (`portable.mode`).
+- **Plataforma Moderna `.NET 11` + `Inno Setup 7` (Zero-Dependency):** Ejecutable autocontenido de alto rendimiento sin dependencias previas de runtime, con motor de datos moderno (`Microsoft.Data.SqlClient 8`), motor PDF nativo actualizado (`iTextSharp 3.8`), selector directo de servidor/BD previo al inicio de sesión (**Producción**, **Pruebas** o personalizado), asistente adaptable al tema claro/oscuro de Windows y **modo portable real** (`portable.mode`).
 - **Órdenes de Trabajo (OT):** Creación, edición, asignación de técnicos, tiempos de detención, insumos/repuestos, OT externas y cierre o anulación controlada por permisos.
 - **Mantención Preventiva y Carta Gantt:** Pautas periódicas, planificación masiva de ciclos, selección múltiple por casillas (`Solo Marcados`), búsqueda directa por **N° de Mantención (`N° MP`)**, **ID de Ciclo**, máquina, estado o fecha de inicio, vista multi-año en color sólido puro y panel detallado de tareas.
 - **Gestión Integral de Personal (CRUD Completo y Lotes):** Padrón completo (activos e inactivos) en pantalla única con búsqueda en vivo, filtros combinables por **Estado**, **Planta**, **Sección** y **Cargo**, CRUD completo (compatible con dígito verificador `K`), **gestión masiva por lotes con checkboxes (`Sel.`)** y exportación selectiva a **Excel** y **PDF**.
 - **Activos, Fichas Técnicas y Turnos:** Árbol jerárquico acelerado en un recorrido, especificaciones técnicas, catálogos operativos y calendario de turnos.
 - **Informes y Exportación Nativa:** Selectores inicializados por defecto al rango **ayer – hoy**, reportes de OT, resúmenes KPI e informes preventivos con exportación directa a **Excel** y **PDF horizontal completo**.
-- **Seguridad, Trazabilidad y Control de Versiones:** Protección de configuración mediante cifrado **Windows DPAPI**, control granular **fail-closed** de **21 permisos** por perfil, bitácora de auditoría operativa, configuración de red restringida a administradores, ventana **Acerca de** con fecha/hora exacta de instalación y compilación estricta (`0 errores, 0 advertencias`).
+- **Seguridad, Trazabilidad y Control de Versiones:** Protección aislada de conexión mediante cifrado **Windows DPAPI** (`.dpapi.cfg`), control granular **fail-closed** de **21 permisos** por perfil, bitácora de auditoría operativa, configuración de red restringida a administradores durante la sesión, ventana **Acerca de** con fecha/hora exacta de instalación y compilación estricta (`0 errores, 0 advertencias`).
 
 ---
 
 ## 🖼️ Capturas del Sistema
 
 <p align="center">
-  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.1 (.NET 11)" width="880" />
+  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.2 (.NET 11)" width="880" />
 </p>
 
 <details>
@@ -78,24 +78,24 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 ---
 
-## 📦 Descarga Oficial (`v2026.3.1` · `.NET 11` + `Inno Setup 7`)
+## 📦 Descarga Oficial (`v2026.3.2` · `.NET 11` + `Inno Setup 7`)
 
 > **100% Zero-Dependency:** Incluye el runtime `.NET 11` completo. No requiere instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office.
 
 | Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.1.exe` | `43.99 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Instalador_Sistema_Mantencion_v2026.3.1.exe) |
-| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | `58.93 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Sistema_Mantencion_v2026.3.1_Portable_x64.zip) |
+| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.2.exe` | `43.99 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.2/Instalador_Sistema_Mantencion_v2026.3.2.exe) |
+| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.2_Portable_x64.zip` | `58.94 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.2/Sistema_Mantencion_v2026.3.2_Portable_x64.zip) |
 
 <details>
 <summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.1.exe` | `46,124,750 bytes` | `066CC6BFA1C1A20116DE19A4CF6B8187AFDEA2E95135A36140AFFE6A90BA91E1` |
-| `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | `61,797,099 bytes` | `ECE1A548C1390F6B2C922B26C4C9AFBE34F0CE2C6D4FB9A519484AB5E664774A` |
+| `Instalador_Sistema_Mantencion_v2026.3.2.exe` | `46,128,730 bytes` | `FAD0CCFC1320F1F9212BBC1FC76B59107240C1B68D5E48513036D6A8368BBA42` |
+| `Sistema_Mantencion_v2026.3.2_Portable_x64.zip` | `61,799,584 bytes` | `D7AB34594640A449FD4B81BC13F12B0E9F49FFDF6B1054DDDC363624B3318` |
 
-También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.1`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1).
+También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.2`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.2).
 
 </details>
 
@@ -108,22 +108,22 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - **Red:** Acceso a la red corporativa para conectarse al servicio de datos de la organización.
 
 ### Instalación Estándar (Inno Setup 7)
-1. Descargue y ejecute `Instalador_Sistema_Mantencion_v2026.3.1.exe`.
+1. Descargue y ejecute `Instalador_Sistema_Mantencion_v2026.3.2.exe`.
 2. Siga el asistente en español (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` y actualización in-place conservando la configuración del usuario).
 
 ### Uso del Paquete Portable (Sin Instalación)
-1. Descargue y descomprima `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` en una carpeta escribible.
+1. Descargue y descomprima `Sistema_Mantencion_v2026.3.2_Portable_x64.zip` en una carpeta escribible.
 2. Ejecute `Sistema de Gestion Mantencion.exe`. Toda la configuración y logs se almacenan en la carpeta portable.
 
 ---
 
 ## 🛠️ Configuración y Uso
 
-1. Inicie sesión con sus credenciales corporativas habilitadas.
+1. En **Inicio de Sesión**, elija el destino deseado en **`Conectarse a:`** (**Producción**, **Pruebas** o configuración personalizada mediante el botón de servidor) e ingrese sus credenciales corporativas habilitadas.
 2. Navegue por los módulos desde la barra superior (**Órdenes de Trabajo**, **Mant. Preventiva**, **Informes**, **Mantenedores**, **Control de Eventos**, **Acerca de**).
 3. En **Mantenedores → Personal**, administre trabajadores individualmente o marque múltiples filas con checkboxes (`Sel.`) para operar por lotes y exportar a Excel/PDF.
 4. En **Carta Gantt** e informes por fechas, los selectores inician automáticamente entre **ayer y hoy**, con exportación directa a **Excel** y **PDF**.
-5. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.1`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
+5. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.2`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
 
 ---
 
@@ -139,7 +139,7 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 
 ## 🏷️ Versionado e Historial de Cambios
 
-El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.1` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
+El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.2` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
 Consulte el historial completo de versiones en [CHANGELOG.md](CHANGELOG.md).
 
 ---

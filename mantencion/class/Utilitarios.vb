@@ -1042,7 +1042,10 @@ Public Class Utilitarios
         Dim key As String = "farol|" & If(conectado, "1", "0") & "|" & sizePx.ToString()
         Dim cached As Bitmap = Nothing
         If _cacheIconos.TryGetValue(key, cached) AndAlso cached IsNot Nothing Then
-            Return cached
+            Try
+                If cached.Width > 0 Then Return cached
+            Catch
+            End Try
         End If
 
         Dim bmp As New Bitmap(sizePx, sizePx, System.Drawing.Imaging.PixelFormat.Format32bppArgb)
@@ -2209,7 +2212,7 @@ Public Class Utilitarios
             End If
         Catch
         End Try
-        Return "2026.3.1"
+        Return "2026.3.2"
     End Function
 
     ''' <summary>

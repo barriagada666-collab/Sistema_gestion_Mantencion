@@ -1,8 +1,21 @@
+Imports Microsoft.Data.SqlClient
+
 Public Class Login
 
     Private Shared ReadOnly _logoLateralCache As Image = My.Resources.Resources.cambiaso_logo_nuevo
     Private _intentosFallidos As Integer = 0
     Private _bloqueoHastaUtc As DateTime = DateTime.MinValue
+    Private _cargandoDestino As Boolean = False
+    Private _indiceDestinoActual As Integer = 0
+    Private _indiceOpcionPersonalizar As Integer = -1
+    Private _toolTipLogin As ToolTip
+
+    Private Sub Login_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
+        If _toolTipLogin IsNot Nothing Then
+            _toolTipLogin.Dispose()
+            _toolTipLogin = Nothing
+        End If
+    End Sub
 
     Private Sub OK_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles OK.Click
         If _bloqueoHastaUtc > DateTime.UtcNow Then
@@ -77,9 +90,100 @@ Public Class Login
             Me.BackColor = Utilitarios.ColorFondoPanel
             UsernameLabel.BackColor = Utilitarios.ColorFondoPanel
             PasswordLabel.BackColor = Utilitarios.ColorFondoPanel
+            lblDestinoConexion.BackColor = Utilitarios.ColorFondoPanel
+            If _toolTipLogin Is Nothing Then _toolTipLogin = New ToolTip()
+            _toolTipLogin.SetToolTip(cmbEntornoDestino, "Seleccione la base de datos o servidor SQL al que desea conectarse antes de iniciar sesión")
+            _toolTipLogin.SetToolTip(btnConfigServidor, "Configurar servidor, base de datos o credenciales SQL")
+            CargarSelectorDestinoConexion()
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub Login_VisibleChanged(ByVal sender As Object, ByVal e As EventArgs) Handles Me.VisibleChanged
+        If Me.Visible AndAlso Me.IsHandleCreated Then
+            CargarSelectorDestinoConexion()
+        End If
+    End Sub
+
+    Private Sub CargarSelectorDestinoConexion()
+        If cmbEntornoDestino Is Nothing OrElse cmbEntornoDestino.IsDisposed Then Exit Sub
+        _cargandoDestino = True
+        Try
+            Dim sbActual = Conexion.ObtenerParametrosActuales()
+            Dim sbProd = New SqlConnectionStringBuilder(Conexion.ObtenerCadenaPorEntorno(False, True))
+            Dim sbPruebas = New SqlConnectionStringBuilder(Conexion.ObtenerCadenaPorEntorno(True, True))
+
+            cmbEntornoDestino.Items.Clear()
+            cmbEntornoDestino.Items.Add(String.Format("Producción ({0} · {1})", sbProd.DataSource, sbProd.InitialCatalog))
+            cmbEntornoDestino.Items.Add(String.Format("Pruebas ({0} · {1})", sbPruebas.DataSource, sbPruebas.InitialCatalog))
+
+            Dim idxSel As Integer = 0
+            If Conexion.EsEntornoPruebasActual() Then
+                idxSel = 1
+            ElseIf Not Conexion.EsEntornoProduccionActual() Then
+                cmbEntornoDestino.Items.Add(String.Format("Personalizado ({0} · {1})", sbActual.DataSource, sbActual.InitialCatalog))
+                idxSel = 2
+            End If
+
+            _indiceOpcionPersonalizar = cmbEntornoDestino.Items.Add("Configurar otro servidor / BD...")
+            _indiceDestinoActual = idxSel
+            cmbEntornoDestino.SelectedIndex = idxSel
+        Catch
+        Finally
+            _cargandoDestino = False
+        End Try
+    End Sub
+
+    Private Sub AbrirConfiguracionConexion()
+        Try
+            Using frmCfg As New FrmConfiguracionServidor()
+                If frmCfg.ShowDialog(Me) = DialogResult.OK Then
+                    Conexion.PrecalentarPool()
+                End If
+            End Using
+            CargarSelectorDestinoConexion()
+            If Not String.IsNullOrWhiteSpace(User.Text) Then
+                Password.Focus()
+            Else
+                User.Focus()
+            End If
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Configurar Conexión SQL", True, Me, False)
+        End Try
+    End Sub
+
+    Private Sub cmbEntornoDestino_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles cmbEntornoDestino.SelectedIndexChanged
+        If _cargandoDestino Then Exit Sub
+        Dim idx As Integer = cmbEntornoDestino.SelectedIndex
+        If idx < 0 OrElse idx = _indiceDestinoActual Then Exit Sub
+
+        If idx = _indiceOpcionPersonalizar Then
+            _cargandoDestino = True
+            Try
+                cmbEntornoDestino.SelectedIndex = _indiceDestinoActual
+            Finally
+                _cargandoDestino = False
+            End Try
+            AbrirConfiguracionConexion()
+            Exit Sub
+        End If
+
+        If idx = 0 OrElse idx = 1 Then
+            Dim esPruebas As Boolean = (idx = 1)
+            Dim res = Conexion.AplicarEntornoPreLogin(esPruebas)
+            If res.Exito Then
+                _indiceDestinoActual = idx
+                Conexion.PrecalentarPool()
+            Else
+                MessageBox.Show(Me, res.Mensaje, "Conexión SQL", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                CargarSelectorDestinoConexion()
+            End If
+        End If
+    End Sub
+
+    Private Sub btnConfigServidor_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnConfigServidor.Click
+        AbrirConfiguracionConexion()
     End Sub
 
     Private Sub pnlLateral_Paint(ByVal sender As Object, ByVal e As System.Windows.Forms.PaintEventArgs) Handles pnlLateral.Paint

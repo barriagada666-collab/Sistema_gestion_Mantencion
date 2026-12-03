@@ -36,6 +36,9 @@ Public Class FrmConfiguracionServidor
     Private chkMostrarPassword As CheckBox
     Private lblTimeout As Label
     Private numTimeout As NumericUpDown
+    Private lblEntorno As Label
+    Private WithEvents btnEntornoProd As Button
+    Private WithEvents btnEntornoPruebas As Button
 
     Private lblPreview As Label
     Private txtPreview As TextBox
@@ -60,8 +63,7 @@ Public Class FrmConfiguracionServidor
 
     Protected Overrides Sub Dispose(ByVal disposing As Boolean)
         If disposing Then
-            If picFarolConexion IsNot Nothing AndAlso picFarolConexion.Image IsNot Nothing Then
-                picFarolConexion.Image.Dispose()
+            If picFarolConexion IsNot Nothing Then
                 picFarolConexion.Image = Nothing
             End If
             For Each r In _recursosADesechar
@@ -221,11 +223,42 @@ Public Class FrmConfiguracionServidor
 
         numTimeout = New NumericUpDown()
         numTimeout.Location = New Point(165, 173)
-        numTimeout.Size = New Size(80, 24)
+        numTimeout.Size = New Size(76, 24)
         numTimeout.Minimum = 5
         numTimeout.Maximum = 120
         numTimeout.Value = 15
         numTimeout.Font = fntInput
+
+        lblEntorno = New Label()
+        lblEntorno.Text = "Entorno:"
+        lblEntorno.Location = New Point(254, 176)
+        lblEntorno.Size = New Size(58, 20)
+        lblEntorno.Font = fntLabelBold
+        lblEntorno.ForeColor = Utilitarios.ColorTextoPrincipal
+
+        btnEntornoProd = New Button()
+        btnEntornoProd.Name = "btnEntornoProd"
+        btnEntornoProd.Text = "Producción"
+        btnEntornoProd.Image = Global.mantencion.My.Resources.Resources.guardar_16x16
+        btnEntornoProd.Location = New Point(316, 170)
+        btnEntornoProd.Size = New Size(120, 28)
+        btnEntornoProd.Font = CrearFuente("Segoe UI", 8.5F, FontStyle.Bold)
+        btnEntornoProd.ImageAlign = ContentAlignment.MiddleLeft
+        btnEntornoProd.TextAlign = ContentAlignment.MiddleCenter
+        btnEntornoProd.TextImageRelation = TextImageRelation.ImageBeforeText
+        Utilitarios.AplicarEstiloBoton(btnEntornoProd)
+
+        btnEntornoPruebas = New Button()
+        btnEntornoPruebas.Name = "btnEntornoPruebas"
+        btnEntornoPruebas.Text = "Pruebas"
+        btnEntornoPruebas.Image = Global.mantencion.My.Resources.Resources.operations
+        btnEntornoPruebas.Location = New Point(442, 170)
+        btnEntornoPruebas.Size = New Size(123, 28)
+        btnEntornoPruebas.Font = CrearFuente("Segoe UI", 8.5F, FontStyle.Bold)
+        btnEntornoPruebas.ImageAlign = ContentAlignment.MiddleLeft
+        btnEntornoPruebas.TextAlign = ContentAlignment.MiddleCenter
+        btnEntornoPruebas.TextImageRelation = TextImageRelation.ImageBeforeText
+        Utilitarios.AplicarEstiloBoton(btnEntornoPruebas)
 
         ' Preview de cadena
         lblPreview = New Label()
@@ -250,6 +283,7 @@ Public Class FrmConfiguracionServidor
             lblUsuario, txtUsuario,
             lblPassword, txtPassword, chkMostrarPassword,
             lblTimeout, numTimeout,
+            lblEntorno, btnEntornoProd, btnEntornoPruebas,
             lblPreview, txtPreview
         })
 
@@ -399,11 +433,7 @@ Public Class FrmConfiguracionServidor
 
     Private Sub ActualizarBandaEstadoConexion(ByVal servidor As String, ByVal baseDatos As String, ByVal conectado As Boolean)
         If picFarolConexion Is Nothing OrElse lblConexionActual Is Nothing Then Exit Sub
-        Dim iconoAnterior As Image = picFarolConexion.Image
         picFarolConexion.Image = Utilitarios.ObtenerIconoFarolEstado(conectado, 14)
-        If iconoAnterior IsNot Nothing AndAlso Not Object.ReferenceEquals(iconoAnterior, picFarolConexion.Image) Then
-            iconoAnterior.Dispose()
-        End If
         lblConexionActual.Text = Conexion.FormatearEstadoConexion(servidor, baseDatos, conectado)
         lblConexionActual.ForeColor = If(conectado, Utilitarios.ColorDeepNavy, Utilitarios.ColorTextoDestacado)
     End Sub
@@ -497,22 +527,37 @@ Public Class FrmConfiguracionServidor
         End Try
     End Sub
 
+    Private Sub CargarPresetDesdeCadena(ByVal cadena As String, ByVal mensajeEstado As String)
+        Dim b As New SqlConnectionStringBuilder(cadena)
+        txtServidor.Text = b.DataSource
+        txtCatalogo.Text = b.InitialCatalog
+        txtUsuario.Text = b.UserID
+        _passwordGuardada = If(b.Password, String.Empty)
+        txtPassword.Text = String.Empty
+        _passwordRestaurada = True
+        numTimeout.Value = If(b.ConnectTimeout >= numTimeout.Minimum AndAlso b.ConnectTimeout <= numTimeout.Maximum, b.ConnectTimeout, 15)
+        ActualizarPreview(Nothing, EventArgs.Empty)
+        lblEstado.Text = mensajeEstado
+        lblEstado.BackColor = Color.FromArgb(224, 244, 246)
+        lblEstado.ForeColor = Utilitarios.ColorPrimario
+    End Sub
+
+    Private Sub btnEntornoProd_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEntornoProd.Click
+        CargarPresetDesdeCadena(Conexion.ObtenerCadenaPorEntorno(False, True),
+                                " Entorno Producción cargado. Presione 'Probar Conexión' o 'Guardar y Aplicar'.")
+    End Sub
+
+    Private Sub btnEntornoPruebas_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEntornoPruebas.Click
+        CargarPresetDesdeCadena(Conexion.ObtenerCadenaPorEntorno(True, True),
+                                " Entorno Pruebas / Debug cargado. Presione 'Probar Conexión' o 'Guardar y Aplicar'.")
+    End Sub
+
     Private Sub btnRestaurar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRestaurar.Click
         Dim resp = MessageBox.Show(Me, "¿Desea restablecer los valores de conexión predeterminados?",
                                    "Restaurar Conexión Original", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
         If resp = DialogResult.Yes Then
-            Dim defBuilder As New SqlConnectionStringBuilder(Conexion.CadenaPredeterminadaOriginal)
-            txtServidor.Text = defBuilder.DataSource
-            txtCatalogo.Text = defBuilder.InitialCatalog
-            txtUsuario.Text = defBuilder.UserID
-            _passwordGuardada = If(defBuilder.Password, String.Empty)
-            txtPassword.Text = String.Empty
-            _passwordRestaurada = True
-            numTimeout.Value = If(defBuilder.ConnectTimeout >= numTimeout.Minimum AndAlso defBuilder.ConnectTimeout <= numTimeout.Maximum, defBuilder.ConnectTimeout, 15)
-            ActualizarPreview(Nothing, EventArgs.Empty)
-            lblEstado.Text = " Se cargaron los valores predeterminados. Presione 'Guardar y Aplicar' para confirmar."
-            lblEstado.BackColor = Color.FromArgb(224, 244, 246)
-            lblEstado.ForeColor = Utilitarios.ColorPrimario
+            CargarPresetDesdeCadena(Conexion.CadenaPredeterminadaOriginal,
+                                    " Se cargaron los valores predeterminados. Presione 'Guardar y Aplicar' para confirmar.")
         End If
     End Sub
 
@@ -547,11 +592,15 @@ Public Class FrmConfiguracionServidor
             cambioPwd OrElse
             (_timeoutInicial <> timeoutNuevo)
 
+        Dim requiereReinicio As Boolean = huboCambios AndAlso Usuario.UsuarioAutenticado
         Dim mensajeConfirm As String
-        If huboCambios Then
+        If requiereReinicio Then
             mensajeConfirm = "Se actualizará la configuración de conexión del sistema." & vbCrLf & vbCrLf &
                              "Se guardará de forma protegida (DPAPI) y la aplicación se reiniciará para iniciar con los nuevos datos de conexión." & vbCrLf & vbCrLf &
                              "¿Desea guardar, aplicar y reiniciar ahora?"
+        ElseIf huboCambios Then
+            mensajeConfirm = "Se actualizará y aplicará la configuración de conexión para el inicio de sesión." & vbCrLf & vbCrLf &
+                             "¿Desea guardar de forma protegida (DPAPI)?"
         Else
             mensajeConfirm = "No se detectaron cambios en los parámetros actuales." & vbCrLf & vbCrLf &
                              "¿Desea confirmar y cerrar esta ventana?"
@@ -564,7 +613,7 @@ Public Class FrmConfiguracionServidor
         Dim resultado = Conexion.GuardarNuevaConexion(nuevaCadena)
 
         If resultado.Exito Then
-            If huboCambios Then
+            If requiereReinicio Then
                 MessageBox.Show(Me, "La configuración de conexión ha sido actualizada exitosamente." & vbCrLf & vbCrLf &
                                 "Servidor: " & srvNuevo & vbCrLf &
                                 "Base de Datos: " & bdNuevo & vbCrLf &
@@ -575,6 +624,12 @@ Public Class FrmConfiguracionServidor
                 Me.Close()
                 Utilitarios.ReiniciarAplicacion()
             Else
+                If huboCambios Then
+                    MessageBox.Show(Me, "La configuración de conexión ha sido guardada y aplicada." & vbCrLf & vbCrLf &
+                                    "Servidor: " & srvNuevo & vbCrLf &
+                                    "Base de Datos: " & bdNuevo,
+                                    "Configuración Aplicada", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                End If
                 Me.DialogResult = DialogResult.OK
                 Me.Close()
             End If

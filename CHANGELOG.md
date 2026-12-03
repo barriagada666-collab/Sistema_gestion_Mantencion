@@ -4,6 +4,14 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.2] — 2026-12-03
+
+### Selector Directo de Conexión en Inicio de Sesión y Aislamiento DPAPI
+- **Elección Directa de Conexión desde Login:** Se incorporó el selector **`Conectarse a:`** y botón de configuración avanzada directamente en **Inicio de Sesión** junto a botones rápidos de entorno (**Producción** / **Pruebas**) en **Configuración de Servidor BD**, permitiendo elegir la base de datos o servidor SQL antes de autenticarse sin reiniciar innecesariamente la ventana de acceso.
+- **Aislamiento de Configuración Cifrada (`.dpapi.cfg`):** La configuración protegida mediante Windows DPAPI pasa a guardarse en archivo dedicado (`conexion_servidor.dpapi.cfg`), evitando conflictos de lectura con instalaciones anteriores y reseteando con seguridad ante cadenas dañadas o inválidas (`EsErrorDeConexionSql` reconoce también `ArgumentException`/`FormatException` de cadena inicial).
+
+---
+
 ## [2026.3.1] — 2026-12-03
 
 ### Endurecimiento de Seguridad, Estabilización de Formularios y Limpieza Integral (.NET 11)

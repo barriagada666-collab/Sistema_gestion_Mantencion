@@ -23,7 +23,7 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <_AppVersionRaw Condition="Exists('$(MSBuildProjectDirectory)\..\VERSION.txt')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\VERSION.txt').Trim())</_AppVersionRaw>
     <Version Condition="'$(_AppVersionRaw)' != ''">$(_AppVersionRaw)</Version>
-    <Version Condition="'$(Version)' == ''">2026.3.1</Version>
+    <Version Condition="'$(Version)' == ''">2026.3.2</Version>
     <_AppVersionBase>$(Version.Split('-')[0])</_AppVersionBase>
     <AssemblyVersion Condition="'$(_AppVersionBase.Split(&quot;.&quot;).Length)' == '3'">$(_AppVersionBase).0</AssemblyVersion>
     <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_AppVersionBase)</AssemblyVersion>

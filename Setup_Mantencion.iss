@@ -9,10 +9,10 @@
   #include "version.iss"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "2026.3.1"
+  #define MyAppVersion "2026.3.2"
 #endif
 #ifndef MyAppFileVersion
-  #define MyAppFileVersion "2026.3.1.0"
+  #define MyAppFileVersion "2026.3.2.0"
 #endif
 #define MyAppPublisher "Cambiaso Hnos. S.A.C. — División de Mantención Industrial"
 #define MyAppURL "https://github.com/barriagada666-collab/Sistema_gestion_Mantencion"

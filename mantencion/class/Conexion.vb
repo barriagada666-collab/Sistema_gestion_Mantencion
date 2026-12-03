@@ -9,6 +9,10 @@ Imports System.Text.RegularExpressions
 Public Class Conexion
 
     Private Const PrefijoDpapi As String = "DPAPI:"
+    Private Const ArchivoConfigDpapi As String = "conexion_servidor.dpapi.cfg"
+    Private Const ArchivoConfigLegado As String = "conexion_servidor.cfg"
+    Private Const BaseCatalogoProduccion As String = "mantencion"
+    Private Const BaseCatalogoPruebas As String = "mantencion_debug"
     Private Shared ReadOnly DefaultConnectionString As String = "Data Source=SrvMagicInfo;Initial Catalog=mantencion;User Id=mantencion;Password=cambiaso;Encrypt=Optional;TrustServerCertificate=True"
     Private Shared ReadOnly _estadoLock As New Object()
     Private Shared ReadOnly _duracionCacheCatalogos As TimeSpan = TimeSpan.FromMinutes(5)
@@ -108,28 +112,39 @@ Public Class Conexion
     End Property
 
     ''' <summary>
-    ''' Ruta persistente y siempre escribible del archivo local de configuración personalizada.
+    ''' Ruta persistente y siempre escribible del archivo local de configuración personalizada cifrada (DPAPI).
     ''' </summary>
     Public Shared Function ObtenerRutaConfigPersonalizada() As String
+        Return ObtenerRutaConfigPersonalizadaConNombre(ArchivoConfigDpapi)
+    End Function
+
+    Private Shared Function ObtenerRutaConfigPersonalizadaConNombre(ByVal nombreArchivo As String) As String
         Try
             Dim appDataDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SistemaMantencion")
             If Not String.IsNullOrWhiteSpace(appDataDir) Then
-                Return Path.Combine(appDataDir, "conexion_servidor.cfg")
+                Return Path.Combine(appDataDir, nombreArchivo)
             End If
         Catch
         End Try
-        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "conexion_servidor.cfg")
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, nombreArchivo)
     End Function
 
     ''' <summary>
-    ''' Ruta heredada en el directorio base del ejecutable (para instalaciones portables).
+    ''' Ruta del directorio base del ejecutable (para instalaciones portables) cifrada (DPAPI).
     ''' </summary>
     Public Shared Function ObtenerRutaConfigPortable() As String
-        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "conexion_servidor.cfg")
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ArchivoConfigDpapi)
+    End Function
+
+    Private Shared Function ObtenerRutaConfigLegada(ByVal portable As Boolean) As String
+        If portable Then
+            Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ArchivoConfigLegado)
+        End If
+        Return ObtenerRutaConfigPersonalizadaConNombre(ArchivoConfigLegado)
     End Function
 
     ''' <summary>
-    ''' Obtiene la cadena de conexión activa con pool optimizado, descifrado DPAPI y sincronización segura.
+    ''' Obtiene la cadena de conexión activa con pool optimizado, descifrado DPAPI y recuperación ante cadenas corruptas.
     ''' </summary>
     Public Shared Function ObtenerConnectionString() As String
         SyncLock _estadoLock
@@ -137,35 +152,61 @@ Public Class Conexion
 
             Dim cadena As String = DefaultConnectionString
 
-            ' 1. En modo portable (portable.mode), priorizar conexion_servidor.cfg junto al ejecutable
-            ' 2. En modo instalado, priorizar archivo de usuario en LocalApplicationData (sobreviene a actualizaciones)
+            ' 1. Priorizar archivo DPAPI aislado (.dpapi.cfg) en carpeta portable o LocalApplicationData
+            ' 2. Si no existe .dpapi.cfg, migrar silenciosamente desde archivo legado (conexion_servidor.cfg) hacia .dpapi.cfg
             ' 3. Respaldo: ConfigurationManager (.config XML)
             Try
-                Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
-                Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
-                Dim preferirPortable As Boolean = Utilitarios.EsModoPortable()
+                Dim esPortable As Boolean = Utilitarios.EsModoPortable()
+                Dim rutaUsuarioDpapi As String = ObtenerRutaConfigPersonalizada()
+                Dim rutaPortableDpapi As String = ObtenerRutaConfigPortable()
                 Dim rutaElegida As String = Nothing
+                Dim destinoMigracionDpapi As String = If(esPortable, rutaPortableDpapi, rutaUsuarioDpapi)
 
-                If preferirPortable AndAlso File.Exists(rutaPortableCfg) Then
-                    rutaElegida = rutaPortableCfg
-                ElseIf File.Exists(rutaUsuarioCfg) Then
-                    rutaElegida = rutaUsuarioCfg
-                ElseIf File.Exists(rutaPortableCfg) Then
-                    rutaElegida = rutaPortableCfg
+                If esPortable AndAlso File.Exists(rutaPortableDpapi) Then
+                    rutaElegida = rutaPortableDpapi
+                ElseIf File.Exists(rutaUsuarioDpapi) Then
+                    rutaElegida = rutaUsuarioDpapi
+                ElseIf File.Exists(rutaPortableDpapi) Then
+                    rutaElegida = rutaPortableDpapi
+                End If
+
+                Dim vinoDeLegado As Boolean = False
+                If String.IsNullOrEmpty(rutaElegida) Then
+                    Dim rutaLegadoUser As String = ObtenerRutaConfigLegada(False)
+                    Dim rutaLegadoPort As String = ObtenerRutaConfigLegada(True)
+                    If esPortable AndAlso File.Exists(rutaLegadoPort) Then
+                        rutaElegida = rutaLegadoPort
+                        vinoDeLegado = True
+                    ElseIf File.Exists(rutaLegadoUser) Then
+                        rutaElegida = rutaLegadoUser
+                        vinoDeLegado = True
+                    ElseIf File.Exists(rutaLegadoPort) Then
+                        rutaElegida = rutaLegadoPort
+                        vinoDeLegado = True
+                    End If
                 End If
 
                 If Not String.IsNullOrEmpty(rutaElegida) Then
                     Dim crudo As String = File.ReadAllText(rutaElegida, Encoding.UTF8)
                     Dim eraPlano As Boolean = False
-                    Dim contenido As String = DescifrarTextoConfig(crudo, eraPlano)
+                    Dim contenido As String = DescifrarTextoConfig(crudo, eraPlano).Trim().TrimStart(ChrW(&HFEFF))
                     If Not String.IsNullOrEmpty(contenido) Then
-                        cadena = contenido
-                        ' Migrar silenciosamente archivo legado en texto plano a formato protegido DPAPI
-                        If eraPlano Then
+                        ' Validar sintaxis antes de aceptar ni migrar
+                        Dim validado As String = NormalizarBuilder(contenido, False).ConnectionString
+                        cadena = validado
+                        If vinoDeLegado OrElse eraPlano Then
                             Try
-                                Dim cifrado As String = CifrarTextoConfig(contenido)
+                                Dim dirDst As String = Path.GetDirectoryName(destinoMigracionDpapi)
+                                If Not String.IsNullOrWhiteSpace(dirDst) AndAlso Not Directory.Exists(dirDst) Then
+                                    Directory.CreateDirectory(dirDst)
+                                End If
+                                Dim cifrado As String = CifrarTextoConfig(validado)
                                 If cifrado.StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
-                                    File.WriteAllText(rutaElegida, cifrado, Encoding.UTF8)
+                                    File.WriteAllText(destinoMigracionDpapi, cifrado, Encoding.UTF8)
+                                End If
+                                ' Si el archivo legado tenía prefijo DPAPI: de una compilación previa, limpiarlo para no romper ejecuciones heredadas
+                                If vinoDeLegado AndAlso crudo.TrimStart().StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
+                                    File.Delete(rutaElegida)
                                 End If
                             Catch
                             End Try
@@ -199,6 +240,7 @@ Public Class Conexion
                         _registrandoErrorConfig = False
                     End Try
                 End If
+                cadena = NormalizarBuilder(DefaultConnectionString, True).ConnectionString
             End Try
 
             _connectionStringCache = cadena
@@ -493,6 +535,51 @@ Public Class Conexion
         Catch
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Genera la cadena de conexión correspondiente al entorno de Producción o Pruebas preservando servidor/credenciales vigentes.
+    ''' </summary>
+    Public Shared Function ObtenerCadenaPorEntorno(ByVal esPruebas As Boolean, Optional ByVal preservarServidorYCredenciales As Boolean = True) As String
+        Dim defSb As New SqlConnectionStringBuilder(DefaultConnectionString)
+        Dim actualSb As SqlConnectionStringBuilder = If(preservarServidorYCredenciales, ObtenerParametrosActuales(), New SqlConnectionStringBuilder(DefaultConnectionString))
+        Dim targetSb As New SqlConnectionStringBuilder(actualSb.ConnectionString)
+
+        If String.IsNullOrWhiteSpace(targetSb.DataSource) Then targetSb.DataSource = defSb.DataSource
+        If String.IsNullOrWhiteSpace(targetSb.UserID) Then targetSb.UserID = defSb.UserID
+        If String.IsNullOrEmpty(targetSb.Password) Then targetSb.Password = defSb.Password
+        targetSb.InitialCatalog = If(esPruebas, BaseCatalogoPruebas, BaseCatalogoProduccion)
+        Return NormalizarBuilder(targetSb.ConnectionString, False).ConnectionString
+    End Function
+
+    ''' <summary>
+    ''' Indica si la conexión activa apunta a una base de datos de pruebas / debug.
+    ''' </summary>
+    Public Shared Function EsEntornoPruebasActual() As Boolean
+        Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
+        Dim cat As String = If(sb.InitialCatalog, String.Empty).Trim()
+        Return String.Equals(cat, BaseCatalogoPruebas, StringComparison.OrdinalIgnoreCase) OrElse
+               cat.EndsWith("_debug", StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    ''' <summary>
+    ''' Indica si la conexión activa apunta a la base de datos de producción corporativa.
+    ''' </summary>
+    Public Shared Function EsEntornoProduccionActual() As Boolean
+        Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
+        Dim cat As String = If(sb.InitialCatalog, String.Empty).Trim()
+        Return String.Equals(cat, BaseCatalogoProduccion, StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    ''' <summary>
+    ''' Cambia rápidamente entre Producción y Pruebas desde el inicio de sesión (antes de autenticarse) o como Administrador.
+    ''' </summary>
+    Public Shared Function AplicarEntornoPreLogin(ByVal esPruebas As Boolean) As (Exito As Boolean, Mensaje As String)
+        If Usuario.UsuarioAutenticado AndAlso Not Usuario.EsAdministrador Then
+            Return (False, "Solo los usuarios con perfil Administrador pueden cambiar la conexión durante una sesión activa.")
+        End If
+        Dim cadena As String = ObtenerCadenaPorEntorno(esPruebas, True)
+        Return GuardarNuevaConexion(cadena)
+    End Function
 
     Public Sub Conectar(ByVal cnx As SqlConnection)
         If cnx Is Nothing Then Throw New ArgumentNullException(NameOf(cnx))

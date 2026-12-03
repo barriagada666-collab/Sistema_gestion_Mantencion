@@ -34,7 +34,7 @@ flowchart TD
 
 ### 2.2 Seguridad, Perfiles y Control de Accesos
 - **Autenticación y Sesión:** Validación de credenciales corporativas y registro de estado de sesión en memoria, limpiado por completo al cerrar sesión.
-- **Protección de Credenciales (DPAPI y TLS):** Las configuraciones de conexión personalizadas se almacenan cifradas mediante **Windows DPAPI** (`ProtectedData`, alcance por usuario actual) preservando explícitamente los parámetros TLS sin degradación silenciosa.
+- **Protección de Credenciales (DPAPI Aislado y TLS):** Las configuraciones de conexión personalizadas se almacenan cifradas mediante **Windows DPAPI** (`ProtectedData`, alcance por usuario actual) en archivo dedicado (`conexion_servidor.dpapi.cfg`) para evitar conflictos con ejecuciones heredadas, preservando explícitamente los parámetros TLS sin degradación silenciosa.
 - **Permisos Granulares (`21` permisos) y Guardas Fail-Closed:** Control independiente por módulo y operación crítica con validación de perfil **Administrador** y permisos específicos tanto en navegación como directamente dentro de los eventos críticos de formulario (conectividad, usuarios/perfiles, personal, auditoría, órdenes de trabajo y mantenciones preventivas), denegando acceso por defecto (`fail-closed`) si no existe sesión autenticada.
 - **Compilación Estricta sin Supresiones:** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con **0 errores y 0 advertencias reales**, libre de `BinaryFormatter` y paquetes obsoletos.
 
