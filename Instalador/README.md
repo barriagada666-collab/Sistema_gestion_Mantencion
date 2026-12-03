@@ -4,8 +4,8 @@ Paquetes **100% autocontenidos (Zero-Dependency)** exclusivos para **Windows 10 
 
 | Archivo | Modalidad | Formato | Tamaño | SHA-256 Oficial |
 | :--- | :--- | :---: | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.1.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | `43.99 MB` | `A686E15596A5F75199C3454BBB4769D6B31154F1D2FB56C5793494C1C50EDEB4` |
-| `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | `58.93 MB` | `25B652EA9BA954E32E0CFD18F24646CD1EC8FE5AE48F337D6D61C9D4B505A0E3` |
+| `Instalador_Sistema_Mantencion_v2026.3.1.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | `43.99 MB` | `066CC6BFA1C1A20116DE19A4CF6B8187AFDEA2E95135A36140AFFE6A90BA91E1` |
+| `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | `58.93 MB` | `ECE1A548C1390F6B2C922B26C4C9AFBE34F0CE2C6D4FB9A519484AB5E664774A` |
 
 ## 🚀 Uso Rápido (Windows 64 bits)
 - **Instalador (`.exe`):** Ejecute `Instalador_Sistema_Mantencion_v2026.3.1.exe` (soporta `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` para despliegue masivo y registra automáticamente la versión y fecha/hora exacta de instalación en **Acerca de**).
