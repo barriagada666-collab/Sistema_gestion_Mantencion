@@ -1,0 +1,14 @@
+Versión: 2026.3.2
+Fecha Generación: 2026-12-03 18:17:53
+Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
+Algoritmo: SHA-256
+
+[Instalador Windows]
+Archivo: Instalador_Sistema_Mantencion_v2026.3.2.exe
+Tamaño: 43.99 MB (46127853 bytes)
+Hash: 7F5AB1575E2A992A7D01A23BCA61DA9441BE4E8B4C360D61C3E88F45A95B3DF7
+
+[Paquete Portable]
+Archivo: Sistema_Mantencion_v2026.3.2_Portable_x64.zip
+Tamaño: 58.94 MB (61799442 bytes)
+Hash: C6AE43EFC0C8866CF9E1A1E38D7683AF4AA5D623EC94F8F914B21D9F6CF4AA27
