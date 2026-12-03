@@ -3,6 +3,8 @@ Imports System.Windows.Forms
 
 Public Class principal
     Public Shared CambiandoAmbiente As Boolean = False
+    Private Shared ReadOnly _logoBienvenidaCache As Image = My.Resources.Resources.cambiaso_logo_nuevo
+    Private _cerrandoSesion As Boolean = False
 
     Private Const WM_SETREDRAW As Integer = &HB
 
@@ -102,11 +104,6 @@ Public Class principal
                 formularioDestino.Update()
             End If
             CambiandoAmbiente = False
-
-            ' 6. Optimización de memoria RAM desacoplada del hilo de renderizado (no congela la transición de UI)
-            If Not Me.IsDisposed AndAlso Me.IsHandleCreated Then
-                Me.BeginInvoke(New Action(AddressOf Utilitarios.OptimizarMemoria))
-            End If
         End Try
     End Sub
 
@@ -118,7 +115,14 @@ Public Class principal
         Me.DoubleBuffered = True
         Conexion.PrecalentarPool()
         Try
-            Me.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+            Dim iconoNuevo As Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+            If iconoNuevo IsNot Nothing Then
+                Dim iconoAnterior As Icon = Me.Icon
+                Me.Icon = iconoNuevo
+                If iconoAnterior IsNot Nothing AndAlso Not Object.ReferenceEquals(iconoAnterior, iconoNuevo) Then
+                    iconoAnterior.Dispose()
+                End If
+            End If
         Catch
         End Try
         ConfigurarServidorToolStripMenuItem.ForeColor = Utilitarios.ColorAcento
@@ -136,6 +140,23 @@ Public Class principal
         ActualizarIndicadorServidor()
         ActualizarIndicadorVersion()
         ActualizarPermisosMenuAdministrador()
+    End Sub
+
+    Private Sub principal_FormClosing(ByVal sender As Object, ByVal e As FormClosingEventArgs) Handles Me.FormClosing
+        If _cerrandoSesion Then Exit Sub
+        Try
+            For Each child As Form In Me.MdiChildren.ToArray()
+                If child IsNot Nothing AndAlso Not child.IsDisposed Then
+                    child.Close()
+                End If
+            Next
+            For Each frm As Form In Application.OpenForms.Cast(Of Form)().ToArray()
+                If frm IsNot Nothing AndAlso Not frm.IsDisposed AndAlso frm IsNot Me AndAlso Not (TypeOf frm Is Login) Then
+                    frm.Close()
+                End If
+            Next
+        Catch
+        End Try
     End Sub
 
     Public Sub ActualizarIndicadorVersion()
@@ -156,13 +177,20 @@ Public Class principal
     End Sub
 
     Public Sub ActualizarPermisosMenuAdministrador()
-        Dim esAdmin As Boolean = Usuario.EsAdministrador
+        Dim esAdmin As Boolean = Usuario.UsuarioAutenticado AndAlso Usuario.EsAdministrador
         If ConfigurarServidorToolStripMenuItem IsNot Nothing Then
             ConfigurarServidorToolStripMenuItem.Visible = esAdmin
             ConfigurarServidorToolStripMenuItem.Enabled = esAdmin
         End If
+        If VerRegistroErroresToolStripMenuItem IsNot Nothing Then
+            VerRegistroErroresToolStripMenuItem.Visible = esAdmin
+            VerRegistroErroresToolStripMenuItem.Enabled = esAdmin
+        End If
         If ToolStripSeparatorMantenedor IsNot Nothing Then
             ToolStripSeparatorMantenedor.Visible = esAdmin
+        End If
+        If CalendarioTurnosToolStripMenuItem IsNot Nothing AndAlso PersonalToolStripMenuItem IsNot Nothing Then
+            CalendarioTurnosToolStripMenuItem.Enabled = PersonalToolStripMenuItem.Enabled OrElse esAdmin
         End If
     End Sub
 
@@ -206,11 +234,7 @@ Public Class principal
         g.InterpolationMode = Drawing2D.InterpolationMode.HighQualityBicubic
         g.TextRenderingHint = Drawing.Text.TextRenderingHint.ClearTypeGridFit
 
-        Dim logo As Image = Nothing
-        Try
-            logo = My.Resources.Resources.cambiaso_logo_nuevo
-        Catch
-        End Try
+        Dim logo As Image = _logoBienvenidaCache
 
         Dim titulo As String = "Sistema de Gestión Departamento Mantención"
         Dim anchoMax As Integer = Math.Max(300, clientCtrl.ClientSize.Width - 64)
@@ -309,6 +333,7 @@ Public Class principal
     End Sub
 
     Private Sub CerrarSesiónToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles CerrarSesiónToolStripMenuItem.Click
+        _cerrandoSesion = True
         For Each child As Form In Me.MdiChildren.ToArray()
             Try
                 child.Close()
@@ -354,8 +379,8 @@ Public Class principal
     End Sub
 
     Private Sub ConfigurarServidorToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles ConfigurarServidorToolStripMenuItem.Click
-        If Not Usuario.EsAdministrador Then
-            MessageBox.Show("Solo los usuarios con perfil Administrador pueden configurar el servidor de base de datos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        If Not Usuario.UsuarioAutenticado OrElse Not Usuario.EsAdministrador Then
+            MessageBox.Show(Me, "Solo los usuarios con perfil Administrador pueden configurar el servidor de base de datos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             ActualizarPermisosMenuAdministrador()
             Return
         End If
@@ -370,7 +395,16 @@ Public Class principal
     End Sub
 
     Private Sub VerRegistroErroresToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles VerRegistroErroresToolStripMenuItem.Click
+        If Not Usuario.UsuarioAutenticado OrElse Not Usuario.EsAdministrador Then
+            MessageBox.Show(Me, "Solo los usuarios con perfil Administrador pueden abrir el registro de errores.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            ActualizarPermisosMenuAdministrador()
+            Return
+        End If
         RegistroErrores.AbrirCarpetaLogs()
+    End Sub
+
+    Private Sub CalendarioTurnosToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles CalendarioTurnosToolStripMenuItem.Click
+        AbrirAmbienteMdi(FrmCalendarioTurno)
     End Sub
 
     Private Sub AcercaDeToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles AcercaDeToolStripMenuItem.Click

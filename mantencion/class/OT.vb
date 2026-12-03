@@ -4,402 +4,392 @@ Imports Excel = Microsoft.Office.Interop.Excel
 Public Class OT
 
     Public Sub IngOtAbierta(ByVal N_OT As String, ByVal id_nodo As String, ByVal id_sintoma As String, ByVal id_modo_falla As String, ByVal fecha_r As DateTime, ByVal hr_r As DateTime, ByVal fecha_ini As DateTime, ByVal hr_ini As DateTime, ByVal tipo_det As String, ByVal detencion As String, ByVal desc_falla As String, ByVal solicitado_por As String, ByVal recibido_por As String, ByVal tipo_trab As String, ByVal sesion As String, ByVal desc_tecnica As String, ByVal mant_interna As Boolean, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ING_OT_ABIERTA", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ING_OT_ABIERTA", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idNodoInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
-                Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
-                Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
-                Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
-                Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
-
-                ' Reparación formato fecha y hora universal
-                Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
-                Utilitarios.AgregarParametroFecha(com, "@hr_recep", Utilitarios.SafeSqlTime(hr_r))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini))
-                Utilitarios.AgregarParametroFecha(com, "@hr_ini", Utilitarios.SafeSqlTime(hr_ini))
-
-                Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
-                Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
-                Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
-                Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
-                Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
-                Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    Dim idNodoInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
+                    Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
+                    Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
+                    Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
+                    Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
+
+                    ' Reparación formato fecha y hora universal
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
+                    Utilitarios.AgregarParametroFecha(com, "@hr_recep", Utilitarios.SafeSqlTime(hr_r))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@hr_ini", Utilitarios.SafeSqlTime(hr_ini))
+
+                    Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
+                    Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
+                    Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
+                    Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
+                    Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                    Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
+                    Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Ingresar OT Abierta")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub IngOtCerrada(ByVal N_OT As String, ByVal id_nodo As String, ByVal id_sintoma As String, ByVal id_modo_falla As String, ByVal fecha_r As DateTime, ByVal hr_r As DateTime, ByVal fecha_ini As DateTime, ByVal hr_ini As DateTime, ByVal fecha_fin As DateTime, ByVal hora_fin As DateTime, ByVal fecha_entrega As DateTime, ByVal hora_entrega As DateTime, ByVal duracion As String, ByVal tipo_det As String, ByVal detencion As String, ByVal desc_falla As String, ByVal desc_tecnica As String, ByVal solicitado_por As String, ByVal recibido_por As String, ByVal cerrada_por As String, ByVal tipo_trab As String, ByVal sesion As String, ByVal estado_ot As String, ByVal mant_interna As Boolean, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ING_OT_CERRADA", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ING_OT_CERRADA", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idNodoInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
-                Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
-                Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trab", tipo_trab)
-                Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
-                Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
-
-                ' Reparación formato fecha y hora universal
-                Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
-                Utilitarios.AgregarParametroFecha(com, "@hora_recep", Utilitarios.SafeSqlTime(hr_r))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_ini_ot", Utilitarios.SafeSqlDateStart(fecha_ini))
-                Utilitarios.AgregarParametroFecha(com, "@hora_ini_ot", Utilitarios.SafeSqlTime(hr_ini))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_fin_ot", Utilitarios.SafeSqlDateStart(fecha_fin))
-                Utilitarios.AgregarParametroFecha(com, "@hora_fin_ot", Utilitarios.SafeSqlTime(hora_fin))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_entrega", Utilitarios.SafeSqlDateStart(fecha_entrega))
-                Utilitarios.AgregarParametroFecha(com, "@hora_entrega", Utilitarios.SafeSqlTime(hora_entrega))
-
-                Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
-                Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
-                Dim p_tiempo_ot As SqlParameter = com.Parameters.AddWithValue("@tiempo_det", Utilitarios.SafeDouble(duracion, 0.0))
-                Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
-                Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
-                Dim p_cerrada_por As SqlParameter = com.Parameters.AddWithValue("@per_cierre", If(cerrada_por, String.Empty))
-                Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
-                Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                Dim p_estado_ot As SqlParameter = com.Parameters.AddWithValue("@estado_ot", estado_ot)
-                Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    Dim idNodoInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
+                    Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
+                    Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trab", tipo_trab)
+                    Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
+                    Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
+
+                    ' Reparación formato fecha y hora universal
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_recep", Utilitarios.SafeSqlTime(hr_r))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_ini_ot", Utilitarios.SafeSqlDateStart(fecha_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_ini_ot", Utilitarios.SafeSqlTime(hr_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_fin_ot", Utilitarios.SafeSqlDateStart(fecha_fin))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_fin_ot", Utilitarios.SafeSqlTime(hora_fin))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_entrega", Utilitarios.SafeSqlDateStart(fecha_entrega))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_entrega", Utilitarios.SafeSqlTime(hora_entrega))
+
+                    Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
+                    Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
+                    Dim p_tiempo_ot As SqlParameter = com.Parameters.AddWithValue("@tiempo_det", Utilitarios.SafeDouble(duracion, 0.0))
+                    Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
+                    Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
+                    Dim p_cerrada_por As SqlParameter = com.Parameters.AddWithValue("@per_cierre", If(cerrada_por, String.Empty))
+                    Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
+                    Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                    Dim p_estado_ot As SqlParameter = com.Parameters.AddWithValue("@estado_ot", estado_ot)
+                    Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Ingresar OT Cerrada")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub IngPersonalOt(ByVal rut As String, ByVal id_ot As String, ByRef obs_personal As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            If obs_personal Is Nothing OrElse obs_personal = "" Then
-                obs_personal = ""
-            End If
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ING_PERSONAL_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                If obs_personal Is Nothing OrElse obs_personal = "" Then
+                    obs_personal = ""
+                End If
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ING_PERSONAL_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim idOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(id_ot, idOtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", idOtInt)
-                Dim p_rut_per As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
-                Dim p_obs_per As SqlParameter = com.Parameters.AddWithValue("@obs_personal", obs_personal)
+                    Dim idOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(id_ot, idOtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", idOtInt)
+                    Dim p_rut_per As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
+                    Dim p_obs_per As SqlParameter = com.Parameters.AddWithValue("@obs_personal", obs_personal)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Ingresar Personal OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub IngOtExterna(ByVal num_ot As String, ByVal num_ot_ext As String, ByVal obs_ot_ext As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            If obs_ot_ext Is Nothing Then
-                obs_ot_ext = ""
-            End If
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ING_OT_EXTERNA_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                If obs_ot_ext Is Nothing Then
+                    obs_ot_ext = ""
+                End If
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ING_OT_EXTERNA_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim numOtInt As Integer = 0
-                Dim numOtExtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
-                Dim p_num_ot_ext As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
-                Dim p_obs_ot_ext As SqlParameter = com.Parameters.AddWithValue("@obs_ot_ext", obs_ot_ext)
+                    Dim numOtInt As Integer = 0
+                    Dim numOtExtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
+                    Dim p_num_ot_ext As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
+                    Dim p_obs_ot_ext As SqlParameter = com.Parameters.AddWithValue("@obs_ot_ext", obs_ot_ext)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Ingresar OT Externa")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub IngInsumosOt(ByVal num_ot As String, ByVal id_insumo As String, ByVal cantidad As String, ByVal unid_medida As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ING_INSUMOS_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ING_INSUMOS_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim numOtInt As Integer = 0
-                Dim idInsInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
-                Dim p_id_insumo As SqlParameter = com.Parameters.AddWithValue("@idinsumo", idInsInt)
-                Dim p_cantidad As SqlParameter = com.Parameters.AddWithValue("@cantidad", Utilitarios.SafeInt(cantidad, 0))
-                Dim p_unid_medida As SqlParameter = com.Parameters.AddWithValue("@unid_medida", If(unid_medida, ""))
+                    Dim numOtInt As Integer = 0
+                    Dim idInsInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
+                    Dim p_id_insumo As SqlParameter = com.Parameters.AddWithValue("@idinsumo", idInsInt)
+                    Dim p_cantidad As SqlParameter = com.Parameters.AddWithValue("@cantidad", Utilitarios.SafeInt(cantidad, 0))
+                    Dim p_unid_medida As SqlParameter = com.Parameters.AddWithValue("@unid_medida", If(unid_medida, ""))
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Ingresar Insumos OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub UpdOtAbierta(ByVal N_OT As String, ByVal id_nodo As String, ByVal id_sintoma As String, ByVal id_modo_falla As String, ByVal fecha_r As DateTime, ByVal hr_r As DateTime, ByVal fecha_ini As DateTime, ByVal hr_ini As DateTime, ByVal tipo_det As String, ByVal detencion As String, ByVal desc_falla As String, ByVal solicitado_por As String, ByVal recibido_por As String, ByVal tipo_trab As String, ByVal sesion As String, ByVal mant_interna As Boolean, ByVal desc_tecnica As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("UPD_OT_ABIERTA", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("UPD_OT_ABIERTA", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idNodoInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
-                Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
-                Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
-                Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
-                Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
-
-                ' Reparación formato fecha y hora universal
-                Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
-                Utilitarios.AgregarParametroFecha(com, "@hr_recep", Utilitarios.SafeSqlTime(hr_r))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini))
-                Utilitarios.AgregarParametroFecha(com, "@hr_ini", Utilitarios.SafeSqlTime(hr_ini))
-
-                Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
-                Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
-                Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
-                Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
-                Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
-                Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    Dim idNodoInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
+                    Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
+                    Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
+                    Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
+                    Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
+
+                    ' Reparación formato fecha y hora universal
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
+                    Utilitarios.AgregarParametroFecha(com, "@hr_recep", Utilitarios.SafeSqlTime(hr_r))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@hr_ini", Utilitarios.SafeSqlTime(hr_ini))
+
+                    Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
+                    Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
+                    Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
+                    Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
+                    Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                    Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
+                    Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar OT Abierta")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub UpdOtCerrada(ByVal N_OT As String, ByVal id_nodo As String, ByVal id_sintoma As String, ByVal id_modo_falla As String, ByVal fecha_r As DateTime, ByVal hr_r As DateTime, ByVal fecha_ini As DateTime, ByVal hr_ini As DateTime, ByVal fecha_fin As DateTime, ByVal hora_fin As DateTime, ByVal fecha_entrega As DateTime, ByVal hora_entrega As DateTime, ByVal duracion As String, ByVal tipo_det As String, ByVal detencion As String, ByVal desc_falla As String, ByVal desc_tecnica As String, ByVal solicitado_por As String, ByVal recibido_por As String, ByVal cerrada_por As String, ByVal tipo_trab As String, ByVal sesion As String, ByVal estado_ot As String, ByVal mant_interna As Boolean, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("UPD_OT_CERRADA", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("UPD_OT_CERRADA", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idNodoInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
-                Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
-                Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
-                Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
-                Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
-
-                ' Reparación formato fecha y hora universal
-                Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
-                Utilitarios.AgregarParametroFecha(com, "@hora_recep", Utilitarios.SafeSqlTime(hr_r))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_ini_ot", Utilitarios.SafeSqlDateStart(fecha_ini))
-                Utilitarios.AgregarParametroFecha(com, "@hora_ini_ot", Utilitarios.SafeSqlTime(hr_ini))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_fin_ot", Utilitarios.SafeSqlDateStart(fecha_fin))
-                Utilitarios.AgregarParametroFecha(com, "@hora_fin_ot", Utilitarios.SafeSqlTime(hora_fin))
-                Utilitarios.AgregarParametroFecha(com, "@fecha_entrega", Utilitarios.SafeSqlDateStart(fecha_entrega))
-                Utilitarios.AgregarParametroFecha(com, "@hora_entrega", Utilitarios.SafeSqlTime(hora_entrega))
-
-                Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
-                Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
-                Dim p_tiempo_ot As SqlParameter = com.Parameters.AddWithValue("@tiempo_det", Utilitarios.SafeDouble(duracion, 0.0))
-                Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
-                Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
-                Dim p_cerrada_por As SqlParameter = com.Parameters.AddWithValue("@per_cierre", If(cerrada_por, String.Empty))
-                Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
-                Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                Dim p_estado_ot As SqlParameter = com.Parameters.AddWithValue("@estado_ot", estado_ot)
-                Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    Dim idNodoInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT y el nodo seleccionado deben ser numéricos válidos."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@n_ot", nOtInt)
+                    Dim p_id_nodo As SqlParameter = com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    Dim p_tipo_det As SqlParameter = com.Parameters.AddWithValue("@id_tipo", tipo_det)
+                    Dim p_tipo_trab As SqlParameter = com.Parameters.AddWithValue("@tipo_trabajo", tipo_trab)
+                    Dim p_id_sintoma As SqlParameter = com.Parameters.AddWithValue("@id_sintoma", id_sintoma)
+                    Dim p_id_modo_falla As SqlParameter = com.Parameters.AddWithValue("@id_modo_falla", id_modo_falla)
+
+                    ' Reparación formato fecha y hora universal
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_recep", Utilitarios.SafeSqlDateStart(fecha_r))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_recep", Utilitarios.SafeSqlTime(hr_r))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_ini_ot", Utilitarios.SafeSqlDateStart(fecha_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_ini_ot", Utilitarios.SafeSqlTime(hr_ini))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_fin_ot", Utilitarios.SafeSqlDateStart(fecha_fin))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_fin_ot", Utilitarios.SafeSqlTime(hora_fin))
+                    Utilitarios.AgregarParametroFecha(com, "@fecha_entrega", Utilitarios.SafeSqlDateStart(fecha_entrega))
+                    Utilitarios.AgregarParametroFecha(com, "@hora_entrega", Utilitarios.SafeSqlTime(hora_entrega))
+
+                    Dim p_detencion As SqlParameter = com.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_desc_falla As SqlParameter = com.Parameters.AddWithValue("@desc_breve", If(desc_falla, String.Empty))
+                    Dim p_desc_tecnica As SqlParameter = com.Parameters.AddWithValue("@desc_tecnica", If(desc_tecnica, String.Empty))
+                    Dim p_tiempo_ot As SqlParameter = com.Parameters.AddWithValue("@tiempo_det", Utilitarios.SafeDouble(duracion, 0.0))
+                    Dim p_solitado_por As SqlParameter = com.Parameters.AddWithValue("@per_solicita", If(solicitado_por, String.Empty))
+                    Dim p_recibido_por As SqlParameter = com.Parameters.AddWithValue("@per_recepcion", If(recibido_por, String.Empty))
+                    Dim p_cerrada_por As SqlParameter = com.Parameters.AddWithValue("@per_cierre", If(cerrada_por, String.Empty))
+                    Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
+                    Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                    Dim p_estado_ot As SqlParameter = com.Parameters.AddWithValue("@estado_ot", estado_ot)
+                    Dim p_mant_interna As SqlParameter = com.Parameters.AddWithValue("@mant_interna", mant_interna)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar OT Cerrada")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub UpdPersonalOt(ByVal N_OT As String, ByVal rut As String, ByVal obs_personal As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("UPD_PERSONAL_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
-                If obs_personal Is Nothing Then
-                    obs_personal = ""
-                End If
-                Dim nOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_rut_per As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
-                Dim p_obs_personal As SqlParameter = com.Parameters.AddWithValue("@obs_personal", obs_personal)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("UPD_PERSONAL_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
+                    If obs_personal Is Nothing Then
+                        obs_personal = ""
+                    End If
+                    Dim nOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_rut_per As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
+                    Dim p_obs_personal As SqlParameter = com.Parameters.AddWithValue("@obs_personal", obs_personal)
 
-                com.ExecuteNonQuery()
+                    com.ExecuteNonQuery()
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar Personal OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub UpdInsumosOt(ByVal N_OT As String, ByVal id_insumo As String, ByVal cantidad As String, ByVal unid_medida As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("UPD_INSUMOS_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("UPD_INSUMOS_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idInsInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_id_insumo As SqlParameter = com.Parameters.AddWithValue("@id_insumo", idInsInt)
-                Dim p_cantidad As SqlParameter = com.Parameters.AddWithValue("@cantidad", Utilitarios.SafeInt(cantidad, 0))
-                Dim p_unid_medida As SqlParameter = com.Parameters.AddWithValue("@unid_medida", If(unid_medida, ""))
+                    Dim nOtInt As Integer = 0
+                    Dim idInsInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_id_insumo As SqlParameter = com.Parameters.AddWithValue("@id_insumo", idInsInt)
+                    Dim p_cantidad As SqlParameter = com.Parameters.AddWithValue("@cantidad", Utilitarios.SafeInt(cantidad, 0))
+                    Dim p_unid_medida As SqlParameter = com.Parameters.AddWithValue("@unid_medida", If(unid_medida, ""))
 
-                com.ExecuteNonQuery()
+                    com.ExecuteNonQuery()
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar Insumos OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub UpdOtExterna(ByVal N_OT As String, ByVal num_ot_ext As String, ByVal obs_ot_ext As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("UPD_OT_EXTERNA_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
-                If obs_ot_ext Is Nothing Then
-                    obs_ot_ext = ""
-                End If
-                Dim nOtInt As Integer = 0
-                Dim numOtExtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_n_ot_ext As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
-                Dim p_obs_ot_ext As SqlParameter = com.Parameters.AddWithValue("@obs_ot_ext", obs_ot_ext)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("UPD_OT_EXTERNA_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
+                    If obs_ot_ext Is Nothing Then
+                        obs_ot_ext = ""
+                    End If
+                    Dim nOtInt As Integer = 0
+                    Dim numOtExtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_n_ot_ext As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
+                    Dim p_obs_ot_ext As SqlParameter = com.Parameters.AddWithValue("@obs_ot_ext", obs_ot_ext)
 
-                com.ExecuteNonQuery()
+                    com.ExecuteNonQuery()
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar OT Externa")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -426,89 +416,85 @@ Public Class OT
     End Sub
 
     Public Sub CrgOrdenTrabajo(ByVal num_ot As String, ByRef DS As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_ORDEN_TRABAJO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim numOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_ORDEN_TRABAJO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim numOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
 
-                DA.Fill(DS)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Orden Trabajo")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub CrgPersonalOt(ByVal num_ot As String, ByRef DS As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_PERSONAL_OT", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim numOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_PERSONAL_OT", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim numOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
 
-                DA.Fill(DS)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Personal OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub CrgOtExterna(ByVal num_ot As String, ByRef DS As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_OT_EXTERNA_OT", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim numOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_OT_EXTERNA_OT", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim numOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
 
-                DA.Fill(DS)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar OT Externa")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub CrgInsumosOt(ByVal num_ot As String, ByRef DS As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_INSUMOS_OT", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim numOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_INSUMOS_OT", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim numOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Exit Sub
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
 
-                DA.Fill(DS)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Insumos OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -598,154 +584,149 @@ Public Class OT
     End Sub
 
     Public Function BuscarNumOt(ByVal num_ot As String) As String
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Dim resp As String = ""
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("BUSCAR_NUM_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
-                Dim numOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Return String.Empty
-                Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("BUSCAR_NUM_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
+                    Dim numOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(num_ot, numOtInt) Then Return String.Empty
+                    Dim p_num_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", numOtInt)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read Then
-                        If Not IsDBNull(DR(0)) AndAlso Convert.ToInt32(DR(0)) = 1 AndAlso DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)) Then
-                            resp = DR(1).ToString()
-                        Else
-                            resp = ""
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read Then
+                            If Not IsDBNull(DR(0)) AndAlso Convert.ToInt32(DR(0)) = 1 AndAlso DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)) Then
+                                resp = DR(1).ToString()
+                            Else
+                                resp = ""
+                            End If
                         End If
-                    End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar N° OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
         Return resp
     End Function
 
     Public Sub DelOrdenTrabajo(ByVal N_OT As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("DEL_ORDEN_TRABAJO", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("DEL_ORDEN_TRABAJO", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT debe ser un valor numérico válido."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", sesion)
-                Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT debe ser un valor numérico válido."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_sesion As SqlParameter = com.Parameters.AddWithValue("@sesion", sesion)
+                    Dim p_nombre_pc As SqlParameter = com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Eliminar Orden Trabajo")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub DelPersonalOt(ByVal N_OT As String, ByVal rut As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("DEL_PERSONAL_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("DEL_PERSONAL_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
+                    Dim nOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@rut", rut)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Eliminar Personal OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub DelOtExterna(ByVal N_OT As String, ByVal num_ot_ext As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("DEL_OT_EXTERNA_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("DEL_OT_EXTERNA_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim numOtExtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
+                    Dim nOtInt As Integer = 0
+                    Dim numOtExtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(num_ot_ext, numOtExtInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@num_ot_ext", numOtExtInt)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Eliminar OT Externa")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub DelInsumoOt(ByVal N_OT As String, ByVal id_insumo As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("DEL_INSUMO_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("DEL_INSUMO_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                Dim idInsInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-                Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@id_insumo", idInsInt)
+                    Dim nOtInt As Integer = 0
+                    Dim idInsInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) OrElse Not Utilitarios.TrySafeInt(id_insumo, idInsInt) Then Exit Sub
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+                    Dim p_rut As SqlParameter = com.Parameters.AddWithValue("@id_insumo", idInsInt)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Eliminar Insumo OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -911,70 +892,68 @@ Public Class OT
     End Function
 
     Public Sub infOt(ByVal nodo_padre As String, ByVal num_ot As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal estado As String, ByVal detencion As String, ByRef opcion As Integer, ByVal tipo_trabajo As String, ByVal tipo_detencion As String, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         If num_ot = "" Then
             num_ot = "0"
         End If
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_2", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim idNodoPadreInf As Integer = Utilitarios.SafeInt(nodo_padre, 1)
-                If idNodoPadreInf <= 0 Then idNodoPadreInf = 1
-                Dim p_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadreInf)
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", Utilitarios.SafeInt(num_ot, 0))
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_2", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim idNodoPadreInf As Integer = Utilitarios.SafeInt(nodo_padre, 1)
+                    If idNodoPadreInf <= 0 Then idNodoPadreInf = 1
+                    Dim p_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadreInf)
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", Utilitarios.SafeInt(num_ot, 0))
 
-                ' Rango corregido para abarcar todo el día
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    ' Rango corregido para abarcar todo el día
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
 
-                Dim p_estado As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty))
-                Dim p_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_opcion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
-                Dim p_tipo_trabajo As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_trabajo", If(tipo_trabajo, String.Empty))
-                Dim p_tipo_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_detencion", If(tipo_detencion, String.Empty))
+                    Dim p_estado As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty))
+                    Dim p_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_opcion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
+                    Dim p_tipo_trabajo As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_trabajo", If(tipo_trabajo, String.Empty))
+                    Dim p_tipo_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_detencion", If(tipo_detencion, String.Empty))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtHistorico(ByVal nodo_padre As String, ByVal num_ot As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal estado As String, ByVal detencion As String, ByRef opcion As Integer, ByVal tipo_trabajo As String, ByVal tipo_detencion As String, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         If num_ot = "" Then
             num_ot = "0"
         End If
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_HISTORICO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                Dim idNodoPadreInf As Integer = Utilitarios.SafeInt(nodo_padre, 1)
-                If idNodoPadreInf <= 0 Then idNodoPadreInf = 1
-                Dim p_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadreInf)
-                Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", Utilitarios.SafeInt(num_ot, 0))
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_HISTORICO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    Dim idNodoPadreInf As Integer = Utilitarios.SafeInt(nodo_padre, 1)
+                    If idNodoPadreInf <= 0 Then idNodoPadreInf = 1
+                    Dim p_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadreInf)
+                    Dim p_num_ot As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@num_ot", Utilitarios.SafeInt(num_ot, 0))
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
 
-                Dim p_estado As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty))
-                Dim p_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
-                Dim p_opcion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
-                Dim p_tipo_trabajo As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_trabajo", If(tipo_trabajo, String.Empty))
-                Dim p_tipo_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_detencion", If(tipo_detencion, String.Empty))
+                    Dim p_estado As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty))
+                    Dim p_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@detencion", If(detencion, String.Empty))
+                    Dim p_opcion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
+                    Dim p_tipo_trabajo As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_trabajo", If(tipo_trabajo, String.Empty))
+                    Dim p_tipo_detencion As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@tipo_detencion", If(tipo_detencion, String.Empty))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Historico")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -984,378 +963,272 @@ Public Class OT
     ''' </summary>
     Public Sub infOtConNodos(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DT As DataTable)
         If DT Is Nothing Then DT = New DataTable()
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Dim sql As String = _
-                "WITH NODOS AS (" & vbCrLf & _
-                "    SELECT n.idnodo, n.nodo_padre, n.desc_nodo, 0 AS nivel_rel" & vbCrLf & _
-                "    FROM nodo n WHERE n.idnodo = @nodo_padre" & vbCrLf & _
-                "    UNION ALL" & vbCrLf & _
-                "    SELECT n.idnodo, n.nodo_padre, n.desc_nodo, nds.nivel_rel + 1" & vbCrLf & _
-                "    FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo" & vbCrLf & _
-                ")" & vbCrLf & _
-                "SELECT ot.num_ot, ot.idnodo, nd.desc_nodo, nd.nodo_padre, ot.estado, ot.fecha_inicio_ot" & vbCrLf & _
-                "FROM NODOS nds" & vbCrLf & _
-                "INNER JOIN orden_trabajo ot ON nds.idnodo = ot.idnodo" & vbCrLf & _
-                "INNER JOIN nodo nd ON ot.idnodo = nd.idnodo" & vbCrLf & _
-                "WHERE ot.fecha_inicio_ot BETWEEN @fecha_inicio AND @fecha_fin" & vbCrLf & _
-                "UNION ALL" & vbCrLf & _
-                "SELECT ot.num_ot, ot.idnodo, nd.desc_nodo, nd.nodo_padre, ot.estado, ot.fecha_inicio_ot" & vbCrLf & _
-                "FROM NODOS nds" & vbCrLf & _
-                "INNER JOIN orden_trabajo_historico ot ON nds.idnodo = ot.idnodo" & vbCrLf & _
-                "INNER JOIN nodo nd ON ot.idnodo = nd.idnodo" & vbCrLf & _
-                "WHERE ot.fecha_inicio_ot BETWEEN @fecha_inicio AND @fecha_fin"
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Dim sql As String =
+                    "WITH NODOS AS (" & vbCrLf &
+                    "    SELECT n.idnodo, n.nodo_padre, n.desc_nodo, 0 AS nivel_rel" & vbCrLf &
+                    "    FROM nodo n WHERE n.idnodo = @nodo_padre" & vbCrLf &
+                    "    UNION ALL" & vbCrLf &
+                    "    SELECT n.idnodo, n.nodo_padre, n.desc_nodo, nds.nivel_rel + 1" & vbCrLf &
+                    "    FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo" & vbCrLf &
+                    ")" & vbCrLf &
+                    "SELECT ot.num_ot, ot.idnodo, nd.desc_nodo, nd.nodo_padre, ot.estado, ot.fecha_inicio_ot" & vbCrLf &
+                    "FROM NODOS nds" & vbCrLf &
+                    "INNER JOIN orden_trabajo ot ON nds.idnodo = ot.idnodo" & vbCrLf &
+                    "INNER JOIN nodo nd ON ot.idnodo = nd.idnodo" & vbCrLf &
+                    "WHERE ot.fecha_inicio_ot BETWEEN @fecha_inicio AND @fecha_fin" & vbCrLf &
+                    "UNION ALL" & vbCrLf &
+                    "SELECT ot.num_ot, ot.idnodo, nd.desc_nodo, nd.nodo_padre, ot.estado, ot.fecha_inicio_ot" & vbCrLf &
+                    "FROM NODOS nds" & vbCrLf &
+                    "INNER JOIN orden_trabajo_historico ot ON nds.idnodo = ot.idnodo" & vbCrLf &
+                    "INNER JOIN nodo nd ON ot.idnodo = nd.idnodo" & vbCrLf &
+                    "WHERE ot.fecha_inicio_ot BETWEEN @fecha_inicio AND @fecha_fin" & vbCrLf &
+                    "OPTION (MAXRECURSION 100)"
 
-            Using cmd As New SqlCommand(sql, cnx)
-                cmd.CommandTimeout = 60
-                Dim idNodoPadreInt As Integer = Utilitarios.SafeInt(id_nodo_padre, 1)
-                If idNodoPadreInt <= 0 Then idNodoPadreInt = 1
-                cmd.Parameters.AddWithValue("@nodo_padre", idNodoPadreInt)
-                Utilitarios.AgregarParametroFecha(cmd, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(cmd, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Using da As New SqlDataAdapter(cmd)
-                    da.Fill(DT)
+                Using cmd As New SqlCommand(sql, cnx)
+                    cmd.CommandTimeout = 60
+                    Dim idNodoPadreInt As Integer = Utilitarios.SafeInt(id_nodo_padre, 1)
+                    If idNodoPadreInt <= 0 Then idNodoPadreInt = 1
+                    cmd.Parameters.AddWithValue("@nodo_padre", idNodoPadreInt)
+                    Utilitarios.AgregarParametroFecha(cmd, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(cmd, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(DT)
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Con Nodos")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtResRecibidaPor(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_PENDIENTES_X_RECEPCION", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_PENDIENTES_X_RECEPCION", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Resumen Recibida Por")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtResCerradaPorTecnico(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_CERRADA_X_TECNICO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_CERRADA_X_TECNICO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Resumen Cerrada Por Técnico")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtResPorDia(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_X_DIA", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_X_DIA", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Resumen Por Día")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtResPorMes(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_X_MES", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_X_MES", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Resumen Por Mes")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtResPorTurno(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_X_TURNO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_X_TURNO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Resumen Por Turno")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtPorTipoFalla(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_X_TIPO_FALLA", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_X_TIPO_FALLA", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Por Tipo Falla")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infOtPorEstado(ByVal id_nodo_padre As String, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_OT_X_ESTADO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_OT_X_ESTADO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
-                Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Dim p_id_nodo_padre As SqlParameter = DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", Utilitarios.SafeInt(id_nodo_padre, 1))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe OT Por Estado")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Function opcion_inf_ot() As Integer
-        Dim opcion As Integer = 0
-
         With FrmInfOT
-            If .opcNumOt.Checked = True Then
-                'Filtro Por N° de orden de trabajo
-                opcion = 1
-                Return opcion
-                Exit Function
-            End If
+            If .opcNumOt.Checked Then Return 1
+            If Not .opcFechasOt.Checked Then Return 4
 
-            If .opcFechasOt.Checked And .chkPendientes.Checked And .chkConDetencion.Checked = False And .chkTipoDetencion.Checked = False And .chkTipoTrabajo.Checked = False And .chkNulas.Checked = False Then
-                'Filtro por rango de fechas y pendientes
-                opcion = 2
-                Return opcion
-                Exit Function
-            End If
+            Dim pend As Boolean = .chkPendientes.Checked
+            Dim nulas As Boolean = .chkNulas.Checked
+            Dim det As Boolean = .chkConDetencion.Checked
+            Dim tipoDet As Boolean = .chkTipoDetencion.Checked
+            Dim tipoTrab As Boolean = .chkTipoTrabajo.Checked AndAlso Not String.IsNullOrWhiteSpace(.cmbTipoTrabajoInfOt.Text)
 
-            If .opcFechasOt.Checked = True And .chkConDetencion.Checked And .chkPendientes.Checked = False And .chkTipoDetencion.Checked = False And .chkTipoTrabajo.Checked = False And .chkNulas.Checked = False Then
-                'Filtro por rango de fechas y con detencion
-                opcion = 3
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTodasFechas.Checked And .chkConDetencion.Checked = False And .chkNulas.Checked = False And .chkPendientes.Checked = False And .chkTipoDetencion.Checked = False And .chkTipoTrabajo.Checked = False And .chkFiltroPlanta.Checked = False Then
-                'Filtro solo por rango de fechas
-                opcion = 4
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .estado_ot = "abierta" And .detencion = "SI" And .chkTipoTrabajo.Checked = False And .chkTipoDetencion.Checked = False Then
-                'Filtro por rango de fechas, ordenes pendientes y con detencion
-                opcion = 5
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .chkTipoTrabajo.Checked = True And .cmbTipoTrabajoInfOt.Text <> "" And .chkPendientes.Checked = False And .chkConDetencion.Checked = False And .chkTipoDetencion.Checked = False Then
-                'Filtro por rango de fechas y por tipo de trabajo
-                opcion = 6
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .chkTipoDetencion.Checked = True And .estado_ot = "" And .detencion = "" Then
-                'filtro por rango de fechas y por tipo de detencion (correctiva, operativa, preventiva)
-                opcion = 7
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .chkPendientes.Checked = True And .chkTipoTrabajo.Checked = True And .chkConDetencion.Checked = False Then
-                'Filtro por rango de fechas, ordenes pendientes y por tipo de trabajo (mecanico, electrico, etc)
-                opcion = 8
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .chkPendientes.Checked = True And .chkTipoTrabajo.Checked = True And .chkConDetencion.Checked = True Then
-                'Filtro por rango de fechas, ordenes pendientes, tipo de trabajo (mecanico, electrico, etc) y con detencion
-                opcion = 9
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .estado_ot <> "" And .chkTipoDetencion.Checked = True And .detencion = "" Then
-                'Filtro por rango de fechas, ordenes pendientes, tipo de detencion (correctiva, operativa, preventiva)
-                opcion = 10
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .estado_ot <> "" And .chkTipoDetencion.Checked = True And .detencion <> "" Then
-                'Filtro por rango de fechas, ordenes pendientes, tipo de detencion (correctiva, operativa, preventiva) y con detencion
-                opcion = 11
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked = True And .chkNulas.Checked = True Then
-                'Filtro por rango de fechas y ordenes anuladas
-                opcion = 12
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTipoDetencion.Checked And .chkConDetencion.Checked And .chkNulas.Checked = False And .chkPendientes.Checked = False And .chkTipoTrabajo.Checked = False Then
-                'Filtro por rango de fechas, tipo de detencion (correctiva, operativa, preventiva) y con detencion
-                opcion = 13
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTipoTrabajo.Checked And .chkTipoDetencion.Checked And .chkConDetencion.Checked And .chkNulas.Checked = False And .chkPendientes.Checked = False Then
-                'Filtro por rango de fechas, tipo de detencion (correctiva, operativa, preventiva), con detencion y por tipo de trabajo (mecanica,electrica,etc)
-                opcion = 14
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTipoTrabajo.Checked And .chkTipoDetencion.Checked = False And .chkConDetencion.Checked And .chkNulas.Checked = False And .chkPendientes.Checked = False Then
-                'Filtro por rango de fechas, con detencion y por tipo de trabajo (mecanica,electrica,etc)
-                opcion = 15
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTodasFechas.Checked And .chkFiltroPlanta.Checked And .chkConDetencion.Checked = False And .chkNulas.Checked = False And .chkPendientes.Checked = False And .chkTipoDetencion.Checked = False And .chkTipoTrabajo.Checked = False Then
-                opcion = 4
-                Return opcion
-                Exit Function
-            End If
-
-            If .opcFechasOt.Checked And .chkTodasFechas.Checked And .chkFiltroPlanta.Checked And .chkConDetencion.Checked = False And .chkNulas.Checked = False And .chkPendientes.Checked And .chkTipoDetencion.Checked = False And .chkTipoTrabajo.Checked = False Then
-                opcion = 2
-                Return opcion
-                Exit Function
-            End If
-
+            If nulas Then Return 12
+            If pend AndAlso tipoDet AndAlso det Then Return 11
+            If pend AndAlso tipoDet Then Return 10
+            If pend AndAlso tipoTrab AndAlso det Then Return 9
+            If pend AndAlso tipoTrab Then Return 8
+            If pend AndAlso det Then Return 5
+            If pend Then Return 2
+            If tipoTrab AndAlso tipoDet AndAlso det Then Return 14
+            If tipoTrab AndAlso det Then Return 15
+            If tipoTrab AndAlso Not tipoDet Then Return 6
+            If tipoDet AndAlso det Then Return 13
+            If tipoDet Then Return 7
+            If det Then Return 3
         End With
-        If opcion = 0 Then opcion = 4
-        Return opcion
+
+        Return 4
     End Function
 
     Public Sub AnularOt(ByVal N_OT As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("ANULAR_OT", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("ANULAR_OT", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Dim nOtInt As Integer = 0
-                If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then
-                    cod_resp = 0
-                    resp = "El número de OT debe ser un valor numérico válido."
-                    Exit Sub
-                End If
-                Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
-
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() Then
-                        cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                        resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                    Dim nOtInt As Integer = 0
+                    If Not Utilitarios.TrySafeInt(N_OT, nOtInt) Then
+                        cod_resp = 0
+                        resp = "El número de OT debe ser un valor numérico válido."
+                        Exit Sub
                     End If
+                    Dim p_n_ot As SqlParameter = com.Parameters.AddWithValue("@num_ot", nOtInt)
+
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() Then
+                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                        End If
+                    End Using
                 End Using
             End Using
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Anular OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
 
     Public Sub infPersonalOt(ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByRef DST As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("INF_PERSONAL_OT", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("INF_PERSONAL_OT", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio_ot", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_fin_ot", Utilitarios.SafeSqlDateEnd(fecha_fin))
 
-                DA.Fill(DST)
+                    DA.Fill(DST)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Personal OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -1371,7 +1244,12 @@ Public Class OT
             worksheet.Cells(1, 4) = encabezadoActual & " " & planta
         End If
 
-        Dim totalFilas As Integer = grilla.RowCount
+        Dim filasExportar As New List(Of DataGridViewRow)(grilla.RowCount)
+        For i As Integer = 0 To grilla.RowCount - 1
+            Dim row As DataGridViewRow = grilla.Rows(i)
+            If Not row.IsNewRow Then filasExportar.Add(row)
+        Next
+        Dim totalFilas As Integer = filasExportar.Count
         If totalFilas <= 0 Then Exit Sub
 
         If totalFilas > 1 Then
@@ -1382,13 +1260,13 @@ Public Class OT
         Dim datos(totalFilas - 1, 14) As Object
         Dim maxCols As Integer = Math.Min(15, grilla.ColumnCount)
         For i As Integer = 0 To totalFilas - 1
-            Dim row As DataGridViewRow = grilla.Rows(i)
+            Dim row As DataGridViewRow = filasExportar(i)
             For c As Integer = 0 To maxCols - 1
                 Dim val As Object = row.Cells(c).Value
                 If TypeOf val Is DateTime Then
                     datos(i, c) = DirectCast(val, DateTime).ToString("dd-MM-yyyy HH:mm")
                 Else
-                    datos(i, c) = If(val Is Nothing OrElse IsDBNull(val), "", val)
+                    datos(i, c) = Utilitarios.SanitizarValorExcel(val)
                 End If
             Next
         Next
@@ -1403,7 +1281,7 @@ Public Class OT
         Catch
         End Try
 
-        Dim rangoBordes As Excel.Range = worksheet.Range("A10:O" & (filaFin + 1).ToString())
+        Dim rangoBordes As Excel.Range = worksheet.Range("A10:O" & filaFin.ToString())
         rangoBordes.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
         Try
             rangoBordes.Borders.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorBordeGrilla)
@@ -1456,6 +1334,10 @@ Public Class OT
                Not Utilitarios.UltimaExportacionCancelada Then
                 RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe OT a Excel")
             End If
+        Finally
+            Utilitarios.LiberarObjetoCom(worksheet)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 
@@ -1532,32 +1414,31 @@ Public Class OT
     Public Sub CrgDetalleResumenOt(ByVal personal As String, ByVal fecha_inicio As DateTime, ByVal fecha_termino As DateTime, ByVal opcion As Integer, ByVal tipo_falla As String, ByVal turno As String, ByVal fecha As DateTime, ByVal estado As String, ByVal nodo_padre As String, ByRef DS As DataSet)
         If opcion <= 0 Then Exit Sub
         If DS Is Nothing Then DS = New DataSet()
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_DETALLE_RESUMEN_OT", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                DA.SelectCommand.Parameters.AddWithValue("@personal", If(personal, String.Empty).Trim())
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_DETALLE_RESUMEN_OT", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    DA.SelectCommand.Parameters.AddWithValue("@personal", If(personal, String.Empty).Trim())
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_termino", Utilitarios.SafeSqlDateEnd(fecha_termino))
-                DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
-                DA.SelectCommand.Parameters.AddWithValue("@tipo_falla", If(tipo_falla, String.Empty).Trim())
-                DA.SelectCommand.Parameters.AddWithValue("@turno", If(turno, String.Empty).Trim())
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_inicio))
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha_termino", Utilitarios.SafeSqlDateEnd(fecha_termino))
+                    DA.SelectCommand.Parameters.AddWithValue("@opcion", opcion)
+                    DA.SelectCommand.Parameters.AddWithValue("@tipo_falla", If(tipo_falla, String.Empty).Trim())
+                    DA.SelectCommand.Parameters.AddWithValue("@turno", If(turno, String.Empty).Trim())
 
-                Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha", Utilitarios.SafeSqlDateStart(fecha))
-                DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty).Trim())
-                Dim idNodoPadre As Integer = Utilitarios.SafeInt(nodo_padre, 1)
-                If idNodoPadre <= 0 Then idNodoPadre = 1
-                DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadre)
+                    Utilitarios.AgregarParametroFecha(DA.SelectCommand, "@fecha", Utilitarios.SafeSqlDateStart(fecha))
+                    DA.SelectCommand.Parameters.AddWithValue("@estado", If(estado, String.Empty).Trim())
+                    Dim idNodoPadre As Integer = Utilitarios.SafeInt(nodo_padre, 1)
+                    If idNodoPadre <= 0 Then idNodoPadre = 1
+                    DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idNodoPadre)
 
-                DA.Fill(DS)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Detalle Resumen OT")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 

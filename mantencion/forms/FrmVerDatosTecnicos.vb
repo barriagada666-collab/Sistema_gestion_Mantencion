@@ -5,6 +5,7 @@ Public Class FrmVerDatosTecnicos
 
     Private Sub FrmVerDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Dim datos_tecnicos As New DatosTecnicos
         Dim formato_grid As New FormatoGrillas
@@ -27,5 +28,11 @@ Public Class FrmVerDatosTecnicos
             grillaDatosTecnicosAsoc.ResumeLayout(False)
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmVerDatosTecnicos_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
     End Sub
 End Class

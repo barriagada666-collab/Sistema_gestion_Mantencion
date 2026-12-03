@@ -110,7 +110,11 @@ Public Class Informes
                             listaFiltrada.Add(reg)
                         End If
                     Next
-                    If listaFiltrada.Count > 0 Then listaDet = listaFiltrada
+                    listaDet = listaFiltrada
+                    If listaDet.Count = 0 Then
+                        FrmCartaGantt.EstablecerDatosGantt(listaDet, idPadre)
+                        Return
+                    End If
                 End If
                 FrmCartaGantt.EstablecerDatosGantt(listaDet, idPadre)
                 Return
@@ -435,6 +439,9 @@ Public Class Informes
             End Try
             workbook = Utilitarios.CrearLibroDesdePlantilla(excelApp, "InfGantt.xls")
             workbook = Utilitarios.ConvertirLibroAXlsxTempParaAmpliarColumnas(excelApp, workbook)
+            If workbook Is Nothing Then
+                Throw New InvalidOperationException("No fue posible preparar el libro de Excel extendido para Carta Gantt.")
+            End If
 
             Dim ws1 As Excel.Worksheet = CType(workbook.Sheets(1), Excel.Worksheet) ' Informe Gantt
             Dim ws2 As Excel.Worksheet = CType(workbook.Sheets(2), Excel.Worksheet) ' Calendario
@@ -461,12 +468,18 @@ Public Class Informes
             End Try
 
             Try
-                ws1.Range("G10:G11").Copy()
-                ws1.Range("H10:H11").PasteSpecial(Excel.XlPasteType.xlPasteFormats)
-                ws1.Range("I10:I11").PasteSpecial(Excel.XlPasteType.xlPasteFormats)
-                excelApp.CutCopyMode = CType(0, Excel.XlCutCopyMode)
-                ws1.Range("H10:H11").MergeCells = True
-                ws1.Range("I10:I11").MergeCells = True
+                Dim refG10 = ws1.Range("G10:G11")
+                For Each destCol As String In New String() {"H", "I"}
+                    Dim dst = ws1.Range(destCol & "10:" & destCol & "11")
+                    dst.Interior.Color = refG10.Interior.Color
+                    dst.Font.Name = refG10.Font.Name
+                    dst.Font.Size = refG10.Font.Size
+                    dst.Font.Bold = refG10.Font.Bold
+                    dst.Font.Color = refG10.Font.Color
+                    dst.HorizontalAlignment = refG10.HorizontalAlignment
+                    dst.VerticalAlignment = refG10.VerticalAlignment
+                    dst.MergeCells = True
+                Next
             Catch
             End Try
             ws1.Cells(10, 8) = "Estado"
@@ -480,12 +493,12 @@ Public Class Informes
                 Dim rEx As Integer = fila1Ini + i
                 ws1.Cells(rEx, 1) = reg.IdCiclo
                 Dim descTexto As String = If(esModoUnaMp, reg.Observacion, String.Format("[{0}] {1}", reg.ItemMaquina, reg.Observacion).Trim())
-                ws1.Cells(rEx, 2) = descTexto
+                ws1.Cells(rEx, 2) = Utilitarios.SanitizarValorExcel(descTexto)
                 ws1.Cells(rEx, 5) = reg.FechaInicio.ToString("dd-MM-yyyy HH:mm")
                 ws1.Cells(rEx, 6) = reg.FechaTermino.ToString("dd-MM-yyyy HH:mm")
                 ws1.Cells(rEx, 7) = reg.Duracion
-                ws1.Cells(rEx, 8) = If(String.IsNullOrWhiteSpace(reg.Estado), "-", reg.Estado)
-                ws1.Cells(rEx, 9) = If(esModoUnaMp, reg.TipoMp, String.Format("MP #{0} - {1}", reg.IdMant, reg.Seccion).Trim())
+                ws1.Cells(rEx, 8) = Utilitarios.SanitizarValorExcel(If(String.IsNullOrWhiteSpace(reg.Estado), "-", reg.Estado))
+                ws1.Cells(rEx, 9) = Utilitarios.SanitizarValorExcel(If(esModoUnaMp, reg.TipoMp, String.Format("MP #{0} - {1}", reg.IdMant, reg.Seccion).Trim()))
 
                 Dim rMerge As Excel.Range = ws1.Range("B" & rEx & ":D" & rEx)
                 rMerge.MergeCells = True
@@ -607,7 +620,7 @@ Public Class Informes
                     Dim reg As FrmCartaGantt.RegistroCicloGantt = registros(i)
                     Dim rEx As Integer = fila2Ini + i
                     ws2.Cells(rEx, 1) = reg.IdCiclo
-                    ws2.Cells(rEx, 2) = reg.Observacion
+                    ws2.Cells(rEx, 2) = Utilitarios.SanitizarValorExcel(reg.Observacion)
                     ws2.Range("B" & rEx & ":D" & rEx).MergeCells = True
                     Utilitarios.ExcelFila(ws2, rEx).RowHeight = 20
                 Next
@@ -649,18 +662,18 @@ Public Class Informes
                 Catch
                 End Try
 
-                ' Unificar y dar formato uniforme a encabezados verticales de fecha F4:F9.. en bloque COM
-                Dim primerHdr3 As Excel.Range = ws3.Range("F4:F9")
-                If IsDBNull(primerHdr3.MergeCells) OrElse Not CBool(primerHdr3.MergeCells) Then
-                    primerHdr3.Merge()
-                End If
-                If totalDias > 1 Then
-                    primerHdr3.Copy()
-                    ws3.Range("F4:" & letraFinCal3 & "9").PasteSpecial(Excel.XlPasteType.xlPasteFormats)
-                    excelApp.CutCopyMode = CType(0, Excel.XlCutCopyMode)
-                End If
+                ' Unificar y dar formato uniforme a encabezados verticales de fecha F4.. en bloque COM (sin usar portapapeles)
+                For d As Integer = 0 To totalDias - 1
+                    Dim colLetra As String = ObtenerLetraColumnaExcel(colIniCal3 + d)
+                    Dim rColHdr As Excel.Range = ws3.Range(colLetra & "4:" & colLetra & "9")
+                    If IsDBNull(rColHdr.MergeCells) OrElse Not CBool(rColHdr.MergeCells) Then
+                        rColHdr.Merge()
+                    End If
+                Next
                 ws3.Range("F4:" & letraFinCal3 & "4").Value2 = arrFechas
                 Dim rngHdr3 As Excel.Range = ws3.Range("F4:" & letraFinCal3 & "9")
+                rngHdr3.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                rngHdr3.Borders.Weight = Excel.XlBorderWeight.xlThin
                 rngHdr3.NumberFormat = "dd-mm-yy"
                 rngHdr3.Orientation = 90
                 rngHdr3.HorizontalAlignment = Excel.XlHAlign.xlHAlignCenter
@@ -675,8 +688,8 @@ Public Class Informes
                     Dim reg As FrmCartaGantt.RegistroCicloGantt = registros(i)
                     Dim rEx As Integer = fila3Ini + i
                     ws3.Cells(rEx, 1) = reg.IdCiclo
-                    ws3.Cells(rEx, 2) = reg.ItemMaquina
-                    ws3.Cells(rEx, 3) = If(reg.IdMant > 0, String.Format("MP #{0} · {1}", reg.IdMant, reg.Observacion).Trim(), reg.Observacion)
+                    ws3.Cells(rEx, 2) = Utilitarios.SanitizarValorExcel(reg.ItemMaquina)
+                    ws3.Cells(rEx, 3) = Utilitarios.SanitizarValorExcel(If(reg.IdMant > 0, String.Format("MP #{0} · {1}", reg.IdMant, reg.Observacion).Trim(), reg.Observacion))
                     ws3.Range("C" & rEx & ":E" & rEx).MergeCells = True
                     Utilitarios.ExcelFila(ws3, rEx).RowHeight = 20
                 Next
@@ -715,68 +728,54 @@ Public Class Informes
             If Not esPdf Then Utilitarios.CerrarExcelEnError(excelApp, workbook)
             RegistroErrores.RegistrarError(ex, If(esPdf, "Exportar Carta Gantt PDF (Fallback Nativo)", "Exportar Carta Gantt Excel (Fallback Nativo)"))
             Try
-                Dim dtPlana As DataTable = ConstruirTablaGanttPlana(registros)
-                Dim dtCab As New DataTable("ResumenGantt")
-                dtCab.Columns.Add("Concepto")
-                dtCab.Columns.Add("Valor")
-                dtCab.Rows.Add("Máquina / Ámbito", itemNombre)
-                dtCab.Rows.Add("ID Mantención", idMpTexto)
-                dtCab.Rows.Add("Frecuencia / Ciclos", freqTexto)
-                dtCab.Rows.Add("Tiempo Aviso / Horas", avisoTexto)
-                dtCab.Rows.Add("Período", fDesdeFinal & " al " & fHastaFinal)
-                dtCab.Rows.Add("Tipo / Estado", tipoTexto & " · " & estadoTexto)
+                Using dtPlana As DataTable = ConstruirTablaGanttPlana(registros),
+                      dtCab As New DataTable("ResumenGantt")
+                    dtCab.Columns.Add("Concepto")
+                    dtCab.Columns.Add("Valor")
+                    dtCab.Rows.Add("Máquina / Ámbito", itemNombre)
+                    dtCab.Rows.Add("ID Mantención", idMpTexto)
+                    dtCab.Rows.Add("Frecuencia / Ciclos", freqTexto)
+                    dtCab.Rows.Add("Tiempo Aviso / Horas", avisoTexto)
+                    dtCab.Rows.Add("Período", fDesdeFinal & " al " & fHastaFinal)
+                    dtCab.Rows.Add("Tipo / Estado", tipoTexto & " · " & estadoTexto)
 
-                If esPdf Then
-                    Dim dgvCab As New DataGridView() : dgvCab.DataSource = dtCab : dgvCab.BindingContext = New BindingContext()
-                    Dim dgvCic As New DataGridView() : dgvCic.DataSource = dtPlana : dgvCic.BindingContext = New BindingContext()
-                    Dim secciones As New List(Of KeyValuePair(Of String, DataGridView)) From {
-                        New KeyValuePair(Of String, DataGridView)("Información Mantención Preventiva", dgvCab),
-                        New KeyValuePair(Of String, DataGridView)("Detalle de Ciclos Gantt", dgvCic)
-                    }
-                    If Utilitarios.ExportarGrillasAPdfNativo(secciones, rutaPdf, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) Then
-                        If Not silencioso AndAlso MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
-                            Utilitarios.AbrirDocumento(rutaPdf)
-                        End If
-                        Exit Sub
+                    If esPdf Then
+                        Using dgvCab As New DataGridView(),
+                              dgvCic As New DataGridView()
+                            dgvCab.DataSource = dtCab : dgvCab.BindingContext = New BindingContext()
+                            dgvCic.DataSource = dtPlana : dgvCic.BindingContext = New BindingContext()
+                            Dim secciones As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                                New KeyValuePair(Of String, DataGridView)("Información Mantención Preventiva", dgvCab),
+                                New KeyValuePair(Of String, DataGridView)("Detalle de Ciclos Gantt", dgvCic)
+                            }
+                            If Utilitarios.ExportarGrillasAPdfNativo(secciones, rutaPdf, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) Then
+                                If Not silencioso AndAlso MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                                    Utilitarios.AbrirDocumento(rutaPdf)
+                                End If
+                                Exit Sub
+                            End If
+                        End Using
+                    Else
+                        Using dgvCab As New DataGridView(),
+                              dgvCic As New DataGridView()
+                            dgvCab.DataSource = dtCab : dgvCab.BindingContext = New BindingContext()
+                            dgvCic.DataSource = dtPlana : dgvCic.BindingContext = New BindingContext()
+                            Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                                New KeyValuePair(Of String, DataGridView)("Información Gantt", dgvCab),
+                                New KeyValuePair(Of String, DataGridView)("Informe Gantt", dgvCic)
+                            }
+                            If Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Gantt_" & itemNombre, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) OrElse Utilitarios.UltimaExportacionCancelada Then
+                                Exit Sub
+                            End If
+                        End Using
                     End If
-                Else
-                    Dim dgvCab As New DataGridView() : dgvCab.DataSource = dtCab : dgvCab.BindingContext = New BindingContext()
-                    Dim dgvCic As New DataGridView() : dgvCic.DataSource = dtPlana : dgvCic.BindingContext = New BindingContext()
-                    Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
-                        New KeyValuePair(Of String, DataGridView)("Información Gantt", dgvCab),
-                        New KeyValuePair(Of String, DataGridView)("Informe Gantt", dgvCic)
-                    }
-                    If Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Gantt_" & itemNombre, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) OrElse Utilitarios.UltimaExportacionCancelada Then
-                        Exit Sub
-                    End If
-                End If
+                End Using
             Catch
             End Try
             RegistroErrores.MostrarYRegistrar(ex, If(esPdf, "Exportar Carta Gantt a PDF", "Exportar Carta Gantt a Excel"))
         Finally
             If esPdf Then Utilitarios.LiberarExcel(workbook, excelApp)
-            Utilitarios.OptimizarMemoria()
         End Try
-    End Sub
-
-    Public Sub expInfGantt(ByVal grilla_info_mp As DataGridView, ByVal grilla_ciclos_mp As DataGridView, ByVal grilla_grafico As DataGridView, ByVal item As String)
-        Dim lista As List(Of FrmCartaGantt.RegistroCicloGantt) = ConvertirGrillasARegistrosGantt(grilla_ciclos_mp, grilla_info_mp, item)
-        ExportarInfGanttInterno(lista, grilla_info_mp, item, String.Empty, String.Empty, False, String.Empty, False, False)
-    End Sub
-
-    Public Sub expInfGraficoGantt(ByVal grilla_info_mp As DataGridView, ByVal grilla_ciclos_mp As DataGridView, ByVal grilla_grafico As DataGridView, ByVal item As String)
-        Dim lista As List(Of FrmCartaGantt.RegistroCicloGantt) = ConvertirGrillasARegistrosGantt(grilla_ciclos_mp, grilla_info_mp, item)
-        ExportarInfGanttInterno(lista, grilla_info_mp, item, String.Empty, String.Empty, False, String.Empty, False, False)
-    End Sub
-
-    Public Sub expInfGanttTodo(ByVal grilla_info_mp As DataGridView, ByVal grilla_ciclos_mp As DataGridView, ByVal grilla_grafico As DataGridView, ByVal item As String)
-        Dim lista As List(Of FrmCartaGantt.RegistroCicloGantt) = ConvertirGrillasARegistrosGantt(grilla_ciclos_mp, grilla_info_mp, item)
-        ExportarInfGanttInterno(lista, grilla_info_mp, item, String.Empty, String.Empty, False, String.Empty, False, False)
-    End Sub
-
-    Public Sub expInfGraficoGanttVariasMaq(ByVal grilla_ciclos_mp As DataGridView, ByVal grilla_grafico As DataGridView, ByVal item_gantt As String, ByVal fecha_desde As String, ByVal fecha_hasta As String)
-        Dim lista As List(Of FrmCartaGantt.RegistroCicloGantt) = ConvertirGrillasARegistrosGantt(grilla_ciclos_mp, Nothing, item_gantt)
-        ExportarInfGanttInterno(lista, Nothing, item_gantt, fecha_desde, fecha_hasta, False, String.Empty, True, False)
     End Sub
 
     Public Sub expInfAuditoria(ByVal grilla_auditoria As DataGridView,
@@ -832,8 +831,7 @@ Public Class Informes
                 For r As Integer = 0 To totalFilas - 1
                     Dim row As DataGridViewRow = filasAExportar(r)
                     For c As Integer = 0 To cantCols - 1
-                        Dim val As Object = row.Cells(c).Value
-                        arrDatos(r, c) = If(val IsNot Nothing AndAlso Not IsDBNull(val), val.ToString(), "")
+                        arrDatos(r, c) = Utilitarios.SanitizarValorExcel(row.Cells(c).Value)
                     Next
                 Next
 
@@ -908,7 +906,9 @@ Public Class Informes
             End Try
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Auditoría a Excel")
         Finally
-            Utilitarios.OptimizarMemoria()
+            Utilitarios.LiberarObjetoCom(worksheet_1)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 
@@ -971,7 +971,9 @@ Public Class Informes
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Estadísticas de Auditoría a Excel")
         Finally
-            Utilitarios.OptimizarMemoria()
+            Utilitarios.LiberarObjetoCom(worksheet_1)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 
@@ -1020,8 +1022,7 @@ Public Class Informes
 
             For r As Integer = 0 To cantFilas - 1
                 For c As Integer = 0 To cantCols - 1
-                    Dim v As Object = dt.Rows(r)(c)
-                    matriz(r, c) = If(v IsNot Nothing AndAlso Not IsDBNull(v), v.ToString(), "")
+                    matriz(r, c) = Utilitarios.SanitizarValorExcel(dt.Rows(r)(c))
                 Next
             Next
 
@@ -1385,21 +1386,21 @@ Public Class Informes
                 End If
             End With
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Estadística")
-        Finally
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 
     Public Function grilla_num_filas_mayor() As Integer
-        Dim opcion As Integer = 0
+        Dim opcion As Integer = 1
         With FrmResumenes
-            If .grillaOtPorTurno.RowCount >= .grillaOtPorDia.RowCount And .grillaOtPorTurno.RowCount >= .grillaOtPorMes.RowCount Then
+            Dim filasTurno As Integer = .grillaOtPorTurno.RowCount
+            Dim filasDia As Integer = .grillaOtPorDia.RowCount
+            Dim filasEstadoOMes As Integer = If(.grillaTotalesPeriodo.Visible, .grillaTotalesPeriodo.RowCount, .grillaOtPorMes.RowCount)
+
+            If filasTurno >= filasDia AndAlso filasTurno >= filasEstadoOMes Then
                 opcion = 1
-
-            ElseIf .grillaOtPorDia.RowCount >= .grillaOtPorTurno.RowCount And .grillaOtPorDia.RowCount >= .grillaOtPorMes.RowCount Then
+            ElseIf filasDia >= filasTurno AndAlso filasDia >= filasEstadoOMes Then
                 opcion = 2
-
-            ElseIf .grillaOtPorMes.RowCount >= .grillaOtPorTurno.RowCount And .grillaOtPorMes.RowCount >= .grillaOtPorDia.RowCount Then
+            Else
                 opcion = 3
             End If
         End With
@@ -1425,7 +1426,8 @@ Public Class Informes
     End Function
 
     Public Sub expInfDatosTecnicos(ByVal grilla_datos_tecnicos As DataGridView)
-        If grilla_datos_tecnicos Is Nothing OrElse grilla_datos_tecnicos.RowCount = 0 OrElse FrmDatosTecnicosNodo.nivel < 1 Then
+        Dim colsMin As Integer = If(FrmDatosTecnicosNodo.nivel >= 3, 5, If(FrmDatosTecnicosNodo.nivel = 2, 6, 7))
+        If grilla_datos_tecnicos Is Nothing OrElse grilla_datos_tecnicos.RowCount = 0 OrElse grilla_datos_tecnicos.ColumnCount < colsMin OrElse FrmDatosTecnicosNodo.nivel < 1 Then
             MsgBox("No hay datos técnicos válidos para exportar.", MsgBoxStyle.Exclamation, "Exportar Datos Técnicos")
             Return
         End If
@@ -1458,9 +1460,9 @@ Public Class Informes
 
                     Dim arrDatos(totalFilas - 1, 2) As Object
                     For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = grilla_datos_tecnicos.Rows(i).Cells(2).Value
-                        arrDatos(i, 1) = grilla_datos_tecnicos.Rows(i).Cells(3).Value
-                        arrDatos(i, 2) = grilla_datos_tecnicos.Rows(i).Cells(4).Value
+                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
+                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
+                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
                     Next
 
                     Dim rangoDestino As Excel.Range = worksheet_1.Range("B9:D" & (9 + totalFilas - 1).ToString())
@@ -1492,10 +1494,10 @@ Public Class Informes
 
                     Dim arrDatos(totalFilas - 1, 3) As Object
                     For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = grilla_datos_tecnicos.Rows(i).Cells(2).Value
-                        arrDatos(i, 1) = grilla_datos_tecnicos.Rows(i).Cells(3).Value
-                        arrDatos(i, 2) = grilla_datos_tecnicos.Rows(i).Cells(4).Value
-                        arrDatos(i, 3) = grilla_datos_tecnicos.Rows(i).Cells(5).Value
+                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
+                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
+                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
+                        arrDatos(i, 3) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(5).Value)
                     Next
 
                     Dim rangoDestino As Excel.Range = worksheet_2.Range("B9:E" & (9 + totalFilas - 1).ToString())
@@ -1527,11 +1529,11 @@ Public Class Informes
 
                     Dim arrDatos(totalFilas - 1, 4) As Object
                     For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = grilla_datos_tecnicos.Rows(i).Cells(2).Value
-                        arrDatos(i, 1) = grilla_datos_tecnicos.Rows(i).Cells(3).Value
-                        arrDatos(i, 2) = grilla_datos_tecnicos.Rows(i).Cells(4).Value
-                        arrDatos(i, 3) = grilla_datos_tecnicos.Rows(i).Cells(5).Value
-                        arrDatos(i, 4) = grilla_datos_tecnicos.Rows(i).Cells(6).Value
+                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
+                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
+                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
+                        arrDatos(i, 3) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(5).Value)
+                        arrDatos(i, 4) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(6).Value)
                     Next
 
                     Dim rangoDestino As Excel.Range = worksheet_3.Range("B9:F" & (9 + totalFilas - 1).ToString())
@@ -1559,8 +1561,6 @@ Public Class Informes
                 Exit Sub
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Datos Técnicos")
-        Finally
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 
@@ -1572,7 +1572,6 @@ Public Class Informes
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
         Dim worksheet_1 As Excel.Worksheet = Nothing
-        Dim num_mant As Integer = 0
 
         Try
             excelApp = New Excel.Application
@@ -1596,8 +1595,7 @@ Public Class Informes
                 Dim arrDatos(totalFilas - 1, 6) As Object
                 For i As Integer = 0 To totalFilas - 1
                     For c As Integer = 0 To 6
-                        Dim val As Object = grilla_ciclos_mp.Rows(i).Cells(c).Value
-                        arrDatos(i, c) = If(val IsNot Nothing AndAlso Not IsDBNull(val), val.ToString(), "")
+                        arrDatos(i, c) = Utilitarios.SanitizarValorExcel(grilla_ciclos_mp.Rows(i).Cells(c).Value)
                     Next
                 Next
 
@@ -1622,8 +1620,6 @@ Public Class Informes
                 Exit Sub
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Listado Ciclo")
-        Finally
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 End Class

@@ -133,18 +133,25 @@ Public NotInheritable Class RegistroErrores
 
             Dim textoLog As String = sb.ToString()
             SyncLock SyncLockObj
+                Dim depurarAhora As Boolean = (DateTime.UtcNow - _ultimaDepuracionLogs).TotalHours >= 6.0R
+                If depurarAhora Then _ultimaDepuracionLogs = DateTime.UtcNow
+
                 File.AppendAllText(rutaLog, textoLog, Encoding.UTF8)
-                If (DateTime.UtcNow - _ultimaDepuracionLogs).TotalHours >= 6.0R Then
-                    _ultimaDepuracionLogs = DateTime.UtcNow
+                If depurarAhora Then
                     DepurarLogsAntiguos(ObtenerCarpetaLogs())
                 End If
 
-                ' Copia best-effort en la carpeta de la aplicación si tiene permisos de escritura
+                ' Copia best-effort en la carpeta de la aplicación solo si es una ruta distinta a la principal
                 Try
                     Dim dirAppLogs As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs")
-                    If Not Directory.Exists(dirAppLogs) Then Directory.CreateDirectory(dirAppLogs)
                     Dim rutaAppLog As String = Path.Combine(dirAppLogs, Path.GetFileName(rutaLog))
-                    File.AppendAllText(rutaAppLog, textoLog, Encoding.UTF8)
+                    If Not String.Equals(Path.GetFullPath(rutaAppLog), Path.GetFullPath(rutaLog), StringComparison.OrdinalIgnoreCase) Then
+                        If Not Directory.Exists(dirAppLogs) Then Directory.CreateDirectory(dirAppLogs)
+                        File.AppendAllText(rutaAppLog, textoLog, Encoding.UTF8)
+                        If depurarAhora Then
+                            DepurarLogsAntiguos(dirAppLogs)
+                        End If
+                    End If
                 Catch
                 End Try
             End SyncLock
@@ -157,8 +164,8 @@ Public NotInheritable Class RegistroErrores
     ''' Traduce una excepción técnica a un mensaje claro y entendible en español indicando causa y solución.
     ''' </summary>
     Public Shared Function FormatearMensajeAmigable(ByVal ex As Exception, ByVal contexto As String, ByVal rutaLog As String) As (Titulo As String, Mensaje As String, EsErrorRedSql As Boolean, Icono As MessageBoxIcon)
-        Dim servidor As String = "SrvMagicInfo"
-        Dim baseDatos As String = "mantencion"
+        Dim servidor As String = "(servidor configurado)"
+        Dim baseDatos As String = "(base de datos)"
         Try
             Dim builder = Conexion.ObtenerParametrosActuales()
             If builder IsNot Nothing Then
@@ -425,17 +432,9 @@ Public NotInheritable Class RegistroErrores
     End Function
 
     Private Shared Function ObtenerUsuarioActivo() As String
-        Try
-            For Each frm As Form In Application.OpenForms
-                If TypeOf frm Is principal Then
-                    Dim p = DirectCast(frm, principal)
-                    If p.lblUsuario IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(p.lblUsuario.Text) Then
-                        Return p.lblUsuario.Text.Trim()
-                    End If
-                End If
-            Next
-        Catch
-        End Try
+        If Not String.IsNullOrWhiteSpace(Usuario.NombreUsuarioActual) Then
+            Return Usuario.NombreUsuarioActual.Trim()
+        End If
         Return "(Sin sesión)"
     End Function
 

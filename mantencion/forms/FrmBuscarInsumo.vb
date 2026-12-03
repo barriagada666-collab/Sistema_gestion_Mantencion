@@ -3,6 +3,7 @@ Public Class FrmBuscarInsumo
     Public nombre_form As String
     Private Sub FrmBuscarInsumo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Dim INSUMOS As New Insumo
@@ -74,5 +75,19 @@ Public Class FrmBuscarInsumo
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Insumo (Seleccionar)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmBuscarInsumo_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grillaInsumos_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grillaInsumos.KeyDown
+        If e.KeyCode = Keys.Enter AndAlso grillaInsumos.CurrentRow IsNot Nothing Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            grillaInsumos_CellDoubleClick(grillaInsumos, New DataGridViewCellEventArgs(0, grillaInsumos.CurrentRow.Index))
+        End If
     End Sub
 End Class

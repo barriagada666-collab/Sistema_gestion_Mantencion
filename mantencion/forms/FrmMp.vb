@@ -19,10 +19,9 @@ Public Class FrmMp
             Dim mantPrev As New MantPreventiva
             Dim nd As New Nodo
             Dim nodoRaiz As New TreeNode
-            Dim grillas As New FormatoGrillas
 
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_MANT_SI(nodoRaiz)
             arbol1.BeginUpdate()
             arbol1.Nodes.Clear()
@@ -33,6 +32,9 @@ Public Class FrmMp
             mantPrev.CrgCmbEstadoCiclo(cmbEstadoCiclo)
             mantPrev.CrgCmbEstadoMp(cmbEstadoMp)
             mantPrev.CrgCmbTipoMp(cmbTipoMp)
+
+            HrInicioCiclo.Value = DateTime.Today
+            HrFinCiclo.Value = DateTime.Today
 
             If btnNuevoCiclo.Enabled = False Then
                 btnNuevoCiclo.Enabled = True
@@ -45,6 +47,11 @@ Public Class FrmMp
             btnEliminarCiclo.Enabled = Usuario.PermisoEliminarCicloMp
             btnEliminarMp.Enabled = Usuario.PermisoEliminarMp
             btnCambiarTareas.Visible = Usuario.PermisoCambiarTareasMp
+
+            ToolTip1.SetToolTip(btnAgrFila, "Agregar fila de insumo")
+            ToolTip1.SetToolTip(btnDelFila, "Eliminar fila seleccionada")
+            ToolTip1.SetToolTip(btn_buscar_personal_mp, "Buscar personal para el ciclo")
+            ToolTip1.SetToolTip(btnAgrTareas, "Agregar tareas seleccionadas al ciclo")
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             Me.ResumeLayout(True)
@@ -81,7 +88,7 @@ Public Class FrmMp
                                 Exit Sub
                             End If
                         ElseIf .RowCount = 0 Then
-                            MsgBox("No se pueden eliminar más filas !!!", MsgBoxStyle.Exclamation, "Validación")
+                            MsgBox("No se pueden eliminar más filas.", MsgBoxStyle.Exclamation, "Validación")
                             Exit Sub
                         End If
                     End With
@@ -89,7 +96,7 @@ Public Class FrmMp
                 Case "Personal"
                     With grillaPersonalMp
                         If .RowCount = 0 OrElse .CurrentRow Is Nothing Then
-                            MsgBox("No se pueden eliminar más filas !!!", MsgBoxStyle.Exclamation, "Validación")
+                            MsgBox("No se pueden eliminar más filas.", MsgBoxStyle.Exclamation, "Validación")
                             Exit Sub
                         End If
                         If .CurrentRow.Cells(0).Value Is Nothing OrElse IsDBNull(.CurrentRow.Cells(0).Value) OrElse String.IsNullOrWhiteSpace(.CurrentRow.Cells(0).Value.ToString()) Then
@@ -115,20 +122,24 @@ Public Class FrmMp
 
                 Case "Insumos Utilizados"
                     If grillaInsumosMp.RowCount > 0 AndAlso grillaInsumosMp.CurrentRow IsNot Nothing Then
-                        With grillaInsumosMp
-                            If .CurrentRow.Cells(3).Value Is Nothing OrElse IsDBNull(.CurrentRow.Cells(3).Value) OrElse String.IsNullOrWhiteSpace(.CurrentRow.Cells(3).Value.ToString()) OrElse
-                               .CurrentRow.Cells(4).Value Is Nothing OrElse IsDBNull(.CurrentRow.Cells(4).Value) OrElse String.IsNullOrWhiteSpace(.CurrentRow.Cells(4).Value.ToString()) Then
-                                .Rows.Remove(.CurrentRow)
-                                Exit Sub
-                            End If
-                        End With
-                        Dim nomIns As String = If(grillaInsumosMp.CurrentRow.Cells(1).Value Is Nothing OrElse IsDBNull(grillaInsumosMp.CurrentRow.Cells(1).Value), String.Empty, grillaInsumosMp.CurrentRow.Cells(1).Value.ToString())
+                        Dim idInsumo As String = If(grillaInsumosMp.CurrentRow.Cells(0).Value Is Nothing OrElse IsDBNull(grillaInsumosMp.CurrentRow.Cells(0).Value), String.Empty, grillaInsumosMp.CurrentRow.Cells(0).Value.ToString().Trim())
+                        If String.IsNullOrWhiteSpace(idInsumo) Then
+                            grillaInsumosMp.Rows.Remove(grillaInsumosMp.CurrentRow)
+                            Exit Sub
+                        End If
+
+                        Dim nomIns As String = Utilitarios.CeldaTexto(grillaInsumosMp.CurrentRow, 2)
+                        If String.IsNullOrWhiteSpace(nomIns) Then
+                            nomIns = Utilitarios.CeldaTexto(grillaInsumosMp.CurrentRow, 1)
+                        End If
                         If MsgBox("¿Está seguro de eliminar el insumo " & nomIns & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
                             Dim mant_prev As New MantPreventiva
+                            If String.IsNullOrWhiteSpace(txtIdMant.Text) OrElse String.IsNullOrWhiteSpace(txtIdCiclo.Text) OrElse Not mant_prev.BuscarCicloMp(txtIdMant.Text, txtIdCiclo.Text) Then
+                                grillaInsumosMp.Rows.Remove(grillaInsumosMp.CurrentRow)
+                                Exit Sub
+                            End If
                             Dim cod_resp As Integer = 0
                             Dim resp As String = ""
-
-                            Dim idInsumo As String = If(grillaInsumosMp.CurrentRow.Cells(0).Value Is Nothing, String.Empty, grillaInsumosMp.CurrentRow.Cells(0).Value.ToString())
                             mant_prev.DelInsumoCicloMp(txtIdMant.Text, txtIdCiclo.Text, idInsumo, cod_resp, resp)
 
                             If cod_resp = 1 Then
@@ -139,7 +150,7 @@ Public Class FrmMp
                             End If
                         End If
                     Else
-                        MsgBox("No se pueden eliminar más filas !!!", MsgBoxStyle.Exclamation, "Validación")
+                        MsgBox("No se pueden eliminar más filas.", MsgBoxStyle.Exclamation, "Validación")
                     End If
             End Select
         Catch ex As Exception
@@ -149,13 +160,18 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnNuevaMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnNuevaMp.Click
+        If Not Usuario.PermisoIngMp Then
+            MsgBox("No tiene permisos para ingresar nuevas mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
+            Exit Sub
+        End If
         Dim mant_prev As New MantPreventiva
-        Dim nodo As New Nodo
 
         Try
+            mant_prev.LimpiarFrmMp()
             txtIdMant.Text = mant_prev.NuevoIdMp().ToString()
             txtIdCiclo.Text = "1"
             txtFrecuenciaMp.Focus()
+            btnIngMp.Enabled = True
             btnNuevoCiclo.Enabled = False
             btnGuardarComoNuevoCiclo.Enabled = False
             btnGuardarMp.Enabled = False
@@ -227,9 +243,17 @@ Public Class FrmMp
                     mant_prev.IngCicloMp(txtIdMant.Text, txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value, txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text, cod_resp, resp)
                 End If
 
+                If cod_resp <> 1 Then
+                    If cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
+                    End If
+                    Exit Sub
+                End If
+
                 If del_index_tareas.Count > 0 Then
+                    Dim codRespDel As Integer = 0
                     For i = 1 To del_index_tareas.Count
-                        mant_prev.DelTareaCicloMp(txtIdMant.Text, txtIdCiclo.Text, del_index_tareas.Item(i).ToString, cod_resp, resp2)
+                        mant_prev.DelTareaCicloMp(txtIdMant.Text, txtIdCiclo.Text, del_index_tareas.Item(i).ToString, codRespDel, resp2)
                     Next
                 End If
 
@@ -237,8 +261,9 @@ Public Class FrmMp
                     If .RowCount > 0 Then
                         For i = 0 To .Rows.Count - 1
                             If .Rows(i).IsNewRow Then Continue For
+                            Dim estaRealizada As Boolean = True.Equals(.Rows(i).Cells(0).Value)
                             Dim obs_tarea As String = If(.Rows(i).Cells(6).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(6).Value), "", .Rows(i).Cells(6).Value.ToString())
-                            Dim tiempo_tarea As String = If(.Rows(i).Cells(5).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(5).Value), "0", .Rows(i).Cells(5).Value.ToString())
+                            Dim tiempo_tarea As String = If(estaRealizada AndAlso .Rows(i).Cells(5).Value IsNot Nothing AndAlso Not IsDBNull(.Rows(i).Cells(5).Value), .Rows(i).Cells(5).Value.ToString(), "0")
                             mant_prev.UpdTareasCicloMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), tiempo_tarea, obs_tarea)
                         Next
                     End If
@@ -311,7 +336,7 @@ Public Class FrmMp
     Private Sub btnBuscarCiclo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnBuscarCiclo.Click
         Try
             If txtIdMant.Text = "" Then
-                MsgBox("Debe buscar una mantención preventiva antes de buscar un ciclo!!!", MsgBoxStyle.Critical, "Validación")
+                MsgBox("Debe buscar una mantención preventiva antes de buscar un ciclo.", MsgBoxStyle.Critical, "Validación")
             Else
                 FrmBuscarCiclo.Show()
             End If
@@ -688,40 +713,29 @@ Public Class FrmMp
         End Try
     End Sub
 
-    Private Sub txtBuscarTarea_TextChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles txtBuscarTarea.TextChanged
+    Private Sub AplicarFiltroTareasAdicionales()
         Try
-            If filtro_tareas.Table Is Nothing OrElse grillaTareasAdMp.ColumnCount < 5 Then Exit Sub
-            Dim tipo_tarea As String = ""
-            Dim textoFiltro As String = Utilitarios.EscaparLike(txtBuscarTarea.Text)
+            If filtro_tareas.Table Is Nothing OrElse grillaTareasAdMp.ColumnCount < 6 Then Exit Sub
+            Dim tipo_tarea As String = If(Opc_tareas_ele.Checked, "Electrica", "Mecanica")
+            Dim textoFiltro As String = Utilitarios.EscaparLike(txtBuscarTarea.Text.Trim())
+            Dim filtroBase As String = String.Format("Tipo_Mantención = '{0}'", tipo_tarea)
 
-            If Opc_tareas_ele.Checked And opc_seccion.Checked Then
-                tipo_tarea = "Electrica"
-                filtro_tareas.RowFilter = "[" & grillaTareasAdMp.Columns(3).Name & "] like '%" & textoFiltro & "%' and Tipo_Mantención = '" & tipo_tarea & "' "
-                grillaTareasAdMp.DataSource = filtro_tareas
-                grillaTareasAdMp.Update()
-
-            ElseIf Opc_tareas_ele.Checked And opc_mod_maq.Checked Then
-                tipo_tarea = "Electrica"
-                filtro_tareas.RowFilter = "[" & grillaTareasAdMp.Columns(4).Name & "] like '%" & textoFiltro & "%' and Tipo_Mantención = '" & tipo_tarea & "' "
-                grillaTareasAdMp.DataSource = filtro_tareas
-                grillaTareasAdMp.Update()
-
-            ElseIf opc_tareas_mec.Checked And opc_seccion.Checked Then
-                tipo_tarea = "Mecanica"
-                filtro_tareas.RowFilter = "[" & grillaTareasAdMp.Columns(3).Name & "] like '%" & textoFiltro & "%' and Tipo_Mantención = '" & tipo_tarea & "' "
-                grillaTareasAdMp.DataSource = filtro_tareas
-                grillaTareasAdMp.Update()
-
-            ElseIf opc_tareas_mec.Checked And opc_mod_maq.Checked Then
-                tipo_tarea = "Mecanica"
-                filtro_tareas.RowFilter = "[" & grillaTareasAdMp.Columns(4).Name & "] like '%" & textoFiltro & "%' and Tipo_Mantención = '" & tipo_tarea & "' "
-                grillaTareasAdMp.DataSource = filtro_tareas
-                grillaTareasAdMp.Update()
-
+            If Not String.IsNullOrEmpty(textoFiltro) Then
+                Dim colObj As String = If(opc_seccion.Checked, grillaTareasAdMp.Columns(3).Name, grillaTareasAdMp.Columns(4).Name)
+                Dim colDesc As String = grillaTareasAdMp.Columns(5).Name
+                filtro_tareas.RowFilter = String.Format("{0} AND ([{1}] LIKE '%{3}%' OR [{2}] LIKE '%{3}%')", filtroBase, colObj, colDesc, textoFiltro)
+            Else
+                filtro_tareas.RowFilter = filtroBase
             End If
+            grillaTareasAdMp.DataSource = filtro_tareas
+            grillaTareasAdMp.Update()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Filtrar Tareas)", True, Me)
         End Try
+    End Sub
+
+    Private Sub txtBuscarTarea_TextChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles txtBuscarTarea.TextChanged
+        AplicarFiltroTareasAdicionales()
     End Sub
 
     Private Sub btnAgrTareas_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnAgrTareas.Click
@@ -748,9 +762,9 @@ Public Class FrmMp
 
                 Dim dtEsquema As New DataTable("TareasCiclo")
                 dtEsquema.Columns.Add("ID Tarea", GetType(Integer))
-                dtEsquema.Columns.Add("ID Modulo", GetType(Integer))
-                dtEsquema.Columns.Add("Modulo", GetType(String))
-                dtEsquema.Columns.Add("Descripcion", GetType(String))
+                dtEsquema.Columns.Add("ID Módulo", GetType(Integer))
+                dtEsquema.Columns.Add("Módulo", GetType(String))
+                dtEsquema.Columns.Add("Descripción", GetType(String))
                 dtEsquema.Columns.Add("Tiempo Tarea(Min)", GetType(Decimal))
                 dtEsquema.Columns.Add("Observación", GetType(String))
 
@@ -824,20 +838,16 @@ Public Class FrmMp
     End Sub
 
     Private Sub opc_tareas_mec_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opc_tareas_mec.CheckedChanged
-        If opc_tareas_mec.Checked AndAlso filtro_tareas.Table IsNot Nothing Then
-            filtro_tareas.RowFilter = "Tipo_Mantención = 'Mecanica' "
-            grillaTareasAdMp.DataSource = filtro_tareas
-            grillaTareasAdMp.Update()
-            lblFiltro.Text = "Ingrese el nombre de la tarea"
+        If opc_tareas_mec.Checked Then
+            AplicarFiltroTareasAdicionales()
+            lblFiltro.Text = "Ingrese el nombre o descripción"
         End If
     End Sub
 
     Private Sub Opc_tareas_ele_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles Opc_tareas_ele.CheckedChanged
-        If Opc_tareas_ele.Checked AndAlso filtro_tareas.Table IsNot Nothing Then
-            filtro_tareas.RowFilter = "Tipo_Mantención = 'Electrica' "
-            grillaTareasAdMp.DataSource = filtro_tareas
-            grillaTareasAdMp.Update()
-            lblFiltro.Text = "Ingrese el nombre de la tarea"
+        If Opc_tareas_ele.Checked Then
+            AplicarFiltroTareasAdicionales()
+            lblFiltro.Text = "Ingrese el nombre o descripción"
         End If
     End Sub
 
@@ -972,15 +982,17 @@ Public Class FrmMp
 
     Private Sub btn_plan_ciclos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_plan_ciclos.Click
         Try
-            If txtIdMant.Text <> "" AndAlso txtIdCiclo.Text <> "" Then
+            If Not String.IsNullOrWhiteSpace(txtIdMant.Text) AndAlso Not String.IsNullOrWhiteSpace(txtIdCiclo.Text) Then
                 Dim mant_preventiva As New MantPreventiva
                 Dim ultimo_ciclo As Boolean = mant_preventiva.BuscarUltimoCicloMp(txtIdMant.Text, txtIdCiclo.Text)
 
                 If ultimo_ciclo Then
                     FrmPlanificarCiclos.Show()
                 Else
-                    MsgBox("Debe desplegar el último ciclo para planificar", MsgBoxStyle.Exclamation, "Validación")
+                    MsgBox("Debe desplegar el último ciclo para planificar.", MsgBoxStyle.Exclamation, "Validación")
                 End If
+            Else
+                MsgBox("Debe desplegar una mantención preventiva y un ciclo antes de planificar.", MsgBoxStyle.Exclamation, "Validación")
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Planificar Ciclos)", True, Me)
@@ -988,10 +1000,12 @@ Public Class FrmMp
     End Sub
 
     Private Sub opc_seccion_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opc_seccion.CheckedChanged
-        lblFiltro.Text = "Ingrese el nombre de la sección"
+        lblFiltro.Text = "Ingrese sección o descripción"
+        If opc_seccion.Checked Then AplicarFiltroTareasAdicionales()
     End Sub
 
     Private Sub opc_mod_maq_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opc_mod_maq.CheckedChanged
-        lblFiltro.Text = "Ingrese el nombre de la máquina"
+        lblFiltro.Text = "Ingrese máquina o descripción"
+        If opc_mod_maq.Checked Then AplicarFiltroTareasAdicionales()
     End Sub
 End Class

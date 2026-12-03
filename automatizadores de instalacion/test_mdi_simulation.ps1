@@ -49,6 +49,9 @@ internal static class Program
     private static int Main()
     {
         Application.EnableVisualStyles();
+        mantencion.Usuario.UsuarioAutenticado = true;
+        mantencion.Usuario.EsAdministrador = true;
+        mantencion.Usuario.NombreUsuarioActual = "QA";
         using var principal = new mantencion.principal();
         principal.StartPosition = FormStartPosition.Manual;
         principal.Location = new Point(-4000, -4000);

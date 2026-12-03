@@ -10,6 +10,7 @@ Public Class frm_OT
     Public DSOEXOT As New DataSet
     Public form_limpio As Boolean = False
     Public ot_cargada_actual As String = ""
+    Private _cargandoOt As Boolean = False
 
     Private Function CeldaStr(ByVal row As DataGridViewRow, ByVal colIndex As Integer) As String
         If row Is Nothing OrElse colIndex < 0 OrElse colIndex >= row.Cells.Count Then Return ""
@@ -29,7 +30,6 @@ Public Class frm_OT
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
-            Dim mantPrev As New MantPreventiva
             Dim nd As New Nodo
             Dim nodoRaiz As New TreeNode
             Dim Cargo As New Cargo
@@ -40,7 +40,7 @@ Public Class frm_OT
             Cargo.crgTipoInter(cmb_Tipo_Det)
             sintoma.crgCmbSintoma(cmbSintoma)
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO(nodoRaiz)
             arbol3.BeginUpdate()
             arbol3.Nodes.Clear()
@@ -55,10 +55,97 @@ Public Class frm_OT
             cmbEstadoOt.Enabled = False
             btn_guardar.Enabled = Usuario.PermisoGuardarOt
             btn_eliminar.Enabled = Usuario.PermisoEliminarOt
+            ToolTip1.SetToolTip(btnAgrfilaOt, "Agregar fila en la pestaña actual")
+            ToolTip1.SetToolTip(btnDelFilaOt, "Eliminar fila seleccionada en la pestaña actual")
+            tipo_turno()
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub GuardarGrillasHijasOt(ByVal otSvc As OT, ByVal esNuevo As Boolean)
+        If grillaPersonalOt.RowCount > 0 Then
+            For i = 0 To grillaPersonalOt.RowCount - 1
+                If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
+                Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
+                If Not String.IsNullOrEmpty(rutPer) Then
+                    If esNuevo Then
+                        otSvc.IngPersonalOt(rutPer, txtNot.Text, CeldaStr(grillaPersonalOt.Rows(i), 2))
+                    Else
+                        otSvc.UpdPersonalOt(txtNot.Text, rutPer, CeldaStr(grillaPersonalOt.Rows(i), 2))
+                    End If
+                End If
+            Next
+        End If
+
+        If grillaInsumosOt.RowCount > 0 Then
+            For i = 0 To grillaInsumosOt.RowCount - 1
+                If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
+                Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
+                If Not String.IsNullOrEmpty(codIns) Then
+                    If esNuevo Then
+                        otSvc.IngInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
+                    Else
+                        otSvc.UpdInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
+                    End If
+                End If
+            Next
+        End If
+
+        If grillaOtExternas.RowCount > 0 Then
+            For i = 0 To grillaOtExternas.RowCount - 1
+                If grillaOtExternas.Rows(i).IsNewRow Then Continue For
+                Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
+                If Not String.IsNullOrEmpty(codExt) Then
+                    If esNuevo Then
+                        otSvc.IngOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
+                    Else
+                        otSvc.UpdOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
+                    End If
+                End If
+            Next
+        End If
+    End Sub
+
+    Private Sub CargarGrillasHijasOt(ByVal otSvc As OT)
+        Dim formato_grid As New FormatoGrillas
+
+        If DSPOT.Tables.Count = 0 Then
+            grillaPersonalOt.Columns.Clear()
+            otSvc.CrgPersonalOt(txtNot.Text, DSPOT)
+            If DSPOT.Tables.Count > 0 Then
+                grillaPersonalOt.DataSource = DSPOT.Tables(0)
+                formato_grid.grillasOT(grillaPersonalOt)
+            End If
+        End If
+
+        If DSIOT.Tables.Count = 0 Then
+            otSvc.CrgInsumosOt(txtNot.Text, DSIOT)
+            If DSIOT.Tables.Count > 0 AndAlso DSIOT.Tables(0).Rows.Count > 0 Then
+                Dim j As Integer = 0
+                For i = 0 To DSIOT.Tables(0).Rows.Count - 1
+                    grillaInsumosOt.Rows.Add()
+                    grillaInsumosOt.Rows(j).Cells(0).Value = DSIOT.Tables(0).Rows(i).Item(0).ToString
+                    grillaInsumosOt.Rows(j).Cells(1).Value = DSIOT.Tables(0).Rows(i).Item(1).ToString
+                    grillaInsumosOt.Rows(j).Cells(2).Value = DSIOT.Tables(0).Rows(i).Item(2).ToString
+                    grillaInsumosOt.Rows(j).Cells(3).Value = DSIOT.Tables(0).Rows(i).Item(3).ToString
+                    grillaInsumosOt.Rows(j).Cells(4).Value = DSIOT.Tables(0).Rows(i).Item(4).ToString
+                    grillaInsumosOt.Rows(j).Cells(5).Value = DSIOT.Tables(0).Rows(i).Item(5).ToString
+                    j = j + 1
+                Next
+            End If
+            formato_grid.grillasOT(grillaInsumosOt)
+        End If
+
+        If DSOEXOT.Tables.Count = 0 Then
+            otSvc.CrgOtExterna(txtNot.Text, DSOEXOT)
+            grillaOtExternas.Columns.Clear()
+            If DSOEXOT.Tables.Count > 0 Then
+                grillaOtExternas.DataSource = DSOEXOT.Tables(0)
+                formato_grid.grillasOT(grillaOtExternas)
+            End If
+        End If
     End Sub
 
     Private Sub btn_guardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_guardar.Click
@@ -73,10 +160,9 @@ Public Class frm_OT
         Dim respuesta As String = ""
         Dim resp_ot_abierta As String = ""
         Dim estado_ot As String = ""
-        Dim mant_interna As Boolean = False
+        Dim mant_interna As Boolean = chkOtMpInterna.Checked
 
         If chkOtCierre.Checked Then
-
             respuesta = OT.validarOtCerrada
             If respuesta = "" Then
                 existe_ot = OT.BuscarNumOt(txtNot.Text)
@@ -95,42 +181,9 @@ Public Class frm_OT
                         Exit Sub
                     End If
 
-                    If chkOtMpInterna.Checked Then
-                        mant_interna = True
-                    End If
-
                     OT.IngOtCerrada(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value, txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, estado_ot, mant_interna, cod_resp, resp)
-                    If grillaPersonalOt.RowCount > 0 Then
-                        For i = 0 To grillaPersonalOt.RowCount - 1
-                            If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(rutPer) Then
-                                OT.IngPersonalOt(rutPer, txtNot.Text, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                            End If
-                        Next
-                    End If
-
-                    If grillaInsumosOt.RowCount > 0 Then
-                        For i = 0 To grillaInsumosOt.RowCount - 1
-                            If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
-                            Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codIns) Then
-                                OT.IngInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                            End If
-                        Next
-                    End If
-
-                    If grillaOtExternas.RowCount > 0 Then
-                        For i = 0 To grillaOtExternas.RowCount - 1
-                            If grillaOtExternas.Rows(i).IsNewRow Then Continue For
-                            Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codExt) Then
-                                OT.IngOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                            End If
-                        Next
-                    End If
-
                     If cod_resp = 1 Then
+                        GuardarGrillasHijasOt(OT, True)
                         MsgBox(resp, MsgBoxStyle.Information, "Validación")
                         OT.LimpiarFrmOt()
                     ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -144,60 +197,24 @@ Public Class frm_OT
 
                     If cmbEstadoOt.Text = "CERRADA" Then
                         estado_ot = "cerrada"
-
                     ElseIf cmbEstadoOt.Text = "NULA" Then
                         If Not Usuario.PermisoAnularOt AndAlso Not Usuario.EsAdministrador Then
                             MessageBox.Show(Me, "No posee permisos para anular órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                             Exit Sub
                         End If
-                        If MsgBox("¿Está seguro de anular la OT " & txtNot.Text & " ?", MsgBoxStyle.YesNo, "Anular Orden De Trabajo") = MsgBoxResult.Yes Then
+                        If MsgBox("¿Está seguro de anular la OT " & txtNot.Text.Trim() & "?", MsgBoxStyle.YesNo, "Anular Orden de Trabajo") = MsgBoxResult.Yes Then
                             estado_ot = "nula"
                         Else
                             Exit Sub
                         End If
-
                     Else
                         MsgBox("Opción inválida: debe seleccionar el estado 'CERRADA' o 'NULA'.", MsgBoxStyle.Exclamation, "Validación")
                         Exit Sub
                     End If
 
-                    If chkOtMpInterna.Checked Then
-                        mant_interna = True
-                    End If
-
                     OT.UpdOtCerrada(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value, txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, estado_ot, mant_interna, cod_resp, resp)
-
-                    If grillaPersonalOt.RowCount > 0 Then
-                        For i = 0 To grillaPersonalOt.RowCount - 1
-                            If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(rutPer) Then
-                                OT.UpdPersonalOt(txtNot.Text, rutPer, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                            End If
-                        Next
-                    End If
-
-                    If grillaInsumosOt.RowCount > 0 Then
-                        For i = 0 To grillaInsumosOt.RowCount - 1
-                            If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
-                            Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codIns) Then
-                                OT.UpdInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                            End If
-                        Next
-                    End If
-
-                    If grillaOtExternas.RowCount > 0 Then
-                        For i = 0 To grillaOtExternas.RowCount - 1
-                            If grillaOtExternas.Rows(i).IsNewRow Then Continue For
-                            Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codExt) Then
-                                OT.UpdOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                            End If
-                        Next
-                    End If
-
                     If cod_resp = 1 Then
+                        GuardarGrillasHijasOt(OT, False)
                         MsgBox(resp, MsgBoxStyle.Information, "Validación")
                         OT.LimpiarFrmOt()
                     ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -208,7 +225,6 @@ Public Class frm_OT
                 MsgBox(respuesta, MsgBoxStyle.Exclamation, "Validación")
             End If
         Else
-
             resp_ot_abierta = OT.validarOtAbierta
             If resp_ot_abierta = "" Then
                 existe_ot = OT.BuscarNumOt(txtNot.Text)
@@ -218,43 +234,9 @@ Public Class frm_OT
                         Exit Sub
                     End If
 
-                    If chkOtMpInterna.Checked Then
-                        mant_interna = True
-                    End If
-
                     OT.IngOtAbierta(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, txtDescTrab.Text, mant_interna, cod_resp, resp)
-
-                    If grillaPersonalOt.RowCount > 0 Then
-                        For i = 0 To grillaPersonalOt.RowCount - 1
-                            If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(rutPer) Then
-                                OT.IngPersonalOt(rutPer, txtNot.Text, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                            End If
-                        Next
-                    End If
-
-                    If grillaInsumosOt.RowCount > 0 Then
-                        For i = 0 To grillaInsumosOt.RowCount - 1
-                            If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
-                            Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codIns) Then
-                                OT.IngInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                            End If
-                        Next
-                    End If
-
-                    If grillaOtExternas.RowCount > 0 Then
-                        For i = 0 To grillaOtExternas.RowCount - 1
-                            If grillaOtExternas.Rows(i).IsNewRow Then Continue For
-                            Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codExt) Then
-                                OT.IngOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                            End If
-                        Next
-                    End If
-
                     If cod_resp = 1 Then
+                        GuardarGrillasHijasOt(OT, True)
                         MsgBox(resp, MsgBoxStyle.Information, "Validación")
                         OT.LimpiarFrmOt()
                     ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -266,43 +248,9 @@ Public Class frm_OT
                         Exit Sub
                     End If
 
-                    If chkOtMpInterna.Checked Then
-                        mant_interna = True
-                    End If
-
                     OT.UpdOtAbierta(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, mant_interna, txtDescTrab.Text, cod_resp, resp)
-
-                    If grillaPersonalOt.RowCount > 0 Then
-                        For i = 0 To grillaPersonalOt.RowCount - 1
-                            If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(rutPer) Then
-                                OT.UpdPersonalOt(txtNot.Text, rutPer, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                            End If
-                        Next
-                    End If
-
-                    If grillaInsumosOt.RowCount > 0 Then
-                        For i = 0 To grillaInsumosOt.RowCount - 1
-                            If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
-                            Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codIns) Then
-                                OT.UpdInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                            End If
-                        Next
-                    End If
-
-                    If grillaOtExternas.RowCount > 0 Then
-                        For i = 0 To grillaOtExternas.RowCount - 1
-                            If grillaOtExternas.Rows(i).IsNewRow Then Continue For
-                            Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
-                            If Not String.IsNullOrEmpty(codExt) Then
-                                OT.UpdOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                            End If
-                        Next
-                    End If
-
                     If cod_resp = 1 Then
+                        GuardarGrillasHijasOt(OT, False)
                         MsgBox(resp, MsgBoxStyle.Information, "Validación")
                         OT.LimpiarFrmOt()
                     ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -317,6 +265,7 @@ Public Class frm_OT
 
     Private Sub dt_hr_rec_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_hr_rec.ValueChanged
         tipo_turno()
+        If _cargandoOt Then Exit Sub
         dt_hr_ini.Value = dt_hr_rec.Value
     End Sub
 
@@ -374,45 +323,50 @@ Public Class frm_OT
             Dim OT As New OT
             OT.autocompletar_personal(txtCerradoPor)
             cmbEstadoOt.Enabled = True
-            cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(1))
+            If Not _cargandoOt AndAlso cmbEstadoOt.Items.Count > 1 Then
+                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(1))
+            End If
         Else
             PanFechaCierreOt.Enabled = False
+            If cmbEstadoOt.Items.Count > 0 Then
+                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(0))
+            End If
+            cmbEstadoOt.Enabled = False
         End If
     End Sub
 
     Private Sub dt_hr_ter_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_hr_ter.ValueChanged
+        If _cargandoOt Then Exit Sub
         CalcularDuracionOt()
         dt_hr_cierre.Value = dt_hr_ter.Value
     End Sub
 
     Private Sub btnAgrfilaOt_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnAgrfilaOt.Click
         Try
+            If TabOt.SelectedTab Is Nothing Then Exit Sub
             Select Case TabOt.SelectedTab.Text
+                Case "Personal"
+                    If DSPOT.Tables.Count > 0 Then
+                        Dim fila As DataRow = DSPOT.Tables(0).NewRow()
+                        DSPOT.Tables(0).Rows.Add(fila)
+                    Else
+                        grillaPersonalOt.Rows.Add()
+                    End If
 
                 Case "Insumos, Repuestos"
-                    Try
-                        grillaInsumosOt.Rows.Add()
-                    Catch ex As Exception
-                        RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Agregar Fila OT)", True, Me)
-                    End Try
+                    grillaInsumosOt.Rows.Add()
 
                 Case "OT Externas"
-                    Try
-                        If DSOEXOT.Tables.Count > 0 Then
-                            Dim fila As DataRow = DSOEXOT.Tables(0).NewRow
-                            DSOEXOT.Tables(0).Rows.Add(fila)
-                        Else
-                            grillaOtExternas.Rows.Add()
-                        End If
-                    Catch ex As Exception
-                        RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Agregar Fila OT)", True, Me)
-                    End Try
-
+                    If DSOEXOT.Tables.Count > 0 Then
+                        Dim fila As DataRow = DSOEXOT.Tables(0).NewRow
+                        DSOEXOT.Tables(0).Rows.Add(fila)
+                    Else
+                        grillaOtExternas.Rows.Add()
+                    End If
             End Select
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Agregar Fila OT)", True, Me)
         End Try
-
     End Sub
 
     Private Sub grillaPersonalOt_KeyDown(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles grillaPersonalOt.KeyDown
@@ -448,7 +402,7 @@ Public Class frm_OT
 
                 resp_num_ot = OT.BuscarNumOt(numOtActual)
                 If resp_num_ot <> "" Then
-                    If (MsgBox(resp_num_ot & Chr(13) & "¿ Desea Modificarla ?", MsgBoxStyle.YesNo, "Validación")) = MsgBoxResult.Yes Then
+                    If (MsgBox(resp_num_ot & Environment.NewLine & "¿Desea modificarla?", MsgBoxStyle.YesNo, "Validación")) = MsgBoxResult.Yes Then
                         If DSIOT.Tables.Count > 0 Then
                             DSIOT.Tables.Clear()
                         End If
@@ -465,210 +419,66 @@ Public Class frm_OT
                         If DST_OT.Tables.Count = 0 OrElse DST_OT.Tables(0).Rows.Count = 0 Then Exit Sub
                         OT.LimpiarFrmOt()
 
-                        ' Conversión segura de fecha_inicio para evitar caídas si el registro contiene valores nulos
                         fecha_inicio = DateTime.Today
                         If Not IsDBNull(DST_OT.Tables(0).Rows(0).Item(8)) Then
                             DateTime.TryParse(DST_OT.Tables(0).Rows(0).Item(8).ToString(), fecha_inicio)
                         End If
 
-                        Dim estadoOt As String = If(IsDBNull(DST_OT.Tables(0).Rows(0).Item(17)), String.Empty, DST_OT.Tables(0).Rows(0).Item(17).ToString().Trim().ToLowerInvariant())
-                        If estadoOt = "abierta" Then
-                        txtNot.Text = DST_OT.Tables(0).Rows(0).Item(0).ToString
-                        cmb_Tipo_Det.Text = DST_OT.Tables(0).Rows(0).Item(5).ToString
-                        cmbSintoma.Text = DST_OT.Tables(0).Rows(0).Item(3).ToString
-                        cmbFalla.Text = DST_OT.Tables(0).Rows(0).Item(4).ToString
-                        ' Asignaciones seguras a DateTimePicker para evitar NullReferenceException
-                        Utilitarios.AsignarFechaSegura(dt_fecha_rec, DST_OT.Tables(0).Rows(0).Item(6), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_rec, DST_OT.Tables(0).Rows(0).Item(7), DateTime.Now)
-                        Utilitarios.AsignarFechaSegura(dt_fecha_ini, DST_OT.Tables(0).Rows(0).Item(8), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_ini, DST_OT.Tables(0).Rows(0).Item(9), DateTime.Now)
-                        cmb_det.Text = DST_OT.Tables(0).Rows(0).Item(14).ToString
-                        text_des_falla.Text = DST_OT.Tables(0).Rows(0).Item(15).ToString
-                        cmb_Tipo_trab.Text = DST_OT.Tables(0).Rows(0).Item(2).ToString
-                        txtRecibidoPor.Text = DST_OT.Tables(0).Rows(0).Item(19).ToString
-                        txtSolicitadoPor.Text = DST_OT.Tables(0).Rows(0).Item(20).ToString
-                        chkOtMpInterna.Checked = (DST_OT.Tables(0).Rows(0).Item(22).ToString().ToLower() = "true" OrElse DST_OT.Tables(0).Rows(0).Item(22).ToString() = "1")
-                        txtDescTrab.Text = DST_OT.Tables(0).Rows(0).Item(16).ToString
-                        id_nodo = DST_OT.Tables(0).Rows(0).Item(1).ToString
-                        Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
-                        cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(0))
+                        Dim rowOt As DataRow = DST_OT.Tables(0).Rows(0)
+                        Dim estadoOt As String = If(IsDBNull(rowOt.Item(17)), String.Empty, rowOt.Item(17).ToString().Trim().ToLowerInvariant())
 
-                        Dim formato_grid As New FormatoGrillas
+                        _cargandoOt = True
+                        Try
+                            txtNot.Text = rowOt.Item(0).ToString()
+                            cmb_Tipo_Det.Text = rowOt.Item(5).ToString()
+                            cmbSintoma.Text = rowOt.Item(3).ToString()
+                            cmbFalla.Text = rowOt.Item(4).ToString()
+                            Utilitarios.AsignarFechaSegura(dt_fecha_rec, rowOt.Item(6), DateTime.Today)
+                            Utilitarios.AsignarFechaSegura(dt_hr_rec, rowOt.Item(7), DateTime.Now)
+                            Utilitarios.AsignarFechaSegura(dt_fecha_ini, rowOt.Item(8), DateTime.Today)
+                            Utilitarios.AsignarFechaSegura(dt_hr_ini, rowOt.Item(9), DateTime.Now)
+                            cmb_det.Text = rowOt.Item(14).ToString()
+                            text_des_falla.Text = rowOt.Item(15).ToString()
+                            cmb_Tipo_trab.Text = rowOt.Item(2).ToString()
+                            txtRecibidoPor.Text = rowOt.Item(19).ToString()
+                            txtSolicitadoPor.Text = rowOt.Item(20).ToString()
+                            chkOtMpInterna.Checked = (rowOt.Item(22).ToString().ToLower() = "true" OrElse rowOt.Item(22).ToString() = "1")
+                            txtDescTrab.Text = rowOt.Item(16).ToString()
+                            id_nodo = rowOt.Item(1).ToString()
+                            Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
 
-                        If DSPOT.Tables.Count = 0 Then
-                            grillaPersonalOt.Columns.Clear()
+                            If estadoOt = "abierta" Then
+                                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(0))
+                            ElseIf estadoOt = "cerrada" OrElse estadoOt = "nula" Then
+                                chkOtCierre.Checked = True
+                                chkOtCierre.Enabled = (estadoOt = "nula")
+                                cmbEstadoOt.Enabled = True
 
-                            OT.CrgPersonalOt(txtNot.Text, DSPOT)
-                            If DSPOT.Tables.Count > 0 Then
-                                grillaPersonalOt.DataSource = DSPOT.Tables(0)
-                                formato_grid.grillasOT(grillaPersonalOt)
+                                If fecha_inicio < New DateTime(2012, 1, 1) Then
+                                    MsgBox("La orden está en modo de solo lectura," & Environment.NewLine & "pertenece al histórico y no puede ser modificada.", MsgBoxStyle.Information, "Validación")
+                                    btn_guardar.Enabled = False
+                                    btn_eliminar.Enabled = False
+                                End If
+
+                                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(If(estadoOt = "cerrada", 1, 2)))
+                                Utilitarios.AsignarFechaSegura(dt_fecha_ter, rowOt.Item(10), dt_fecha_ini.Value)
+                                Utilitarios.AsignarFechaSegura(dt_hr_ter, rowOt.Item(11), dt_hr_ini.Value)
+                                txtDuracionOt.Text = rowOt.Item(18).ToString()
+                                Utilitarios.AsignarFechaSegura(dt_fecha_cierre, rowOt.Item(12), dt_fecha_ter.Value)
+                                Utilitarios.AsignarFechaSegura(dt_hr_cierre, rowOt.Item(13), dt_hr_ter.Value)
+                                txtCerradoPor.Text = rowOt.Item(21).ToString()
                             End If
-                        End If
+                        Finally
+                            _cargandoOt = False
+                        End Try
 
-                    ElseIf estadoOt = "cerrada" Then
-                        chkOtCierre.Checked = True
-                        chkOtCierre.Enabled = False
-                        cmbEstadoOt.Enabled = True
-
-                        If fecha_inicio < New DateTime(2012, 1, 1) Then
-                            MsgBox("La orden esta en modo de solo lectura " & Chr(13) & "pertenece al histórico y no puede ser modificada", MsgBoxStyle.Information, "Validación")
-                            btn_guardar.Enabled = False
-                            btn_eliminar.Enabled = False
-                        End If
-                        txtNot.Text = DST_OT.Tables(0).Rows(0).Item(0).ToString
-                        cmb_Tipo_Det.Text = DST_OT.Tables(0).Rows(0).Item(5).ToString
-                        cmbSintoma.Text = DST_OT.Tables(0).Rows(0).Item(3).ToString
-                        cmbFalla.Text = DST_OT.Tables(0).Rows(0).Item(4).ToString
-                        ' Asignaciones seguras a DateTimePicker para evitar NullReferenceException
-                        Utilitarios.AsignarFechaSegura(dt_fecha_rec, DST_OT.Tables(0).Rows(0).Item(6), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_rec, DST_OT.Tables(0).Rows(0).Item(7), DateTime.Now)
-                        Utilitarios.AsignarFechaSegura(dt_fecha_ini, DST_OT.Tables(0).Rows(0).Item(8), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_ini, DST_OT.Tables(0).Rows(0).Item(9), DateTime.Now)
-                        cmb_det.Text = DST_OT.Tables(0).Rows(0).Item(14).ToString
-                        text_des_falla.Text = DST_OT.Tables(0).Rows(0).Item(15).ToString
-                        cmb_Tipo_trab.Text = DST_OT.Tables(0).Rows(0).Item(2).ToString
-                        txtRecibidoPor.Text = DST_OT.Tables(0).Rows(0).Item(19).ToString
-                        txtSolicitadoPor.Text = DST_OT.Tables(0).Rows(0).Item(20).ToString
-                        cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(1))
-                        chkOtMpInterna.Checked = (DST_OT.Tables(0).Rows(0).Item(22).ToString().ToLower() = "true" OrElse DST_OT.Tables(0).Rows(0).Item(22).ToString() = "1")
-
-                        ' Fechas y horas de término y cierre con protección contra nulos (previene el error en línea 461)
-                        Utilitarios.AsignarFechaSegura(dt_fecha_ter, DST_OT.Tables(0).Rows(0).Item(10), dt_fecha_ini.Value)
-                        Utilitarios.AsignarFechaSegura(dt_hr_ter, DST_OT.Tables(0).Rows(0).Item(11), dt_hr_ini.Value)
-                        txtDuracionOt.Text = DST_OT.Tables(0).Rows(0).Item(18).ToString
-                        Utilitarios.AsignarFechaSegura(dt_fecha_cierre, DST_OT.Tables(0).Rows(0).Item(12), dt_fecha_ter.Value)
-                        Utilitarios.AsignarFechaSegura(dt_hr_cierre, DST_OT.Tables(0).Rows(0).Item(13), dt_hr_ter.Value)
-                        txtCerradoPor.Text = DST_OT.Tables(0).Rows(0).Item(21).ToString
-                        txtDescTrab.Text = DST_OT.Tables(0).Rows(0).Item(16).ToString
-
-                        id_nodo = DST_OT.Tables(0).Rows(0).Item(1).ToString
-                        Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
-
-                        Dim formato_grid As New FormatoGrillas
-
-                        If DSPOT.Tables.Count = 0 Then
-                            grillaPersonalOt.Columns.Clear()
-
-                            OT.CrgPersonalOt(txtNot.Text, DSPOT)
-                            If DSPOT.Tables.Count > 0 Then
-                                grillaPersonalOt.DataSource = DSPOT.Tables(0)
-                                formato_grid.grillasOT(grillaPersonalOt)
-                            End If
-                        End If
-
-                        If DSIOT.Tables.Count = 0 Then
-                            OT.CrgInsumosOt(txtNot.Text, DSIOT)
-                            If DSIOT.Tables.Count > 0 AndAlso DSIOT.Tables(0).Rows.Count > 0 Then
-                                Dim j As Integer = 0
-                                For i = 0 To DSIOT.Tables(0).Rows.Count - 1
-                                    grillaInsumosOt.Rows.Add()
-                                    grillaInsumosOt.Rows(j).Cells(0).Value = DSIOT.Tables(0).Rows(i).Item(0).ToString
-                                    grillaInsumosOt.Rows(j).Cells(1).Value = DSIOT.Tables(0).Rows(i).Item(1).ToString
-                                    grillaInsumosOt.Rows(j).Cells(2).Value = DSIOT.Tables(0).Rows(i).Item(2).ToString
-                                    grillaInsumosOt.Rows(j).Cells(3).Value = DSIOT.Tables(0).Rows(i).Item(3).ToString
-                                    grillaInsumosOt.Rows(j).Cells(4).Value = DSIOT.Tables(0).Rows(i).Item(4).ToString
-                                    grillaInsumosOt.Rows(j).Cells(5).Value = DSIOT.Tables(0).Rows(i).Item(5).ToString
-                                    j = j + 1
-                                Next
-                            End If
-                            formato_grid.grillasOT(grillaInsumosOt)
-                        End If
-
-                        If DSOEXOT.Tables.Count = 0 Then
-                            OT.CrgOtExterna(txtNot.Text, DSOEXOT)
-                            grillaOtExternas.Columns.Clear()
-                            If DSOEXOT.Tables.Count > 0 Then
-                                grillaOtExternas.DataSource = DSOEXOT.Tables(0)
-                                formato_grid.grillasOT(grillaOtExternas)
-                            End If
-                        End If
-                    ElseIf estadoOt = "nula" Then
-                        cmbEstadoOt.Enabled = True
-                        chkOtCierre.Enabled = True
-                        chkOtCierre.Checked = True
-
-                        If fecha_inicio < New DateTime(2012, 1, 1) Then
-                            MsgBox("La orden esta en modo de solo lectura " & Chr(13) & "pertenece al histórico y no puede ser modificada", MsgBoxStyle.Information, "Validación")
-                            btn_guardar.Enabled = False
-                            btn_eliminar.Enabled = False
-                        End If
-
-                        txtNot.Text = DST_OT.Tables(0).Rows(0).Item(0).ToString
-                        cmb_Tipo_Det.Text = DST_OT.Tables(0).Rows(0).Item(5).ToString
-                        cmbSintoma.Text = DST_OT.Tables(0).Rows(0).Item(3).ToString
-                        cmbFalla.Text = DST_OT.Tables(0).Rows(0).Item(4).ToString
-                        ' Asignaciones seguras a DateTimePicker para evitar NullReferenceException
-                        Utilitarios.AsignarFechaSegura(dt_fecha_rec, DST_OT.Tables(0).Rows(0).Item(6), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_rec, DST_OT.Tables(0).Rows(0).Item(7), DateTime.Now)
-                        Utilitarios.AsignarFechaSegura(dt_fecha_ini, DST_OT.Tables(0).Rows(0).Item(8), DateTime.Today)
-                        Utilitarios.AsignarFechaSegura(dt_hr_ini, DST_OT.Tables(0).Rows(0).Item(9), DateTime.Now)
-                        cmb_det.Text = DST_OT.Tables(0).Rows(0).Item(14).ToString
-                        text_des_falla.Text = DST_OT.Tables(0).Rows(0).Item(15).ToString
-                        cmb_Tipo_trab.Text = DST_OT.Tables(0).Rows(0).Item(2).ToString
-                        txtRecibidoPor.Text = DST_OT.Tables(0).Rows(0).Item(19).ToString
-                        txtSolicitadoPor.Text = DST_OT.Tables(0).Rows(0).Item(20).ToString
-                        cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(2))
-                        chkOtMpInterna.Checked = (DST_OT.Tables(0).Rows(0).Item(22).ToString().ToLower() = "true" OrElse DST_OT.Tables(0).Rows(0).Item(22).ToString() = "1")
-
-                        ' Fechas y horas de término y cierre seguras
-                        Utilitarios.AsignarFechaSegura(dt_fecha_ter, DST_OT.Tables(0).Rows(0).Item(10), dt_fecha_ini.Value)
-                        Utilitarios.AsignarFechaSegura(dt_hr_ter, DST_OT.Tables(0).Rows(0).Item(11), dt_hr_ini.Value)
-                        txtDuracionOt.Text = DST_OT.Tables(0).Rows(0).Item(18).ToString
-                        Utilitarios.AsignarFechaSegura(dt_fecha_cierre, DST_OT.Tables(0).Rows(0).Item(12), dt_fecha_ter.Value)
-                        Utilitarios.AsignarFechaSegura(dt_hr_cierre, DST_OT.Tables(0).Rows(0).Item(13), dt_hr_ter.Value)
-                        txtCerradoPor.Text = DST_OT.Tables(0).Rows(0).Item(21).ToString
-                        txtDescTrab.Text = DST_OT.Tables(0).Rows(0).Item(16).ToString
-
-                        id_nodo = DST_OT.Tables(0).Rows(0).Item(1).ToString
-                        Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
-
-                        Dim formato_grid As New FormatoGrillas
-
-                        If DSPOT.Tables.Count = 0 Then
-                            grillaPersonalOt.Columns.Clear()
-
-                            OT.CrgPersonalOt(txtNot.Text, DSPOT)
-                            If DSPOT.Tables.Count > 0 Then
-                                grillaPersonalOt.DataSource = DSPOT.Tables(0)
-                                formato_grid.grillasOT(grillaPersonalOt)
-                            End If
-                        End If
-
-                        If DSIOT.Tables.Count = 0 Then
-                            OT.CrgInsumosOt(txtNot.Text, DSIOT)
-                            If DSIOT.Tables.Count > 0 AndAlso DSIOT.Tables(0).Rows.Count > 0 Then
-                                Dim j As Integer = 0
-                                For i = 0 To DSIOT.Tables(0).Rows.Count - 1
-                                    grillaInsumosOt.Rows.Add()
-                                    grillaInsumosOt.Rows(j).Cells(0).Value = DSIOT.Tables(0).Rows(i).Item(0).ToString
-                                    grillaInsumosOt.Rows(j).Cells(1).Value = DSIOT.Tables(0).Rows(i).Item(1).ToString
-                                    grillaInsumosOt.Rows(j).Cells(2).Value = DSIOT.Tables(0).Rows(i).Item(2).ToString
-                                    grillaInsumosOt.Rows(j).Cells(3).Value = DSIOT.Tables(0).Rows(i).Item(3).ToString
-                                    grillaInsumosOt.Rows(j).Cells(4).Value = DSIOT.Tables(0).Rows(i).Item(4).ToString
-                                    grillaInsumosOt.Rows(j).Cells(5).Value = DSIOT.Tables(0).Rows(i).Item(5).ToString
-                                    j = j + 1
-                                Next
-                            End If
-                            formato_grid.grillasOT(grillaInsumosOt)
-                        End If
-
-                        If DSOEXOT.Tables.Count = 0 Then
-                            OT.CrgOtExterna(txtNot.Text, DSOEXOT)
-                            grillaOtExternas.Columns.Clear()
-                            If DSOEXOT.Tables.Count > 0 Then
-                                grillaOtExternas.DataSource = DSOEXOT.Tables(0)
-                                formato_grid.grillasOT(grillaOtExternas)
-                            End If
-                        End If
+                        CargarGrillasHijasOt(OT)
+                        ot_cargada_actual = txtNot.Text.Trim()
+                    Else
+                        ot_cargada_actual = numOtActual
                     End If
-                    ot_cargada_actual = txtNot.Text.Trim()
                 Else
                     ot_cargada_actual = ""
-                    txtNot.ResetText()
-                    txtNot.Focus()
-                End If
-                Else
-                    ot_cargada_actual = numOtActual
                 End If
             Catch ex As Exception
                 RegistroErrores.MostrarYRegistrar(ex, "Cargar Orden de Trabajo", True, Me)
@@ -692,7 +502,7 @@ Public Class frm_OT
         If txtNot.Text = "" Then
             MsgBox("Debe ingresar un N° de OT antes de eliminar", MsgBoxStyle.Exclamation, "Validación")
         Else
-            If MsgBox("¿Esta seguro que desea eliminar la orden N° " & txtNot.Text & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
+            If MsgBox("¿Está seguro de que desea eliminar la orden N° " & txtNot.Text.Trim() & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
                 Dim ot As New OT
                 Dim cod_resp As Integer = 0
                 Dim resp As String = ""
@@ -824,39 +634,31 @@ Public Class frm_OT
         End If
     End Sub
 
-    Private Sub dt_hr_ini_LostFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles dt_hr_ini.LostFocus
-        If Me.Disposing OrElse btn_salir.Focused OrElse btn_limpiar.Focused Then Exit Sub
-        Dim fecha_hora_rec As DateTime = dt_fecha_rec.Value.Date.Add(New TimeSpan(dt_hr_rec.Value.Hour, dt_hr_rec.Value.Minute, 0))
-        Dim fecha_hora_ini As DateTime = dt_fecha_ini.Value.Date.Add(New TimeSpan(dt_hr_ini.Value.Hour, dt_hr_ini.Value.Minute, 0))
-
-        If fecha_hora_rec > fecha_hora_ini Then
-            MsgBox("La fecha de recepción no puede ser mayor a la fecha de inicio.", MsgBoxStyle.Exclamation, "Validación")
-            dt_fecha_rec.Focus()
-        End If
-    End Sub
-
     Private Sub dt_fecha_rec_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_fecha_rec.ValueChanged
+        If _cargandoOt Then Exit Sub
         dt_fecha_ini.Value = dt_fecha_rec.Value
     End Sub
 
     Private Sub dt_fecha_ini_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_fecha_ini.ValueChanged
-        If chkOtCierre.Checked Then
+        If Not _cargandoOt AndAlso chkOtCierre.Checked Then
             CalcularDuracionOt()
         End If
     End Sub
 
     Private Sub dt_hr_ini_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_hr_ini.ValueChanged
-        If chkOtCierre.Checked Then
+        If Not _cargandoOt AndAlso chkOtCierre.Checked Then
             CalcularDuracionOt()
         End If
     End Sub
 
     Private Sub dt_fecha_ter_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_fecha_ter.ValueChanged
+        If _cargandoOt Then Exit Sub
         CalcularDuracionOt()
         dt_fecha_cierre.Value = dt_fecha_ter.Value
     End Sub
 
     Private Sub dt_fecha_cierre_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_fecha_cierre.ValueChanged
+        If _cargandoOt Then Exit Sub
         CalcularDuracionOt()
     End Sub
 
@@ -873,15 +675,11 @@ Public Class frm_OT
         End If
     End Sub
 
-    Private Sub ValidarFormatoPersonalTextBox(ByVal tb As TextBox, ByVal titulo As String)
-        If Me.Disposing OrElse btn_salir.Focused OrElse btn_limpiar.Focused OrElse tb Is Nothing Then Exit Sub
-        Dim val As String = tb.Text
-        If val.Contains(" "c) OrElse val.Contains("."c) Then
-            MsgBox("Ingreso de texto incorrecto, debe ser en este formato" & Environment.NewLine & "Ejemplo: ADIAZ (sin espacios ni puntos).", MsgBoxStyle.Exclamation, titulo)
-            tb.ResetText()
-            tb.Focus()
-        Else
-            tb.Text = UCase(Trim(val))
+    Private Sub ValidarFormatoPersonalTextBox(ByVal tb As TextBox)
+        If Me.Disposing OrElse tb Is Nothing Then Exit Sub
+        Dim limpio As String = If(tb.Text, String.Empty).Replace(" "c, String.Empty).Replace("."c, String.Empty).Trim().ToUpperInvariant()
+        If tb.Text <> limpio Then
+            tb.Text = limpio
         End If
     End Sub
 
@@ -890,7 +688,7 @@ Public Class frm_OT
     End Sub
 
     Private Sub txtRecibidoPor_LostFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles txtRecibidoPor.LostFocus
-        ValidarFormatoPersonalTextBox(txtRecibidoPor, "Validación Personal Recibido")
+        ValidarFormatoPersonalTextBox(txtRecibidoPor)
     End Sub
 
     Private Sub txtSolicitadoPor_KeyPress(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyPressEventArgs) Handles txtSolicitadoPor.KeyPress
@@ -898,7 +696,7 @@ Public Class frm_OT
     End Sub
 
     Private Sub txtSolicitadoPor_LostFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles txtSolicitadoPor.LostFocus
-        ValidarFormatoPersonalTextBox(txtSolicitadoPor, "Validación Personal Solicitado")
+        ValidarFormatoPersonalTextBox(txtSolicitadoPor)
     End Sub
 
     Private Sub txtCerradoPor_KeyPress(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyPressEventArgs) Handles txtCerradoPor.KeyPress
@@ -906,6 +704,6 @@ Public Class frm_OT
     End Sub
 
     Private Sub txtCerradoPor_LostFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles txtCerradoPor.LostFocus
-        ValidarFormatoPersonalTextBox(txtCerradoPor, "Validación Personal de Cierre")
+        ValidarFormatoPersonalTextBox(txtCerradoPor)
     End Sub
 End Class

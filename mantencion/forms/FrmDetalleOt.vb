@@ -18,6 +18,7 @@ Public Class FrmDetalleOt
 
     Private Sub FrmDetalleOt_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Dim OT As New OT
         Dim DST_ORDEN_TRABAJO As New DataSet
@@ -102,7 +103,12 @@ Public Class FrmDetalleOt
             grillaInsumosOt.ResumeLayout(False)
             grillaPersonalDetalleOt.ResumeLayout(False)
             Me.ResumeLayout(True)
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub FrmDetalleOt_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
     End Sub
 End Class

@@ -1,6 +1,5 @@
 Public Class FrmAdminTareasNodo
     Public id_nodo_select As String = String.Empty
-    Public nombre_nodo_select As String = String.Empty
     Public nodo_anterior As String = ""
     Public nodo_anterior2 As String = ""
     Public DST_TN As New DataSet
@@ -20,7 +19,7 @@ Public Class FrmAdminTareasNodo
             Dim MP As New MantPreventiva
 
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO(nodoRaiz)
             arbol6.BeginUpdate()
             arbol6.Nodes.Clear()
@@ -149,6 +148,7 @@ Public Class FrmAdminTareasNodo
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Tareas Nodo", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 grillaTareasNodo.DataSource = Nothing
+                grillaTareasNodo.Columns.Clear()
                 DST_TN.Tables.Clear()
                 If Not String.IsNullOrWhiteSpace(id_nodo_select) Then
                     nodo.CRG_TAREAS_NODO(id_nodo_select, cmbTipoMP.Text, DST_TN)

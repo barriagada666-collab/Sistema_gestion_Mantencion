@@ -106,7 +106,7 @@ Partial Class FrmDetalleOt
         Me.lblNumOt.Name = "lblNumOt"
         Me.lblNumOt.Size = New System.Drawing.Size(50, 16)
         Me.lblNumOt.TabIndex = 1
-        Me.lblNumOt.Text = "Label2"
+        Me.lblNumOt.Text = "-"
         '
         'grpInfoBase
         '
@@ -144,7 +144,7 @@ Partial Class FrmDetalleOt
         Me.lblEstadoOt.Name = "lblEstadoOt"
         Me.lblEstadoOt.Size = New System.Drawing.Size(58, 16)
         Me.lblEstadoOt.TabIndex = 19
-        Me.lblEstadoOt.Text = "Label13"
+        Me.lblEstadoOt.Text = "-"
         '
         'Label12
         '
@@ -164,7 +164,7 @@ Partial Class FrmDetalleOt
         Me.lblDescBreve.Name = "lblDescBreve"
         Me.lblDescBreve.Size = New System.Drawing.Size(58, 16)
         Me.lblDescBreve.TabIndex = 17
-        Me.lblDescBreve.Text = "Label12"
+        Me.lblDescBreve.Text = "-"
         '
         'Label11
         '
@@ -184,7 +184,7 @@ Partial Class FrmDetalleOt
         Me.lblSolicitadoPor.Name = "lblSolicitadoPor"
         Me.lblSolicitadoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblSolicitadoPor.TabIndex = 15
-        Me.lblSolicitadoPor.Text = "Label11"
+        Me.lblSolicitadoPor.Text = "-"
         '
         'Label10
         '
@@ -204,7 +204,7 @@ Partial Class FrmDetalleOt
         Me.lblRecibidoPor.Name = "lblRecibidoPor"
         Me.lblRecibidoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblRecibidoPor.TabIndex = 13
-        Me.lblRecibidoPor.Text = "Label10"
+        Me.lblRecibidoPor.Text = "-"
         '
         'Label9
         '
@@ -224,7 +224,7 @@ Partial Class FrmDetalleOt
         Me.lblSintomaFalla.Name = "lblSintomaFalla"
         Me.lblSintomaFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblSintomaFalla.TabIndex = 11
-        Me.lblSintomaFalla.Text = "Label9"
+        Me.lblSintomaFalla.Text = "-"
         '
         'lblTipoFalla
         '
@@ -234,7 +234,7 @@ Partial Class FrmDetalleOt
         Me.lblTipoFalla.Name = "lblTipoFalla"
         Me.lblTipoFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoFalla.TabIndex = 10
-        Me.lblTipoFalla.Text = "Label9"
+        Me.lblTipoFalla.Text = "-"
         '
         'Label8
         '
@@ -264,7 +264,7 @@ Partial Class FrmDetalleOt
         Me.lblTipoDet.Name = "lblTipoDet"
         Me.lblTipoDet.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoDet.TabIndex = 7
-        Me.lblTipoDet.Text = "Label7"
+        Me.lblTipoDet.Text = "-"
         '
         'Label6
         '
@@ -284,7 +284,7 @@ Partial Class FrmDetalleOt
         Me.lblDetencion.Name = "lblDetencion"
         Me.lblDetencion.Size = New System.Drawing.Size(50, 16)
         Me.lblDetencion.TabIndex = 5
-        Me.lblDetencion.Text = "Label6"
+        Me.lblDetencion.Text = "-"
         '
         'Label4
         '
@@ -304,7 +304,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaInicio.Name = "lblFechaInicio"
         Me.lblFechaInicio.Size = New System.Drawing.Size(50, 16)
         Me.lblFechaInicio.TabIndex = 3
-        Me.lblFechaInicio.Text = "Label6"
+        Me.lblFechaInicio.Text = "-"
         '
         'Label5
         '
@@ -324,7 +324,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaRecepcion.Name = "lblFechaRecepcion"
         Me.lblFechaRecepcion.Size = New System.Drawing.Size(50, 16)
         Me.lblFechaRecepcion.TabIndex = 1
-        Me.lblFechaRecepcion.Text = "Label4"
+        Me.lblFechaRecepcion.Text = "-"
         '
         'Label3
         '
@@ -364,7 +364,7 @@ Partial Class FrmDetalleOt
         Me.lblDescTecnica.Name = "lblDescTecnica"
         Me.lblDescTecnica.Size = New System.Drawing.Size(58, 16)
         Me.lblDescTecnica.TabIndex = 11
-        Me.lblDescTecnica.Text = "Label19"
+        Me.lblDescTecnica.Text = "-"
         '
         'lblFalla
         '
@@ -374,7 +374,7 @@ Partial Class FrmDetalleOt
         Me.lblFalla.Name = "lblFalla"
         Me.lblFalla.Size = New System.Drawing.Size(58, 16)
         Me.lblFalla.TabIndex = 10
-        Me.lblFalla.Text = "Label19"
+        Me.lblFalla.Text = "-"
         '
         'lblCerradoPor
         '
@@ -384,7 +384,7 @@ Partial Class FrmDetalleOt
         Me.lblCerradoPor.Name = "lblCerradoPor"
         Me.lblCerradoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblCerradoPor.TabIndex = 9
-        Me.lblCerradoPor.Text = "Label19"
+        Me.lblCerradoPor.Text = "-"
         '
         'lblDuracion
         '
@@ -394,7 +394,7 @@ Partial Class FrmDetalleOt
         Me.lblDuracion.Name = "lblDuracion"
         Me.lblDuracion.Size = New System.Drawing.Size(58, 16)
         Me.lblDuracion.TabIndex = 8
-        Me.lblDuracion.Text = "Label19"
+        Me.lblDuracion.Text = "-"
         '
         'lblFechaCierre
         '
@@ -404,7 +404,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaCierre.Name = "lblFechaCierre"
         Me.lblFechaCierre.Size = New System.Drawing.Size(58, 16)
         Me.lblFechaCierre.TabIndex = 7
-        Me.lblFechaCierre.Text = "Label19"
+        Me.lblFechaCierre.Text = "-"
         '
         'lblFechaTermino
         '
@@ -414,7 +414,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaTermino.Name = "lblFechaTermino"
         Me.lblFechaTermino.Size = New System.Drawing.Size(58, 16)
         Me.lblFechaTermino.TabIndex = 6
-        Me.lblFechaTermino.Text = "Label19"
+        Me.lblFechaTermino.Text = "-"
         '
         'Label18
         '
@@ -634,7 +634,7 @@ Partial Class FrmDetalleOt
         Me.lblItem.Name = "lblItem"
         Me.lblItem.Size = New System.Drawing.Size(58, 16)
         Me.lblItem.TabIndex = 5
-        Me.lblItem.Text = "Label19"
+        Me.lblItem.Text = "-"
         '
         'FrmDetalleOt
         '

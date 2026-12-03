@@ -7,9 +7,6 @@ Public Class FrmDatosTecnicosNodo
     Public DST_DATOS_TECNICOS_NODO As New DataSet
     Public DST_NODOS As New DataSet
     Public filtro_datos_tecnicos As New DataView
-    Public del_dato_tecnico(200, 2) As Integer
-    Public fila_del_dato_tecnico As Integer = 0
-    Public fila As DataRow
     Private ReadOnly _colaEliminaciones As New List(Of Tuple(Of Integer, Integer))()
 
     Public Sub LimpiarColaEliminaciones()
@@ -31,11 +28,14 @@ Public Class FrmDatosTecnicosNodo
         Try
             arbol9.BeginUpdate()
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nodo.CRG_NODO_HIJO(nodoRaiz)
             arbol9.Nodes.Add(nodoRaiz)
             nivel = 3
             formato_grid.grillaDatosTecnicos(grillaDatosTecnicosNodo)
+            If cmbGrupoDatoTecnico.Items.Count > 0 Then
+                cmbGrupoDatoTecnico.SelectedIndex = 0
+            End If
             grpFiltroDatosTecnicos.Enabled = False
             DST_NODOS = nodo.CRG_NODOS_DST()
             Utilitarios.AplicarTemaModerno(Me)
@@ -73,6 +73,10 @@ Public Class FrmDatosTecnicosNodo
     End Sub
 
     Private Sub btnGuardarDatos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarDatos.Click
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.MantenedorToolStripMenuItem.Enabled) Then
+            MessageBox.Show(Me, "No posee permisos para guardar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(id_nodo_select) Then
             MessageBox.Show(Me, "Debe seleccionar un ítem del árbol antes de guardar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub
@@ -126,17 +130,6 @@ Public Class FrmDatosTecnicosNodo
                     Dim respDel As String = ""
                     datos_tecnicos.DelDatoTecnicoNodo(item.Item1.ToString(), item.Item2.ToString(), principal.lblUsuario.Text, codDel, respDel)
                     If codDel = 1 Then cont_del += 1 Else huboError = True : ultimaRespError = respDel
-                Next
-            ElseIf del_dato_tecnico IsNot Nothing AndAlso del_dato_tecnico.Length > 0 Then
-                For i As Integer = 0 To del_dato_tecnico.GetUpperBound(0)
-                    If del_dato_tecnico(i, 0) <> 0 Then
-                        Dim codDel As Integer = 0
-                        Dim respDel As String = ""
-                        datos_tecnicos.DelDatoTecnicoNodo(CStr(del_dato_tecnico(i, 0)), CStr(del_dato_tecnico(i, 1)), principal.lblUsuario.Text, codDel, respDel)
-                        If codDel = 1 Then cont_del += 1 Else huboError = True : ultimaRespError = respDel
-                    Else
-                        Exit For
-                    End If
                 Next
             End If
 
@@ -205,12 +198,17 @@ Public Class FrmDatosTecnicosNodo
     End Sub
 
     Private Sub btnEliminarDatoTecnico_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEliminarDatoTecnico.Click
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.MantenedorToolStripMenuItem.Enabled) Then
+            MessageBox.Show(Me, "No posee permisos para eliminar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         With grillaDatosTecnicosNodo
             If .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then
                 MessageBox.Show(Me, "Debe seleccionar una fila válida antes de eliminar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                 Exit Sub
             End If
-            Dim descCol As String = If(.Columns.Count > 3, CeldaTextoSeguro(.CurrentRow.Cells(3)), String.Empty)
+            Dim colDescIdx As Integer = If(nivel >= 3, 3, If(nivel = 2, 4, 5))
+            Dim descCol As String = If(.Columns.Count > colDescIdx, CeldaTextoSeguro(.CurrentRow.Cells(colDescIdx)), String.Empty)
             If MessageBox.Show(Me, "¿Está seguro de eliminar el dato técnico '" & descCol & "'?", "Confirmación", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) = DialogResult.Yes Then
                 Try
                     Dim id_dato_tecnico As Integer = 0
@@ -220,11 +218,6 @@ Public Class FrmDatosTecnicosNodo
 
                     If id_dato_tecnico > 0 AndAlso id_nodo > 0 Then
                         _colaEliminaciones.Add(Tuple.Create(id_dato_tecnico, id_nodo))
-                        If fila_del_dato_tecnico <= del_dato_tecnico.GetUpperBound(0) Then
-                            del_dato_tecnico(fila_del_dato_tecnico, 0) = id_dato_tecnico
-                            del_dato_tecnico(fila_del_dato_tecnico, 1) = id_nodo
-                            fila_del_dato_tecnico += 1
-                        End If
                     End If
                     .Rows.Remove(.CurrentRow)
                 Catch ex As Exception
@@ -264,6 +257,10 @@ Public Class FrmDatosTecnicosNodo
     End Sub
 
     Private Sub btnExpotarExcel_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnExpotarExcel.Click
+        If grillaDatosTecnicosNodo.RowCount = 0 Then
+            MessageBox.Show(Me, "Debe buscar datos técnicos antes de exportar a Excel.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
         Dim informes As New Informes
         Try
             informes.expInfDatosTecnicos(grillaDatosTecnicosNodo)

@@ -1,6 +1,6 @@
 # Manual Funcional del Usuario
 
-**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.0` · Windows 64 bits · `.NET 11`)
+**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.1` · Windows 64 bits · `.NET 11`)
 
 ---
 
@@ -13,11 +13,11 @@
    - **Informes:** Consultas de OT, resúmenes estadísticos, mantenciones preventivas (individual y varias máquinas) y Carta Gantt.
    - **Mantenedores:** Administración de activos/nodos, tareas por máquina, fichas técnicas, plantas, secciones, cargos, personal, turnos y usuarios.
    - **Control de Eventos:** Auditoría operativa con estadísticas y filtros.
-   - **Acerca de:** Muestra versión instalada (`v2026.3.0`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
+   - **Acerca de:** Muestra versión instalada (`v2026.3.1`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
    - **Salir:** Permite cerrar sesión (cambiando de usuario) o salir de la aplicación (`Ctrl+Q`).
 3. **Barra Inferior de Estado:**
    - **Izquierda:** Usuario en sesión e indicador luminoso del estado de conexión al servidor.
-   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.3.0`); al hacer clic abre directamente la ventana **Acerca de**.
+   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.3.1`); al hacer clic abre directamente la ventana **Acerca de**.
 
 ---
 

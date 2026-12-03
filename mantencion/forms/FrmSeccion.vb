@@ -1,6 +1,15 @@
 Public Class FrmSeccion
+    Private _toolTipSeccion As ToolTip
+
+    Private Function TienePermisoEscrituraCatalogo() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse principal.MantenedorToolStripMenuItem.Enabled)
+    End Function
 
     Private Sub btnIngSeccion_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngSeccion.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para ingresar secciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim seccion As New Seccion
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
@@ -15,6 +24,10 @@ Public Class FrmSeccion
     End Sub
 
     Private Sub btnUpdSeccion_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnUpdSeccion.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para modificar secciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim seccion As New Seccion
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
@@ -29,6 +42,10 @@ Public Class FrmSeccion
     End Sub
 
     Private Sub btnDelSeccion_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnDelSeccion.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para eliminar secciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(txtCodSeccion.Text) Then
             MessageBox.Show(Me, "Debe ingresar o seleccionar el código de sección antes de eliminar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             txtCodSeccion.Focus()
@@ -68,10 +85,23 @@ Public Class FrmSeccion
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
+            _toolTipSeccion = New ToolTip()
+            _toolTipSeccion.SetToolTip(btnIngSeccion, "Ingresar nueva sección")
+            _toolTipSeccion.SetToolTip(btnUpdSeccion, "Actualizar sección")
+            _toolTipSeccion.SetToolTip(btnDelSeccion, "Eliminar sección")
+            _toolTipSeccion.SetToolTip(btnLimpiarSeccion, "Limpiar campos")
+            _toolTipSeccion.SetToolTip(btn_salir_seccion, "Cerrar ventana de secciones")
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmSeccion_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _toolTipSeccion IsNot Nothing Then
+            _toolTipSeccion.Dispose()
+            _toolTipSeccion = Nothing
+        End If
     End Sub
 
     Private Sub btn_salir_seccion_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir_seccion.Click

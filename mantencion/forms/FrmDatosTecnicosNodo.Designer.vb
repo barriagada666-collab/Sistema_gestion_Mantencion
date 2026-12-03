@@ -259,13 +259,13 @@ Partial Class FrmDatosTecnicosNodo
         Me.Label1.Name = "Label1"
         Me.Label1.Size = New System.Drawing.Size(190, 15)
         Me.Label1.TabIndex = 11
-        Me.Label1.Text = "Filtro de Busqueda Datos Técnicos"
+        Me.Label1.Text = "Filtro de Búsqueda Datos Técnicos"
         '
         'cmbGrupoDatoTecnico
         '
         Me.cmbGrupoDatoTecnico.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbGrupoDatoTecnico.FormattingEnabled = True
-        Me.cmbGrupoDatoTecnico.Items.AddRange(New Object() {"Planta", "Seccion", "Maquina", "Modulo", "Item", "Otros"})
+        Me.cmbGrupoDatoTecnico.Items.AddRange(New Object() {"Todos", "Planta", "Seccion", "Maquina", "Modulo", "Item", "Otros"})
         Me.cmbGrupoDatoTecnico.Location = New System.Drawing.Point(294, 35)
         Me.cmbGrupoDatoTecnico.Name = "cmbGrupoDatoTecnico"
         Me.cmbGrupoDatoTecnico.Size = New System.Drawing.Size(121, 21)
@@ -283,12 +283,12 @@ Partial Class FrmDatosTecnicosNodo
         '
         'id_dato_tecnico
         '
-        Me.id_dato_tecnico.HeaderText = "ID_Dato_Tecnico"
+        Me.id_dato_tecnico.HeaderText = "ID Dato Técnico"
         Me.id_dato_tecnico.Name = "id_dato_tecnico"
         '
         'id_modulo
         '
-        Me.id_modulo.HeaderText = "ID_Modulo"
+        Me.id_modulo.HeaderText = "ID Módulo"
         Me.id_modulo.Name = "id_modulo"
         '
         'desc_modulo
@@ -299,7 +299,7 @@ Partial Class FrmDatosTecnicosNodo
         '
         'desc_dato_tecnico
         '
-        Me.desc_dato_tecnico.HeaderText = "Descripcion_Dato_Tecnico"
+        Me.desc_dato_tecnico.HeaderText = "Descripción Dato Técnico"
         Me.desc_dato_tecnico.Name = "desc_dato_tecnico"
         Me.desc_dato_tecnico.Width = 250
         '

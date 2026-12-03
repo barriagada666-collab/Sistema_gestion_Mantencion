@@ -1,6 +1,6 @@
 # Guía de Despliegue e Instalación
 
-**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.0` · `.NET 11` + `Inno Setup 7`)
+**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.1` · `.NET 11` + `Inno Setup 7`)
 
 ---
 
@@ -30,10 +30,10 @@ Antes de desplegar en equipos productivos, valide la integridad del archivo desc
 
 ```powershell
 # Instalador Windows (.exe)
-Get-FileHash .\Instalador_Sistema_Mantencion_v2026.3.0.exe -Algorithm SHA256
+Get-FileHash .\Instalador_Sistema_Mantencion_v2026.3.1.exe -Algorithm SHA256
 
 # Paquete Portable (.zip)
-Get-FileHash .\Sistema_Mantencion_v2026.3.0_Portable_x64.zip -Algorithm SHA256
+Get-FileHash .\Sistema_Mantencion_v2026.3.1_Portable_x64.zip -Algorithm SHA256
 ```
 
 ---
@@ -78,6 +78,6 @@ Para especificar un directorio personalizado:
 
 ## 6. Verificación Posterior y Diagnóstico
 
-- **Verificación de Versión:** Confirme la versión en la esquina inferior derecha (`v2026.3.0`) y abra **Acerca de** para validar compilación `.NET 11.0`, origen y fecha/hora de instalación.
-- **Ajuste de Conexión Corporativa:** Reservado exclusivamente a usuarios con perfil **Administrador** desde **Mantenedores** (genera respaldo automático de la configuración previa).
+- **Verificación de Versión:** Confirme la versión en la esquina inferior derecha (`v2026.3.1`) y abra **Acerca de** para validar compilación `.NET 11.0`, origen y fecha/hora de instalación.
+- **Ajuste de Conexión Corporativa:** Reservado exclusivamente a usuarios con perfil **Administrador** desde **Mantenedores**; la cadena personalizada se cifra automáticamente con **Windows DPAPI** (`ProtectedData`) y genera respaldo de la configuración previa.
 - **Registros de Diagnóstico:** Guardados por día en `%LOCALAPPDATA%\SistemaMantencion\logs\` (modo instalado) o en `logs\` junto al ejecutable (modo portable).

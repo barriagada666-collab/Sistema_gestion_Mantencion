@@ -1,10 +1,13 @@
 Public Class FrmBuscarDatosTecnicos
     Public nombre_form As String = String.Empty
+    Private ReadOnly _estadoInicialPorId As New Dictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
 
     Private Sub FrmBuscarDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
+            _estadoInicialPorId.Clear()
             Dim datos_tecnicos As New DatosTecnicos
             Dim formato_grid As New FormatoGrillas
             Dim DST_DATOS_TECNICOS As New DataSet
@@ -15,6 +18,11 @@ Public Class FrmBuscarDatosTecnicos
                     datos_tecnicos.CrgDatosTecnicos(DST_DATOS_TECNICOS)
                     If DST_DATOS_TECNICOS.Tables.Count > 0 Then
                         grillaDatosTecnicos.DataSource = DST_DATOS_TECNICOS.Tables(0)
+                        For Each dr As DataRow In DST_DATOS_TECNICOS.Tables(0).Rows
+                            Dim idKey As String = Convert.ToString(dr(0)).Trim()
+                            Dim actVal As Boolean = (Not IsDBNull(dr(2)) AndAlso Convert.ToBoolean(dr(2)))
+                            _estadoInicialPorId(idKey) = actVal
+                        Next
                         formato_grid.grillaDatosTecnicos(grillaDatosTecnicos)
                     End If
                     btnAgregar.Visible = False
@@ -179,14 +187,20 @@ Public Class FrmBuscarDatosTecnicos
                 For i As Integer = 0 To .RowCount - 1
                     Dim row = .Rows(i)
                     If row.IsNewRow OrElse .Columns.Count < 3 Then Continue For
+                    Dim idStr As String = Convert.ToString(row.Cells(0).Value).Trim()
                     Dim estObj As Object = row.Cells(2).Value
                     Dim estado As Boolean = (estObj IsNot Nothing AndAlso Not IsDBNull(estObj) AndAlso Convert.ToBoolean(estObj))
+                    Dim estadoPrev As Boolean
+                    If _estadoInicialPorId.TryGetValue(idStr, estadoPrev) AndAlso estadoPrev = estado Then
+                        Continue For
+                    End If
                     Dim cod_resp As Integer = 0
                     Dim respuesta As String = ""
 
-                    datos_tecnicos.UpdDatoTecnico(Convert.ToString(row.Cells(0).Value), Convert.ToString(row.Cells(1).Value), estado, principal.lblUsuario.Text, cod_resp, respuesta)
+                    datos_tecnicos.UpdDatoTecnico(idStr, Convert.ToString(row.Cells(1).Value), estado, principal.lblUsuario.Text, cod_resp, respuesta)
                     If cod_resp = 1 Then
                         actualizados += 1
+                        _estadoInicialPorId(idStr) = estado
                         ultimoMensaje = respuesta
                     Else
                         huboError = True
@@ -197,11 +211,31 @@ Public Class FrmBuscarDatosTecnicos
 
             If Not huboError AndAlso actualizados > 0 Then
                 MessageBox.Show(Me, If(String.IsNullOrWhiteSpace(ultimoMensaje), "Estados actualizados correctamente.", ultimoMensaje), "Confirmación Actualización", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            ElseIf Not huboError AndAlso actualizados = 0 Then
+                MessageBox.Show(Me, "No se detectaron cambios de estado para guardar.", "Confirmación", MessageBoxButtons.OK, MessageBoxIcon.Information)
             ElseIf huboError AndAlso Not String.IsNullOrWhiteSpace(ultimoMensaje) Then
                 MessageBox.Show(Me, ultimoMensaje, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Datos Técnicos (Cambiar Estado)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmBuscarDatosTecnicos_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grillaDatosTecnicos_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grillaDatosTecnicos.KeyDown
+        If e.KeyCode = Keys.Enter AndAlso grillaDatosTecnicos.CurrentRow IsNot Nothing Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            If nombre_form = "FrmDatosTecnicos" Then
+                grillaDatosTecnicos_CellDoubleClick(grillaDatosTecnicos, New DataGridViewCellEventArgs(0, grillaDatosTecnicos.CurrentRow.Index))
+            ElseIf nombre_form = "FrmDatosTecnicosNodo" Then
+                btnAgregar_Click(btnAgregar, EventArgs.Empty)
+            End If
+        End If
     End Sub
 End Class

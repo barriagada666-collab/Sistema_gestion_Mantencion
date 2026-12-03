@@ -6,20 +6,24 @@ Public Class FrmPersonal
     Private _dvPersonal As DataView
     Private _cargandoFiltros As Boolean = False
     Private _sincronizandoCheckTodos As Boolean = False
-    Private _modoEdicion As Boolean = False
     Private _fontEstadoBold As Font
     Private ReadOnly _rutsMarcados As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
     Private Function TienePermisoPersonal() As Boolean
-        If Not Usuario.UsuarioAutenticado OrElse Usuario.EsAdministrador Then Return True
+        If Not Usuario.UsuarioAutenticado Then
+            MessageBox.Show(Me, "Debe iniciar sesión para acceder al módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return False
+        End If
+        If Usuario.EsAdministrador Then Return True
         Try
-            If principal IsNot Nothing AndAlso principal.PersonalToolStripMenuItem IsNot Nothing AndAlso Not principal.PersonalToolStripMenuItem.Enabled Then
-                MessageBox.Show(Me, "No posee permisos para modificar registros en el módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return False
+            If principal IsNot Nothing AndAlso principal.PersonalToolStripMenuItem IsNot Nothing AndAlso principal.PersonalToolStripMenuItem.Enabled Then
+                Return True
             End If
         Catch
+            Return False
         End Try
-        Return True
+        MessageBox.Show(Me, "No posee permisos para modificar registros en el módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Return False
     End Function
 
     Private Sub FrmPersonal_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
@@ -79,7 +83,6 @@ Public Class FrmPersonal
     End Function
 
     Public Sub ActualizarEstadoModoEdicion(ByVal enEdicion As Boolean, ByVal descripcion As String)
-        _modoEdicion = enEdicion
         If lblModoEdicion Is Nothing Then Exit Sub
         If enEdicion Then
             lblModoEdicion.Text = "Editando: " & descripcion
@@ -110,6 +113,10 @@ Public Class FrmPersonal
     End Sub
 
     Private Sub IngPersonal_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoPersonal() Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         _cargandoFiltros = True
@@ -243,22 +250,31 @@ Public Class FrmPersonal
                 esc))
         End If
 
-        _dvPersonal = New DataView(_dtPersonalOriginal)
-        _dvPersonal.RowFilter = String.Join(" AND ", condiciones.ToArray())
+        Dim filtroStr As String = String.Join(" AND ", condiciones.ToArray())
+        Dim requiereEnlaceInicial As Boolean = (_dvPersonal Is Nothing OrElse Not Object.ReferenceEquals(_dvPersonal.Table, _dtPersonalOriginal) OrElse Not Object.ReferenceEquals(dgvPersonal.DataSource, _dvPersonal))
 
-        dgvPersonal.SuspendLayout()
-        Try
-            If dgvPersonal.Columns.Contains(ColNombreSel) Then
-                dgvPersonal.Columns.Remove(ColNombreSel)
-            End If
-            dgvPersonal.DataSource = _dvPersonal
-            ConfigurarColumnasGrillaPersonal()
-            AsegurarColumnaCheckboxPersonal()
+        If requiereEnlaceInicial Then
+            _dvPersonal = New DataView(_dtPersonalOriginal)
+            _dvPersonal.RowFilter = filtroStr
+
+            dgvPersonal.SuspendLayout()
+            Try
+                If dgvPersonal.Columns.Contains(ColNombreSel) Then
+                    dgvPersonal.Columns.Remove(ColNombreSel)
+                End If
+                dgvPersonal.DataSource = _dvPersonal
+                ConfigurarColumnasGrillaPersonal()
+                AsegurarColumnaCheckboxPersonal()
+                SincronizarCheckboxesDesdeMemoria()
+                ActualizarIndicadoresLoteYResumen()
+            Finally
+                dgvPersonal.ResumeLayout(True)
+            End Try
+        Else
+            _dvPersonal.RowFilter = filtroStr
             SincronizarCheckboxesDesdeMemoria()
             ActualizarIndicadoresLoteYResumen()
-        Finally
-            dgvPersonal.ResumeLayout(True)
-        End Try
+        End If
     End Sub
 
     Private Sub ConfigurarColumnasGrillaPersonal()

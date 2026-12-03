@@ -9,13 +9,13 @@
 **Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
 
 [![CI/CD](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml/badge.svg?branch=migracion-net11)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml)
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.0-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.0)
-[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.0)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.1-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1)
+[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
 <p align="center">
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Instalador_Sistema_Mantencion_v2026.3.0.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.0-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Sistema_Mantencion_v2026.3.0_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.0-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Instalador_Sistema_Mantencion_v2026.3.1.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.1-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Sistema_Mantencion_v2026.3.1_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.1-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>
 </p>
 
 </div>
@@ -36,18 +36,18 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 - **Gestión Integral de Personal (CRUD Completo y Lotes):** Padrón completo (activos e inactivos) en pantalla única con búsqueda en vivo, filtros combinables por **Estado**, **Planta**, **Sección** y **Cargo**, CRUD completo (compatible con dígito verificador `K`), **gestión masiva por lotes con checkboxes (`Sel.`)** y exportación selectiva a **Excel** y **PDF**.
 - **Activos, Fichas Técnicas y Turnos:** Árbol jerárquico acelerado en un recorrido, especificaciones técnicas, catálogos operativos y calendario de turnos.
 - **Informes y Exportación Nativa:** Selectores inicializados por defecto al rango **ayer – hoy**, reportes de OT, resúmenes KPI e informes preventivos con exportación directa a **Excel** y **PDF horizontal completo**.
-- **Seguridad, Trazabilidad y Control de Versiones:** Control granular de **21 permisos** por perfil, bitácora de auditoría operativa, configuración de red restringida a administradores, ventana **Acerca de** con fecha/hora exacta de instalación y compilación estricta (`0 errores, 0 advertencias`).
+- **Seguridad, Trazabilidad y Control de Versiones:** Protección de configuración mediante cifrado **Windows DPAPI**, control granular **fail-closed** de **21 permisos** por perfil, bitácora de auditoría operativa, configuración de red restringida a administradores, ventana **Acerca de** con fecha/hora exacta de instalación y compilación estricta (`0 errores, 0 advertencias`).
 
 ---
 
 ## 🖼️ Capturas del Sistema
 
 <p align="center">
-  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.0 (.NET 11)" width="880" />
+  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.1 (.NET 11)" width="880" />
 </p>
 
 <details>
-<summary>📸 <strong>Ver las 41 capturas individuales (incluyendo Arranque .NET 11, Gestión de Personal y Acerca de)</strong></summary>
+<summary>📸 <strong>Ver las 40 capturas individuales (incluyendo Arranque .NET 11, Gestión de Personal y Acerca de)</strong></summary>
 
 <br/>
 
@@ -58,45 +58,44 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 | **05.** Gestión de Órdenes de Trabajo<br/>[<img src="docs/screenshots/05_frm_OT.png" width="400" alt="05"/>](docs/screenshots/05_frm_OT.png) | **06.** Detalle Completo de OT<br/>[<img src="docs/screenshots/06_FrmDetalleOt.png" width="400" alt="06"/>](docs/screenshots/06_FrmDetalleOt.png) |
 | **07.** Gestión de Mantención Preventiva<br/>[<img src="docs/screenshots/07_FrmMp.png" width="400" alt="07"/>](docs/screenshots/07_FrmMp.png) | **08.** Tareas Preventivas por Máquina<br/>[<img src="docs/screenshots/08_FrmAdminTareasNodo.png" width="400" alt="08"/>](docs/screenshots/08_FrmAdminTareasNodo.png) |
 | **09.** Planificador Masivo de Ciclos<br/>[<img src="docs/screenshots/09_FrmPlanificarCiclos.png" width="400" alt="09"/>](docs/screenshots/09_FrmPlanificarCiclos.png) | **10.** Informe de Órdenes de Trabajo<br/>[<img src="docs/screenshots/10_FrmInfOT.png" width="400" alt="10"/>](docs/screenshots/10_FrmInfOT.png) |
-| **11.** Visor Nativo y Exportación PDF<br/>[<img src="docs/screenshots/11_FrmInfOtCR.png" width="400" alt="11"/>](docs/screenshots/11_FrmInfOtCR.png) | **12.** Informe de Mantención Preventiva<br/>[<img src="docs/screenshots/12_FrmInfMantPrev.png" width="400" alt="12"/>](docs/screenshots/12_FrmInfMantPrev.png) |
-| **13.** Comparativo de Ciclos Multi-Máquina<br/>[<img src="docs/screenshots/13_FrmInfMantPrevCiclosMaq.png" width="400" alt="13"/>](docs/screenshots/13_FrmInfMantPrevCiclosMaq.png) | **14.** Carta Gantt Preventiva<br/>[<img src="docs/screenshots/14_FrmCartaGantt.png" width="400" alt="14"/>](docs/screenshots/14_FrmCartaGantt.png) |
-| **15.** Resúmenes y KPIs Estadísticos<br/>[<img src="docs/screenshots/15_FrmResumenes.png" width="400" alt="15"/>](docs/screenshots/15_FrmResumenes.png) | **16.** Detalle OT Por Día<br/>[<img src="docs/screenshots/16_FrmDetalleOTDia.png" width="400" alt="16"/>](docs/screenshots/16_FrmDetalleOTDia.png) |
-| **17.** Detalle OT Por Técnico<br/>[<img src="docs/screenshots/17_FrmDetalleOTPorTecnico.png" width="400" alt="17"/>](docs/screenshots/17_FrmDetalleOTPorTecnico.png) | **18.** Detalle OT Por Estado<br/>[<img src="docs/screenshots/18_FrmDetalleOtEstado.png" width="400" alt="18"/>](docs/screenshots/18_FrmDetalleOtEstado.png) |
-| **19.** Detalle OTs Pendientes<br/>[<img src="docs/screenshots/19_FrmDetalleOtPendientes.png" width="400" alt="19"/>](docs/screenshots/19_FrmDetalleOtPendientes.png) | **20.** Detalle OT Por Falla<br/>[<img src="docs/screenshots/20_FrmDetalleOtTipoFalla.png" width="400" alt="20"/>](docs/screenshots/20_FrmDetalleOtTipoFalla.png) |
-| **21.** Detalle OT Por Turno<br/>[<img src="docs/screenshots/21_FrmDetalleOtTurno.png" width="400" alt="21"/>](docs/screenshots/21_FrmDetalleOtTurno.png) | **22.** Estructura Jerárquica de Activos<br/>[<img src="docs/screenshots/22_FrmAdminNodos.png" width="400" alt="22"/>](docs/screenshots/22_FrmAdminNodos.png) |
-| **23.** Catálogo de Datos Técnicos<br/>[<img src="docs/screenshots/23_FrmDatosTecnicos.png" width="400" alt="23"/>](docs/screenshots/23_FrmDatosTecnicos.png) | **24.** Fichas Técnicas por Máquina<br/>[<img src="docs/screenshots/24_FrmDatosTecnicosNodo.png" width="400" alt="24"/>](docs/screenshots/24_FrmDatosTecnicosNodo.png) |
-| **25.** Consulta de Ficha Técnica<br/>[<img src="docs/screenshots/25_FrmVerDatosTecnicos.png" width="400" alt="25"/>](docs/screenshots/25_FrmVerDatosTecnicos.png) | **26.** Gestión Integral de Personal (CRUD y Lotes)<br/>[<img src="docs/screenshots/26_FrmPersonal.png" width="400" alt="26"/>](docs/screenshots/26_FrmPersonal.png) |
-| **27.** Calendario de Turnos<br/>[<img src="docs/screenshots/27_FrmCalendarioTurno.png" width="400" alt="27"/>](docs/screenshots/27_FrmCalendarioTurno.png) | **28.** Administración de Cargos<br/>[<img src="docs/screenshots/28_FrmCargo.png" width="400" alt="28"/>](docs/screenshots/28_FrmCargo.png) |
-| **29.** Mantenedor de Plantas<br/>[<img src="docs/screenshots/29_FrmPlantas.png" width="400" alt="29"/>](docs/screenshots/29_FrmPlantas.png) | **30.** Mantenedor de Secciones<br/>[<img src="docs/screenshots/30_FrmSeccion.png" width="400" alt="30"/>](docs/screenshots/30_FrmSeccion.png) |
-| **31.** Usuarios, Perfiles y Permisos<br/>[<img src="docs/screenshots/31_FrmAdminUsuarios.png" width="400" alt="31"/>](docs/screenshots/31_FrmAdminUsuarios.png) | **32.** Auditoría de Operaciones<br/>[<img src="docs/screenshots/32_FrmAdminAuditoria.png" width="400" alt="32"/>](docs/screenshots/32_FrmAdminAuditoria.png) |
-| **33.** Selector de Mantención Preventiva<br/>[<img src="docs/screenshots/33_FrmBuscarMp.png" width="400" alt="33"/>](docs/screenshots/33_FrmBuscarMp.png) | **34.** Selector de Ciclos MP<br/>[<img src="docs/screenshots/34_FrmBuscarCiclo.png" width="400" alt="34"/>](docs/screenshots/34_FrmBuscarCiclo.png) |
-| **35.** Selector de Tareas Preventivas<br/>[<img src="docs/screenshots/35_FrmBuscarTareasMp.png" width="400" alt="35"/>](docs/screenshots/35_FrmBuscarTareasMp.png) | **36.** Selector de Personal<br/>[<img src="docs/screenshots/36_FrmBuscarPersonal.png" width="400" alt="36"/>](docs/screenshots/36_FrmBuscarPersonal.png) |
-| **37.** Búsqueda de Insumos y Repuestos<br/>[<img src="docs/screenshots/37_FrmBuscarInsumo.png" width="400" alt="37"/>](docs/screenshots/37_FrmBuscarInsumo.png) | **38.** Selector de Datos Técnicos<br/>[<img src="docs/screenshots/38_FrmBuscarDatosTecnicos.png" width="400" alt="38"/>](docs/screenshots/38_FrmBuscarDatosTecnicos.png) |
-| **39.** Selector de Plantas<br/>[<img src="docs/screenshots/39_FrmBuscarPlanta.png" width="400" alt="39"/>](docs/screenshots/39_FrmBuscarPlanta.png) | **40.** Selector de Secciones<br/>[<img src="docs/screenshots/40_FrmBuscarSeccion.png" width="400" alt="40"/>](docs/screenshots/40_FrmBuscarSeccion.png) |
-| **41.** Acerca de (Versión, `.NET 11` y Fecha de Instalación)<br/>[<img src="docs/screenshots/41_FrmAcercaDe.png" width="400" alt="41"/>](docs/screenshots/41_FrmAcercaDe.png) | — |
+| **11.** Informe de Mantención Preventiva<br/>[<img src="docs/screenshots/12_FrmInfMantPrev.png" width="400" alt="11"/>](docs/screenshots/12_FrmInfMantPrev.png) | **12.** Comparativo de Ciclos Multi-Máquina<br/>[<img src="docs/screenshots/13_FrmInfMantPrevCiclosMaq.png" width="400" alt="12"/>](docs/screenshots/13_FrmInfMantPrevCiclosMaq.png) |
+| **13.** Carta Gantt Preventiva<br/>[<img src="docs/screenshots/14_FrmCartaGantt.png" width="400" alt="13"/>](docs/screenshots/14_FrmCartaGantt.png) | **14.** Resúmenes y KPIs Estadísticos<br/>[<img src="docs/screenshots/15_FrmResumenes.png" width="400" alt="14"/>](docs/screenshots/15_FrmResumenes.png) |
+| **15.** Detalle OT Por Día<br/>[<img src="docs/screenshots/16_FrmDetalleOTDia.png" width="400" alt="15"/>](docs/screenshots/16_FrmDetalleOTDia.png) | **16.** Detalle OT Por Técnico<br/>[<img src="docs/screenshots/17_FrmDetalleOTPorTecnico.png" width="400" alt="16"/>](docs/screenshots/17_FrmDetalleOTPorTecnico.png) |
+| **17.** Detalle OT Por Estado<br/>[<img src="docs/screenshots/18_FrmDetalleOtEstado.png" width="400" alt="17"/>](docs/screenshots/18_FrmDetalleOtEstado.png) | **18.** Detalle OTs Pendientes<br/>[<img src="docs/screenshots/19_FrmDetalleOtPendientes.png" width="400" alt="18"/>](docs/screenshots/19_FrmDetalleOtPendientes.png) |
+| **19.** Detalle OT Por Falla<br/>[<img src="docs/screenshots/20_FrmDetalleOtTipoFalla.png" width="400" alt="19"/>](docs/screenshots/20_FrmDetalleOtTipoFalla.png) | **20.** Detalle OT Por Turno<br/>[<img src="docs/screenshots/21_FrmDetalleOtTurno.png" width="400" alt="20"/>](docs/screenshots/21_FrmDetalleOtTurno.png) |
+| **21.** Estructura Jerárquica de Activos<br/>[<img src="docs/screenshots/22_FrmAdminNodos.png" width="400" alt="21"/>](docs/screenshots/22_FrmAdminNodos.png) | **22.** Catálogo de Datos Técnicos<br/>[<img src="docs/screenshots/23_FrmDatosTecnicos.png" width="400" alt="22"/>](docs/screenshots/23_FrmDatosTecnicos.png) |
+| **23.** Fichas Técnicas por Máquina<br/>[<img src="docs/screenshots/24_FrmDatosTecnicosNodo.png" width="400" alt="23"/>](docs/screenshots/24_FrmDatosTecnicosNodo.png) | **24.** Consulta de Ficha Técnica<br/>[<img src="docs/screenshots/25_FrmVerDatosTecnicos.png" width="400" alt="24"/>](docs/screenshots/25_FrmVerDatosTecnicos.png) |
+| **25.** Gestión Integral de Personal (CRUD y Lotes)<br/>[<img src="docs/screenshots/26_FrmPersonal.png" width="400" alt="25"/>](docs/screenshots/26_FrmPersonal.png) | **26.** Calendario de Turnos<br/>[<img src="docs/screenshots/27_FrmCalendarioTurno.png" width="400" alt="26"/>](docs/screenshots/27_FrmCalendarioTurno.png) |
+| **27.** Administración de Cargos<br/>[<img src="docs/screenshots/28_FrmCargo.png" width="400" alt="27"/>](docs/screenshots/28_FrmCargo.png) | **28.** Mantenedor de Plantas<br/>[<img src="docs/screenshots/29_FrmPlantas.png" width="400" alt="28"/>](docs/screenshots/29_FrmPlantas.png) |
+| **29.** Mantenedor de Secciones<br/>[<img src="docs/screenshots/30_FrmSeccion.png" width="400" alt="29"/>](docs/screenshots/30_FrmSeccion.png) | **30.** Usuarios, Perfiles y Permisos<br/>[<img src="docs/screenshots/31_FrmAdminUsuarios.png" width="400" alt="30"/>](docs/screenshots/31_FrmAdminUsuarios.png) |
+| **31.** Auditoría de Operaciones<br/>[<img src="docs/screenshots/32_FrmAdminAuditoria.png" width="400" alt="31"/>](docs/screenshots/32_FrmAdminAuditoria.png) | **32.** Selector de Mantención Preventiva<br/>[<img src="docs/screenshots/33_FrmBuscarMp.png" width="400" alt="32"/>](docs/screenshots/33_FrmBuscarMp.png) |
+| **33.** Selector de Ciclos MP<br/>[<img src="docs/screenshots/34_FrmBuscarCiclo.png" width="400" alt="33"/>](docs/screenshots/34_FrmBuscarCiclo.png) | **34.** Selector de Tareas Preventivas<br/>[<img src="docs/screenshots/35_FrmBuscarTareasMp.png" width="400" alt="34"/>](docs/screenshots/35_FrmBuscarTareasMp.png) |
+| **35.** Selector de Personal<br/>[<img src="docs/screenshots/36_FrmBuscarPersonal.png" width="400" alt="35"/>](docs/screenshots/36_FrmBuscarPersonal.png) | **36.** Búsqueda de Insumos y Repuestos<br/>[<img src="docs/screenshots/37_FrmBuscarInsumo.png" width="400" alt="36"/>](docs/screenshots/37_FrmBuscarInsumo.png) |
+| **37.** Selector de Datos Técnicos<br/>[<img src="docs/screenshots/38_FrmBuscarDatosTecnicos.png" width="400" alt="37"/>](docs/screenshots/38_FrmBuscarDatosTecnicos.png) | **38.** Selector de Plantas<br/>[<img src="docs/screenshots/39_FrmBuscarPlanta.png" width="400" alt="38"/>](docs/screenshots/39_FrmBuscarPlanta.png) |
+| **39.** Selector de Secciones<br/>[<img src="docs/screenshots/40_FrmBuscarSeccion.png" width="400" alt="39"/>](docs/screenshots/40_FrmBuscarSeccion.png) | **40.** Acerca de (Versión, `.NET 11` y Fecha de Instalación)<br/>[<img src="docs/screenshots/41_FrmAcercaDe.png" width="400" alt="40"/>](docs/screenshots/41_FrmAcercaDe.png) |
 
 </details>
 
 ---
 
-## 📦 Descarga Oficial (`v2026.3.0` · `.NET 11` + `Inno Setup 7`)
+## 📦 Descarga Oficial (`v2026.3.1` · `.NET 11` + `Inno Setup 7`)
 
 > **100% Zero-Dependency:** Incluye el runtime `.NET 11` completo. No requiere instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office.
 
 | Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.0.exe` | `43.98 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Instalador_Sistema_Mantencion_v2026.3.0.exe) |
-| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | `58.93 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.0/Sistema_Mantencion_v2026.3.0_Portable_x64.zip) |
+| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.1.exe` | `43.99 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Instalador_Sistema_Mantencion_v2026.3.1.exe) |
+| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | `58.93 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.1/Sistema_Mantencion_v2026.3.1_Portable_x64.zip) |
 
 <details>
 <summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.0.exe` | `46,113,247 bytes` | `E1C9369F3F4E56948BE0BC9359C9C0BEA2E606B80370A570F908F56FDEFC56B5` |
-| `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` | `61,792,486 bytes` | `22F0EE56101A14CDAE7DC8DAEF787A038D01FD2EF1CA0290F3B0AA5C6DD6EED9` |
+| `Instalador_Sistema_Mantencion_v2026.3.1.exe` | `46,130,777 bytes` | `A686E15596A5F75199C3454BBB4769D6B31154F1D2FB56C5793494C1C50EDEB4` |
+| `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` | `61,797,202 bytes` | `25B652EA9BA954E32E0CFD18F24646CD1EC8FE5AE48F337D6D61C9D4B505A0E3` |
 
-También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.0`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.0).
+También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.1`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.1).
 
 </details>
 
@@ -109,11 +108,11 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - **Red:** Acceso a la red corporativa para conectarse al servicio de datos de la organización.
 
 ### Instalación Estándar (Inno Setup 7)
-1. Descargue y ejecute `Instalador_Sistema_Mantencion_v2026.3.0.exe`.
+1. Descargue y ejecute `Instalador_Sistema_Mantencion_v2026.3.1.exe`.
 2. Siga el asistente en español (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` y actualización in-place conservando la configuración del usuario).
 
 ### Uso del Paquete Portable (Sin Instalación)
-1. Descargue y descomprima `Sistema_Mantencion_v2026.3.0_Portable_x64.zip` en una carpeta escribible.
+1. Descargue y descomprima `Sistema_Mantencion_v2026.3.1_Portable_x64.zip` en una carpeta escribible.
 2. Ejecute `Sistema de Gestion Mantencion.exe`. Toda la configuración y logs se almacenan en la carpeta portable.
 
 ---
@@ -124,7 +123,7 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 2. Navegue por los módulos desde la barra superior (**Órdenes de Trabajo**, **Mant. Preventiva**, **Informes**, **Mantenedores**, **Control de Eventos**, **Acerca de**).
 3. En **Mantenedores → Personal**, administre trabajadores individualmente o marque múltiples filas con checkboxes (`Sel.`) para operar por lotes y exportar a Excel/PDF.
 4. En **Carta Gantt** e informes por fechas, los selectores inician automáticamente entre **ayer y hoy**, con exportación directa a **Excel** y **PDF**.
-5. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.0`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
+5. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.1`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
 
 ---
 
@@ -140,7 +139,7 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 
 ## 🏷️ Versionado e Historial de Cambios
 
-El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.0` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
+El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.1` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
 Consulte el historial completo de versiones en [CHANGELOG.md](CHANGELOG.md).
 
 ---

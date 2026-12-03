@@ -42,6 +42,7 @@ Public Class FrmAdminNodos
             Dim nodoRaiz As New TreeNode
 
             GrpInfoNuevoNodo.Enabled = False
+            chkModPadre.Enabled = False
             ds_arbol = nd.CRG_NODOS_DST()
             If ds_arbol IsNot Nothing AndAlso ds_arbol.Tables.Count > 0 AndAlso ds_arbol.Tables(0).Columns.Contains("idnodo") Then
                 ds_arbol.Tables(0).PrimaryKey = New DataColumn() {ds_arbol.Tables(0).Columns("idnodo")}
@@ -49,7 +50,7 @@ Public Class FrmAdminNodos
             arbol4.BeginUpdate()
             arbol4.Nodes.Clear()
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO_TODOS(nodoRaiz)
             arbol4.Nodes.Add(nodoRaiz)
             arbol4.EndUpdate()
@@ -78,7 +79,11 @@ Public Class FrmAdminNodos
     End Sub
 
     Private Sub arbol4_AfterSelect(ByVal sender As System.Object, ByVal e As System.Windows.Forms.TreeViewEventArgs) Handles arbol4.AfterSelect
-        If arbol4.SelectedNode Is Nothing Then Exit Sub
+        If arbol4.SelectedNode Is Nothing Then
+            chkModPadre.Enabled = False
+            Exit Sub
+        End If
+        chkModPadre.Enabled = (arbol4.SelectedNode.Name <> "1")
         If arbol4.SelectedNode.Name <> "1" AndAlso arbol4.SelectedNode.Parent IsNot Nothing Then
             id_nodo_padre = arbol4.SelectedNode.Parent.Name
         End If
@@ -107,6 +112,10 @@ Public Class FrmAdminNodos
     End Sub
 
     Private Sub btnGuardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardar.Click
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.NodosToolStripMenuItem.Enabled) Then
+            MessageBox.Show(Me, "No posee permisos para crear o modificar nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Try
             Dim nodo As New Nodo
             Dim cod_resp As Integer = 0
@@ -240,10 +249,17 @@ Public Class FrmAdminNodos
                         Dim columna_clave(0) As DataColumn
                         columna_clave(0) = ds_arbol.Tables(0).Columns("idnodo")
                         ds_arbol.Tables(0).PrimaryKey = columna_clave
-                        Dim fila As DataRow = ds_arbol.Tables(0).Rows.Find(txtIDNodoSel.Text)
+                        Dim pkType As Type = ds_arbol.Tables(0).PrimaryKey(0).DataType
+                        Dim claveBuscada As Object = txtIDNodoSel.Text
+                        If pkType Is GetType(Integer) Then
+                            Dim idInt As Integer = 0
+                            If Integer.TryParse(txtIDNodoSel.Text.Trim(), idInt) Then claveBuscada = idInt
+                        End If
+                        Dim fila As DataRow = ds_arbol.Tables(0).Rows.Find(claveBuscada)
                         PoblarDetalleNodoDesdeFila(fila)
                     End If
                 End If
+                form_limpio = False
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Administración de Nodos (Refrescar Selección)", True, Me)
@@ -270,10 +286,12 @@ Public Class FrmAdminNodos
         If String.IsNullOrWhiteSpace(id_nodo_select) OrElse arbol4.SelectedNode Is Nothing Then
             MessageBox.Show(Me, "Debe seleccionar un ítem del árbol antes de ver los datos técnicos.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
         Else
-            FrmVerDatosTecnicos.id_nodo = id_nodo_select
-            FrmVerDatosTecnicos.nivel = arbol4.SelectedNode.Level
-            FrmVerDatosTecnicos.Text = "Datos Técnicos - " & arbol4.SelectedNode.Text
-            FrmVerDatosTecnicos.Show()
+            Using dlg As New FrmVerDatosTecnicos()
+                dlg.id_nodo = id_nodo_select
+                dlg.nivel = arbol4.SelectedNode.Level
+                dlg.Text = "Datos Técnicos - " & arbol4.SelectedNode.Text
+                dlg.ShowDialog(Me)
+            End Using
         End If
     End Sub
 End Class

@@ -9,6 +9,16 @@ Public Class FrmAdminAuditoria
     Private _dtAuditoriaOriginal As DataTable = Nothing
     Private _dvAuditoria As DataView = Nothing
     Private _cargandoFiltros As Boolean = False
+    Private _estadisticasTablasPendientes As Boolean = False
+    Private WithEvents _tmrBusquedaAud As New Timer() With {.Interval = 250}
+
+    ' Tablas de estadísticas calculadas y diccionarios pendientes
+    Private _listaStatSesion As List(Of KeyValuePair(Of String, StatUsuario)) = Nothing
+    Private _listaStatOperacion As List(Of KeyValuePair(Of String, Integer)) = Nothing
+    Private _listaStatPc As List(Of KeyValuePair(Of String, Integer)) = Nothing
+    Private _listaStatTabla As List(Of KeyValuePair(Of String, Integer)) = Nothing
+    Private _listaStatFecha As List(Of KeyValuePair(Of String, Integer)) = Nothing
+    Private _totalFilasStats As Integer = 0
 
     ' Nombres dinámicos de columnas detectados en la tabla de auditoría
     Private _colId As String = ""
@@ -27,7 +37,39 @@ Public Class FrmAdminAuditoria
     Private _dtStatTabla As DataTable = Nothing
     Private _dtStatFecha As DataTable = Nothing
 
+    Private Shared Function TienePermisoAuditoria(ByVal owner As IWin32Window) As Boolean
+        If Not Usuario.UsuarioAutenticado Then
+            If owner IsNot Nothing Then
+                MessageBox.Show(owner, "Debe iniciar sesión para acceder al módulo de Auditoría.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            End If
+            Return False
+        End If
+        If Usuario.EsAdministrador Then Return True
+        Try
+            If principal IsNot Nothing AndAlso principal.AuditoriaToolStripMenuItem IsNot Nothing AndAlso principal.AuditoriaToolStripMenuItem.Enabled Then
+                Return True
+            End If
+        Catch
+            Return False
+        End Try
+        If owner IsNot Nothing Then
+            MessageBox.Show(owner, "No posee permisos para consultar la auditoría de operaciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End If
+        Return False
+    End Function
+
+    Private Sub FrmAdminAuditoria_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
+        If _tmrBusquedaAud IsNot Nothing Then
+            _tmrBusquedaAud.Stop()
+            _tmrBusquedaAud.Dispose()
+        End If
+    End Sub
+
     Private Sub FrmAdminAuditoria_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoAuditoria(Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
@@ -42,7 +84,7 @@ Public Class FrmAdminAuditoria
             FormatoGrillas.AplicarEstiloModerno(grillaStatFecha)
 
             InicializarCombosFiltro()
-            Utilitarios.InicializarRangoMesActual(fecha_ini_aud, fecha_fin_aud)
+            Utilitarios.InicializarRangoPorDefecto(fecha_ini_aud, fecha_fin_aud)
             Utilitarios.AplicarTemaModerno(Me)
             ActualizarBarraEstado(0, 0, 0)
         Catch ex As Exception
@@ -102,21 +144,20 @@ Public Class FrmAdminAuditoria
         Try
             auditoria.CrgInfAuditoria(fecha_ini_aud.Value, fecha_fin_aud.Value, DST_AUD)
             If DST_AUD.Tables.Count > 0 AndAlso DST_AUD.Tables(0) IsNot Nothing AndAlso DST_AUD.Tables(0).Rows.Count > 0 Then
-                CargarDatosAuditoria(DST_AUD.Tables(0))
+                CargarDatosAuditoria(DST_AUD.Tables(0).Copy())
             Else
                 _dtAuditoriaOriginal = Nothing
                 _dvAuditoria = Nothing
                 grillaAuditoria.DataSource = Nothing
                 LimpiarEstadisticas()
                 ActualizarBarraEstado(0, 0, 0)
-                MsgBox("No se encontraron registros de auditoría para el rango de fechas seleccionado.", MsgBoxStyle.Information, "Auditoría de Operaciones")
+                MessageBox.Show(Me, "No se encontraron registros de auditoría para el rango de fechas seleccionado.", "Auditoría de Operaciones", MessageBoxButtons.OK, MessageBoxIcon.Information)
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Auditoría de Operaciones (Buscar Aud)", True, Me)
         Finally
             DST_AUD.Dispose()
             Cursor = Cursors.Default
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 
@@ -246,10 +287,19 @@ Public Class FrmAdminAuditoria
     End Sub
 
     Private Sub txtBusquedaRapida_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBusquedaRapida.TextChanged
+        If _cargandoFiltros Then Exit Sub
+        _tmrBusquedaAud.Stop()
+        _tmrBusquedaAud.Start()
+    End Sub
+
+    Private Sub _tmrBusquedaAud_Tick(ByVal sender As Object, ByVal e As EventArgs) Handles _tmrBusquedaAud.Tick
+        _tmrBusquedaAud.Stop()
         If Not _cargandoFiltros Then AplicarFiltrosYEstadisticas()
     End Sub
 
     Private Sub btnLimpiarFiltros_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiarFiltros.Click
+        _tmrBusquedaAud.Stop()
+        Dim habiaDatos As Boolean = (_dtAuditoriaOriginal IsNot Nothing)
         _cargandoFiltros = True
         Try
             Utilitarios.InicializarRangoPorDefecto(fecha_ini_aud, fecha_fin_aud)
@@ -261,7 +311,11 @@ Public Class FrmAdminAuditoria
         Finally
             _cargandoFiltros = False
         End Try
-        AplicarFiltrosYEstadisticas()
+        If habiaDatos Then
+            btn_buscar_aud.PerformClick()
+        Else
+            AplicarFiltrosYEstadisticas()
+        End If
     End Sub
 
     Private Sub AplicarFiltrosYEstadisticas()
@@ -415,6 +469,51 @@ Public Class FrmAdminAuditoria
             dictFecha(fecha) += 1
         Next
 
+        _totalFilasStats = totalFilas
+        _listaStatSesion = dictSesion.OrderByDescending(Function(kvp) kvp.Value.Total).ToList()
+        _listaStatOperacion = dictOperacion.OrderByDescending(Function(kvp) kvp.Value).ToList()
+        _listaStatPc = dictPc.OrderByDescending(Function(kvp) kvp.Value).ToList()
+        _listaStatTabla = dictTabla.OrderByDescending(Function(kvp) kvp.Value).ToList()
+        _listaStatFecha = dictFecha.OrderByDescending(Function(kvp) kvp.Value).ToList()
+
+        ' Actualizar Tarjetas KPI
+        Dim pctFiltrado As Double = If(_dtAuditoriaOriginal IsNot Nothing AndAlso _dtAuditoriaOriginal.Rows.Count > 0, Math.Round((totalFilas * 100.0) / _dtAuditoriaOriginal.Rows.Count, 1), 100.0)
+        lblKpiTotalOps.Text = String.Format("{0:N0} ops ({1:0.0}%)", totalFilas, pctFiltrado)
+        lblKpiInserciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalIns, (totalIns * 100.0) / totalFilas)
+        lblKpiActualizaciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalUpd, (totalUpd * 100.0) / totalFilas)
+        lblKpiEliminaciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalDel, (totalDel * 100.0) / totalFilas)
+
+        If _listaStatSesion.Count > 0 Then
+            lblKpiTopUsuario.Text = String.Format("{0} ({1} ops)", _listaStatSesion(0).Key, _listaStatSesion(0).Value.Total)
+        Else
+            lblKpiTopUsuario.Text = "-"
+        End If
+
+        If _listaStatPc.Count > 0 Then
+            lblKpiTopPc.Text = String.Format("{0} ({1} ops)", _listaStatPc(0).Key, _listaStatPc(0).Value)
+        Else
+            lblKpiTopPc.Text = "-"
+        End If
+
+        _estadisticasTablasPendientes = True
+        If tabAuditoria IsNot Nothing AndAlso tabAuditoria.SelectedTab Is tabEstadisticas Then
+            PoblarTablasEstadisticasSiPendiente()
+        End If
+    End Sub
+
+    Private Sub tabAuditoria_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles tabAuditoria.SelectedIndexChanged
+        If tabAuditoria.SelectedTab Is tabEstadisticas Then
+            PoblarTablasEstadisticasSiPendiente()
+        End If
+    End Sub
+
+    Private Sub PoblarTablasEstadisticasSiPendiente()
+        If Not _estadisticasTablasPendientes Then Exit Sub
+        _estadisticasTablasPendientes = False
+        If _totalFilasStats <= 0 OrElse _listaStatSesion Is Nothing Then Exit Sub
+
+        Dim totalFilas As Integer = _totalFilasStats
+
         ' 1. Tabla Estadística por Sesión
         _dtStatSesion = New DataTable("Sesión")
         _dtStatSesion.Columns.Add("Sesión / Usuario", GetType(String))
@@ -423,9 +522,7 @@ Public Class FrmAdminAuditoria
         _dtStatSesion.Columns.Add("Inserciones", GetType(Integer))
         _dtStatSesion.Columns.Add("Actualizaciones", GetType(Integer))
         _dtStatSesion.Columns.Add("Eliminaciones", GetType(Integer))
-
-        Dim listaSesion = dictSesion.OrderByDescending(Function(kvp) kvp.Value.Total).ToList()
-        For Each kvp In listaSesion
+        For Each kvp In _listaStatSesion
             Dim pct As Double = Math.Round((kvp.Value.Total * 100.0) / totalFilas, 1)
             _dtStatSesion.Rows.Add(kvp.Key, kvp.Value.Total, pct.ToString("0.0") & "%", kvp.Value.Inserciones, kvp.Value.Actualizaciones, kvp.Value.Eliminaciones)
         Next
@@ -437,9 +534,7 @@ Public Class FrmAdminAuditoria
         _dtStatOperacion.Columns.Add("Tipo de Operación", GetType(String))
         _dtStatOperacion.Columns.Add("Total Operaciones", GetType(Integer))
         _dtStatOperacion.Columns.Add("% Participación", GetType(String))
-
-        Dim listaOp = dictOperacion.OrderByDescending(Function(kvp) kvp.Value).ToList()
-        For Each kvp In listaOp
+        For Each kvp In _listaStatOperacion
             Dim pct As Double = Math.Round((kvp.Value * 100.0) / totalFilas, 1)
             _dtStatOperacion.Rows.Add(kvp.Key, kvp.Value, pct.ToString("0.0") & "%")
         Next
@@ -451,9 +546,7 @@ Public Class FrmAdminAuditoria
         _dtStatPc.Columns.Add("Nombre de PC", GetType(String))
         _dtStatPc.Columns.Add("Total Operaciones", GetType(Integer))
         _dtStatPc.Columns.Add("% Participación", GetType(String))
-
-        Dim listaPc = dictPc.OrderByDescending(Function(kvp) kvp.Value).ToList()
-        For Each kvp In listaPc
+        For Each kvp In _listaStatPc
             Dim pct As Double = Math.Round((kvp.Value * 100.0) / totalFilas, 1)
             _dtStatPc.Rows.Add(kvp.Key, kvp.Value, pct.ToString("0.0") & "%")
         Next
@@ -465,9 +558,7 @@ Public Class FrmAdminAuditoria
         _dtStatTabla.Columns.Add("Tabla Afectada", GetType(String))
         _dtStatTabla.Columns.Add("Total Operaciones", GetType(Integer))
         _dtStatTabla.Columns.Add("% Participación", GetType(String))
-
-        Dim listaTabla = dictTabla.OrderByDescending(Function(kvp) kvp.Value).ToList()
-        For Each kvp In listaTabla
+        For Each kvp In _listaStatTabla
             Dim pct As Double = Math.Round((kvp.Value * 100.0) / totalFilas, 1)
             _dtStatTabla.Rows.Add(kvp.Key, kvp.Value, pct.ToString("0.0") & "%")
         Next
@@ -479,36 +570,23 @@ Public Class FrmAdminAuditoria
         _dtStatFecha.Columns.Add("Fecha Operación", GetType(String))
         _dtStatFecha.Columns.Add("Total Operaciones", GetType(Integer))
         _dtStatFecha.Columns.Add("% Participación", GetType(String))
-
-        Dim listaFecha = dictFecha.OrderByDescending(Function(kvp) kvp.Value).ToList()
-        For Each kvp In listaFecha
+        For Each kvp In _listaStatFecha
             Dim pct As Double = Math.Round((kvp.Value * 100.0) / totalFilas, 1)
             _dtStatFecha.Rows.Add(kvp.Key, kvp.Value, pct.ToString("0.0") & "%")
         Next
         grillaStatFecha.DataSource = _dtStatFecha
         Utilitarios.AjustarColumnasGrilla(grillaStatFecha)
-
-        ' Actualizar Tarjetas KPI
-        Dim pctFiltrado As Double = If(_dtAuditoriaOriginal IsNot Nothing AndAlso _dtAuditoriaOriginal.Rows.Count > 0, Math.Round((totalFilas * 100.0) / _dtAuditoriaOriginal.Rows.Count, 1), 100.0)
-        lblKpiTotalOps.Text = String.Format("{0:N0} ops ({1:0.0}%)", totalFilas, pctFiltrado)
-        lblKpiInserciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalIns, (totalIns * 100.0) / totalFilas)
-        lblKpiActualizaciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalUpd, (totalUpd * 100.0) / totalFilas)
-        lblKpiEliminaciones.Text = String.Format("{0:N0} ({1:0.0}%)", totalDel, (totalDel * 100.0) / totalFilas)
-
-        If listaSesion.Count > 0 Then
-            lblKpiTopUsuario.Text = String.Format("{0} ({1} ops)", listaSesion(0).Key, listaSesion(0).Value.Total)
-        Else
-            lblKpiTopUsuario.Text = "-"
-        End If
-
-        If listaPc.Count > 0 Then
-            lblKpiTopPc.Text = String.Format("{0} ({1} ops)", listaPc(0).Key, listaPc(0).Value)
-        Else
-            lblKpiTopPc.Text = "-"
-        End If
     End Sub
 
     Private Sub LimpiarEstadisticas()
+        _estadisticasTablasPendientes = False
+        _totalFilasStats = 0
+        _listaStatSesion = Nothing
+        _listaStatOperacion = Nothing
+        _listaStatPc = Nothing
+        _listaStatTabla = Nothing
+        _listaStatFecha = Nothing
+
         grillaStatSesion.DataSource = Nothing
         grillaStatOperacion.DataSource = Nothing
         grillaStatPc.DataSource = Nothing
@@ -583,6 +661,18 @@ Public Class FrmAdminAuditoria
         End If
     End Sub
 
+    Private Sub grillaStatFecha_CellDoubleClick(ByVal sender As Object, ByVal e As DataGridViewCellEventArgs) Handles grillaStatFecha.CellDoubleClick
+        If e.RowIndex < 0 OrElse e.RowIndex >= grillaStatFecha.RowCount OrElse grillaStatFecha.Rows(e.RowIndex).IsNewRow Then Exit Sub
+        Dim val As String = Utilitarios.CeldaTexto(grillaStatFecha.Rows(e.RowIndex), 0)
+        Dim dtFecha As DateTime
+        If Not String.IsNullOrEmpty(val) AndAlso Utilitarios.TryParseFechaExactaSeguro(val, dtFecha) Then
+            fecha_ini_aud.Value = dtFecha.Date
+            fecha_fin_aud.Value = dtFecha.Date
+            tabAuditoria.SelectedTab = tabDetalle
+            btn_buscar_aud.PerformClick()
+        End If
+    End Sub
+
     ' Exportación Inteligente
     Private Sub btn_exp_excel_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_exp_excel.Click
         If grillaAuditoria.RowCount = 0 Then
@@ -644,15 +734,15 @@ Public Class FrmAdminAuditoria
         Finally
             If dsStats IsNot Nothing Then dsStats.Dispose()
             Cursor = Cursors.Default
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 
     Private Sub btnExpEstadisticas_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExpEstadisticas.Click
+        PoblarTablasEstadisticasSiPendiente()
         Dim dsStats As DataSet = ObtenerDataSetEstadisticas()
         If dsStats Is Nothing OrElse dsStats.Tables.Count = 0 Then
             If dsStats IsNot Nothing Then dsStats.Dispose()
-            MsgBox("No hay datos estadísticos para exportar. Por favor realice una consulta primero.", MsgBoxStyle.Information, "Estadísticas")
+            MessageBox.Show(Me, "No hay datos estadísticos para exportar. Por favor realice una consulta primero.", "Estadísticas", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Exit Sub
         End If
 
@@ -666,11 +756,11 @@ Public Class FrmAdminAuditoria
         Finally
             dsStats.Dispose()
             Cursor = Cursors.Default
-            Utilitarios.OptimizarMemoria()
         End Try
     End Sub
 
     Private Function ObtenerDataSetEstadisticas() As DataSet
+        PoblarTablasEstadisticasSiPendiente()
         Dim ds As New DataSet("EstadisticasAuditoria")
         If _dtStatOperacion IsNot Nothing Then ds.Tables.Add(_dtStatOperacion.Copy())
         If _dtStatSesion IsNot Nothing Then ds.Tables.Add(_dtStatSesion.Copy())

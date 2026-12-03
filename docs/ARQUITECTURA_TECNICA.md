@@ -9,14 +9,14 @@
 
 La aplicación está organizada bajo una arquitectura modular de escritorio (MDI) sobre **.NET 11** con separación clara entre:
 
-- **Capa de Presentación (`41` Formularios WinForms):** Ventana contenedora MDI principal con renderizado profesional de menús y barra de estado, soporte DPI escalable (`AutoScaleMode.Dpi`), doble búfer para evitar parpadeos, cumplimiento estricto de los analizadores WinForms de `.NET 11` (`WFO1000`, `WFO2000`, `WFO3002`) y tema visual corporativo unificado.
+- **Capa de Presentación (`40` Formularios WinForms):** Ventana contenedora MDI principal con renderizado profesional de menús y barra de estado, soporte DPI escalable (`AutoScaleMode.Dpi`), doble búfer para evitar parpadeos, cumplimiento estricto de los analizadores WinForms de `.NET 11` (`WFO1000`, `WFO2000`, `WFO3002`) y tema visual corporativo unificado.
 - **Capa de Servicios y Dominio:** Servicios especializados por dominio operativo (órdenes de trabajo, mantención preventiva, activos jerárquicos, fichas técnicas, padrón completo y lotes transaccionales de personal, calendario de turnos, plantas, secciones, cargos, usuarios/perfiles/permisos, auditoría, reportes y utilidades transversales).
 - **Capa de Datos (`Microsoft.Data.SqlClient 8.0`):** Acceso moderno a SQL Server corporativo mediante procedimientos almacenados y consultas parametrizadas transaccionales auditadas, normalización TLS/LAN segura, pool de conexiones reutilizable y liberación determinista de recursos (`Using` / `Finally`). Cero dependencias de `BinaryFormatter` ni librerías obsoletas.
 - **Motor de Reportes y Exportación:** Generación híbrida mediante plantillas Excel corporativas tipadas (sin enlaces tardíos ni advertencias de compilación) y motor PDF nativo integrado (`iTextSharp.LGPLv2.Core 3.8`) en orientación horizontal completa, sin requerir software adicional.
 
 ```mermaid
 flowchart TD
-    UI["Interfaz MDI Corporativa (.NET 11 · 41 Formularios)"] --> SVC["Servicios de Dominio (OT, MP, Gantt, Activos, Personal, Seguridad)"]
+    UI["Interfaz MDI Corporativa (.NET 11 · 40 Formularios)"] --> SVC["Servicios de Dominio (OT, MP, Gantt, Activos, Personal, Seguridad)"]
     SVC --> CACHE["Caché en Memoria (Catálogos, Árbol de Activos, Jerarquía)"]
     SVC --> DATA["Capa de Datos Microsoft.Data.SqlClient 8 (Pool + Parámetros Seguros)"]
     SVC --> EXP["Motor de Exportación (Excel Corporativo + PDF Nativo Horizontal)"]
@@ -34,8 +34,8 @@ flowchart TD
 
 ### 2.2 Seguridad, Perfiles y Control de Accesos
 - **Autenticación y Sesión:** Validación de credenciales corporativas y registro de estado de sesión en memoria, limpiado por completo al cerrar sesión.
-- **Permisos Granulares (`21` permisos):** Control independiente por módulo y por operación crítica (creación, modificación, eliminación y anulación de OT; creación, edición y eliminación de MP/ciclos; mantenedores de activos, personal, ítems, usuarios, tareas y auditoría).
-- **Defensa en Profundidad:** Validación de perfil **Administrador** y permisos específicos tanto en la navegación como directamente dentro de los eventos críticos de formulario (conectividad, usuarios/perfiles, órdenes de trabajo, mantenciones preventivas y gestión individual o por lotes de personal).
+- **Protección de Credenciales (DPAPI y TLS):** Las configuraciones de conexión personalizadas se almacenan cifradas mediante **Windows DPAPI** (`ProtectedData`, alcance por usuario actual) preservando explícitamente los parámetros TLS sin degradación silenciosa.
+- **Permisos Granulares (`21` permisos) y Guardas Fail-Closed:** Control independiente por módulo y operación crítica con validación de perfil **Administrador** y permisos específicos tanto en navegación como directamente dentro de los eventos críticos de formulario (conectividad, usuarios/perfiles, personal, auditoría, órdenes de trabajo y mantenciones preventivas), denegando acceso por defecto (`fail-closed`) si no existe sesión autenticada.
 - **Compilación Estricta sin Supresiones:** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con **0 errores y 0 advertencias reales**, libre de `BinaryFormatter` y paquetes obsoletos.
 
 ### 2.3 Control Centralizado de Versionado y Modo Portable

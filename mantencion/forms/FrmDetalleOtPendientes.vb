@@ -14,6 +14,7 @@ Public Class FrmDetalleOtPendientes
         Dim formato_grid As New FormatoGrillas
         Dim DST_OT_PEND As New DataSet
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Me.Cursor = Cursors.WaitCursor
@@ -34,7 +35,12 @@ Public Class FrmDetalleOtPendientes
             grillaDetalleOtPend.ResumeLayout(False)
             Me.Cursor = Cursors.Default
             Me.ResumeLayout(True)
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub FrmDetalleOtPendientes_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
     End Sub
 End Class

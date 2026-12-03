@@ -107,7 +107,7 @@ Partial Class Inicio
         Me.Version.Name = "Version"
         Me.Version.Size = New System.Drawing.Size(244, 16)
         Me.Version.TabIndex = 4
-        Me.Version.Text = "Versión 2026.3.0 (.NET 11)"
+        Me.Version.Text = "Versión 2026.3.1 (.NET 11)"
         Me.Version.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         '
         'Copyright

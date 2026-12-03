@@ -4,6 +4,7 @@ Public Class FrmBuscarPersonal
     Public filtro As New DataView
     Private Sub FrmBuscarPersonal_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Dim Personal As New Personal
@@ -19,6 +20,8 @@ Public Class FrmBuscarPersonal
                         grillaPersonal.DataSource = ds.Tables(0)
                         formato_grid.grillaPersonal(grillaPersonal)
                     End If
+                    grillaPersonal.Width = Me.ClientSize.Width - (grillaPersonal.Left * 2)
+                    txtBuscarPersonal.Width = grillaPersonal.Width
                 Case Is = "mp"
                     Dim DS As New DataSet
                     grilla_personal_2.Visible = True
@@ -107,6 +110,10 @@ Public Class FrmBuscarPersonal
     End Sub
 
     Private Sub btn_agregar_personal_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_agregar_personal.Click
+        If grilla_personal_2.RowCount = 0 Then
+            MsgBox("Debe seleccionar al menos un técnico en la lista derecha antes de agregar.", MsgBoxStyle.Exclamation, "Validación")
+            Exit Sub
+        End If
         Try
             If nombre_form = "frm_OT" Then
                 With frm_OT.grillaPersonalOt
@@ -219,5 +226,19 @@ Public Class FrmBuscarPersonal
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal (Limpiar)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmBuscarPersonal_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grillaPersonal_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grillaPersonal.KeyDown
+        If e.KeyCode = Keys.Enter AndAlso grillaPersonal.CurrentRow IsNot Nothing Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            grillaPersonal_CellDoubleClick(grillaPersonal, New DataGridViewCellEventArgs(0, grillaPersonal.CurrentRow.Index))
+        End If
     End Sub
 End Class

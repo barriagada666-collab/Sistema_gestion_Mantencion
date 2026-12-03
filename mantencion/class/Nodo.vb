@@ -37,14 +37,38 @@ Public Class Nodo
         System.Threading.Tasks.Task.Run(Sub()
                                             Try
                                                 Dim nd As New Nodo()
-                                                Dim dummy As New TreeNode("Cambiaso Hnos S.A.") With {.Name = "1"}
-                                                nd.CRG_NODO_HIJO(dummy)
-                                                Dim dummyMant As New TreeNode("Cambiaso Hnos S.A.") With {.Name = "1"}
-                                                nd.CRG_NODO_MANT_SI(dummyMant)
+                                                Dim dummy As New TreeNode("Cambiaso Hnos. S.A.C.") With {.Name = "1"}
+                                                nd.CargarArbolSilencioso(dummy, False)
+                                                Dim dummyMant As New TreeNode("Cambiaso Hnos. S.A.C.") With {.Name = "1"}
+                                                nd.CargarArbolSilencioso(dummyMant, True)
                                                 OT.ObtenerColeccionAutocompletarPersonal()
-                                            Catch
+                                            Catch ex As Exception
+                                                RegistroErrores.RegistrarError(ex, "Precalentamiento de Caché de Nodos")
                                             End Try
                                         End Sub)
+    End Sub
+
+    Private Sub CargarArbolSilencioso(ByVal nodo As TreeNode, ByVal soloMantSi As Boolean)
+        If nodo Is Nothing Then Exit Sub
+        Dim conexion As New Conexion
+        Using cnx As New SqlConnection
+            conexion.Conectar(cnx)
+            Dim visitados As New HashSet(Of Integer)()
+            Dim modo As Integer = If(soloMantSi, 3, 1)
+            If Not CargarArbolEnUnViaje(nodo, cnx, modo, visitados) Then
+                CargarHijosConConexion(nodo, cnx, modo, visitados)
+            End If
+            If nodo.Name = "1" Then
+                Dim clon As TreeNode = DirectCast(nodo.Clone(), TreeNode)
+                SyncLock _cacheLock
+                    If soloMantSi Then
+                        _cacheRaizMantSi = clon
+                    Else
+                        _cacheRaizActivos = clon
+                    End If
+                End SyncLock
+            End If
+        End Using
     End Sub
 
     Public Function CRG_NODO(ByVal id_nodo As Integer) As DataSet
@@ -62,25 +86,6 @@ Public Class Nodo
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Nodo")
-        End Try
-        Return ds_result
-    End Function
-
-    Public Function CRG_NODO_2(ByVal id_nodo As Integer) As DataSet
-        Dim ds_result As New DataSet
-        Dim conexion As New Conexion
-
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using da As New SqlDataAdapter("CRG_NODOS_MANT_SI", cnx)
-                    da.SelectCommand.CommandType = CommandType.StoredProcedure
-                    da.SelectCommand.Parameters.AddWithValue("@nodo_padre", id_nodo)
-                    da.Fill(ds_result, "nodo")
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Nodos con Mantención")
         End Try
         Return ds_result
     End Function
@@ -150,7 +155,8 @@ Public Class Nodo
 
             PoblarSubArbolEnMemoria(nodoRaiz, idRaiz, mapaHijos, visitados)
             Return True
-        Catch
+        Catch ex As Exception
+            RegistroErrores.RegistrarError(ex, "Cargar Árbol de Nodos en Un Viaje (Modo " & modo.ToString() & ")")
             nodoRaiz.Nodes.Clear()
             If visitados IsNot Nothing Then visitados.Clear()
             Return False
@@ -340,19 +346,18 @@ Public Class Nodo
     End Sub
 
     Public Sub CrgArbol(ByRef DS As DataSet)
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
 
         Try
-            conexion.Conectar(cnx)
-            Using DA As New SqlDataAdapter("CRG_ARBOL_COMPLETO", cnx)
-                DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                DA.Fill(DS)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using DA As New SqlDataAdapter("CRG_ARBOL_COMPLETO", cnx)
+                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Arbol")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Sub
 
@@ -468,7 +473,10 @@ Public Class Nodo
                     End Using
                 End Using
             End Using
-            InvalidarCacheNodos()
+            If cod_resp = 1 Then
+                InvalidarCacheNodos()
+                FrmResumenes.InvalidarCacheJerarquia()
+            End If
         Catch ex As Exception
             cod_resp = -1
             resp = ex.Message
@@ -569,7 +577,10 @@ Public Class Nodo
                     End Using
                 End Using
             End Using
-            InvalidarCacheNodos()
+            If cod_resp = 1 Then
+                InvalidarCacheNodos()
+                FrmResumenes.InvalidarCacheJerarquia()
+            End If
         Catch ex As Exception
             cod_resp = -1
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar Nodo")
@@ -619,60 +630,68 @@ Public Class Nodo
     Public Sub AutocompletadoArbol(ByRef txt_desc_nodo As TextBox)
         If txt_desc_nodo Is Nothing Then Exit Sub
 
-        If _cacheAutocompletado Is Nothing Then
+        Dim fuente As AutoCompleteStringCollection = Nothing
+        SyncLock _cacheLock
+            fuente = _cacheAutocompletado
+        End SyncLock
+
+        If fuente Is Nothing Then
             Dim conexion As New Conexion
-            Dim cnx As New SqlConnection
             Dim datos As New AutoCompleteStringCollection
 
             Try
-                conexion.Conectar(cnx)
-                Using com As New SqlCommand("AUTOCOMPLETAR_ARBOL", cnx)
-                    com.CommandType = CommandType.StoredProcedure
+                Using cnx As New SqlConnection
+                    conexion.Conectar(cnx)
+                    Using com As New SqlCommand("AUTOCOMPLETAR_ARBOL", cnx)
+                        com.CommandType = CommandType.StoredProcedure
 
-                    Using DR As SqlDataReader = com.ExecuteReader
-                        While DR.Read
-                            datos.Add(DR(0).ToString)
-                        End While
+                        Using DR As SqlDataReader = com.ExecuteReader
+                            While DR.Read
+                                datos.Add(DR(0).ToString)
+                            End While
+                        End Using
                     End Using
                 End Using
-                _cacheAutocompletado = datos
+                SyncLock _cacheLock
+                    If _cacheAutocompletado Is Nothing Then
+                        _cacheAutocompletado = datos
+                    End If
+                    fuente = _cacheAutocompletado
+                End SyncLock
             Catch ex As Exception
                 RegistroErrores.MostrarYRegistrar(ex, "Autocompletado Arbol")
                 Exit Sub
-            Finally
-                conexion.Desconectar(cnx)
             End Try
         End If
 
         With txt_desc_nodo
             .AutoCompleteMode = AutoCompleteMode.SuggestAppend
             .AutoCompleteSource = AutoCompleteSource.CustomSource
-            .AutoCompleteCustomSource = _cacheAutocompletado
+            .AutoCompleteCustomSource = fuente
         End With
     End Sub
 
     Public Function NuevoIdTareaNodo() As Integer
         Dim conexion As New Conexion
-        Dim cnx As New SqlConnection
         Dim id_tarea As Integer = 0
 
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("NUEVO_ID_TAREA_NODO", cnx)
-                com.CommandType = CommandType.StoredProcedure
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("NUEVO_ID_TAREA_NODO", cnx)
+                    com.CommandType = CommandType.StoredProcedure
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() AndAlso Not IsDBNull(DR(0)) Then
-                        id_tarea = Convert.ToInt32(DR(0))
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() AndAlso Not IsDBNull(DR(0)) Then
+                            id_tarea = Convert.ToInt32(DR(0))
+                        End If
+                    End Using
                 End Using
             End Using
             Return id_tarea
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Nuevo ID Tarea Nodo")
             Return id_tarea
-        Finally
-            conexion.Desconectar(cnx)
         End Try
     End Function
 
@@ -753,18 +772,6 @@ Public Class Nodo
         End Try
     End Sub
 
-    Public Sub limpiar_arbol(ByVal id_nodo As String, ByRef arbol As TreeView)
-        If arbol Is Nothing Then Exit Sub
-        If id_nodo <> "0" AndAlso id_nodo <> "" Then
-            Dim nodo_find() As TreeNode = arbol.Nodes.Find(id_nodo, True)
-            If nodo_find.Length > 0 Then
-                For Each n As TreeNode In nodo_find
-                    n.BackColor = Color.White
-                Next
-            End If
-        End If
-    End Sub
-
     Public Shared Sub LimpiarResaltadoNodos(ByVal nodos As TreeNodeCollection)
         If nodos Is Nothing Then Exit Sub
         For Each n As TreeNode In nodos
@@ -836,12 +843,12 @@ Public Class Nodo
         If arbol Is Nothing OrElse txtBuscar Is Nothing Then Exit Sub
 
         If e IsNot Nothing Then
-            Select Case e.KeyCode
-                Case Keys.ShiftKey, Keys.ControlKey, Keys.Menu, Keys.CapsLock, Keys.Tab, Keys.Left, Keys.Right, Keys.Up, Keys.Home, Keys.End
-                    Exit Sub
-                Case Keys.Escape
-                    txtBuscar.Clear()
-            End Select
+            If e.KeyCode <> Keys.Enter AndAlso e.KeyCode <> Keys.Down AndAlso e.KeyCode <> Keys.Escape Then
+                Exit Sub
+            End If
+            If e.KeyCode = Keys.Escape Then
+                txtBuscar.Clear()
+            End If
         End If
 
         Dim termino As String = txtBuscar.Text.Trim()
@@ -939,27 +946,25 @@ Public Class Nodo
     End Sub
 
     Public Function BuscarIdNodoLike(ByVal desc_nodo As String, ByVal opcion As Integer) As String
-        Dim cnx As New SqlConnection
         Dim conexion As New Conexion
         Dim cod_nodo As String = ""
         Try
-            conexion.Conectar(cnx)
-            Using com As New SqlCommand("BUSCAR_NODO_LIKE", cnx)
-                com.CommandType = CommandType.StoredProcedure
-                com.Parameters.AddWithValue("@nombre_nodo", If(desc_nodo, String.Empty))
-                com.Parameters.AddWithValue("@opcion", opcion)
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("BUSCAR_NODO_LIKE", cnx)
+                    com.CommandType = CommandType.StoredProcedure
+                    com.Parameters.AddWithValue("@nombre_nodo", If(desc_nodo, String.Empty))
+                    com.Parameters.AddWithValue("@opcion", opcion)
 
-                Using DR As SqlDataReader = com.ExecuteReader
-                    If DR.Read() AndAlso Not IsDBNull(DR(0)) Then
-                        cod_nodo = DR(0).ToString()
-                    End If
+                    Using DR As SqlDataReader = com.ExecuteReader
+                        If DR.Read() AndAlso Not IsDBNull(DR(0)) Then
+                            cod_nodo = DR(0).ToString()
+                        End If
+                    End Using
                 End Using
             End Using
-
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar ID Nodo Like")
-        Finally
-            conexion.Desconectar(cnx)
         End Try
 
         Return cod_nodo

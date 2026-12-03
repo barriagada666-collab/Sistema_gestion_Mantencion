@@ -343,11 +343,11 @@ Public Class DatosTecnicos
                     .filtro_datos_tecnicos = New DataView()
                     .grillaDatosTecnicosNodo.DataSource = Nothing
                     .grillaDatosTecnicosNodo.Columns.Clear()
-                    .grillaDatosTecnicosNodo.Columns.Add("id_dato_tecnico", "ID_Dato_Tecnico")
-                    .grillaDatosTecnicosNodo.Columns.Add("id_modulo", "ID_Modulo")
+                    .grillaDatosTecnicosNodo.Columns.Add("id_dato_tecnico", "ID Dato Técnico")
+                    .grillaDatosTecnicosNodo.Columns.Add("id_modulo", "ID Módulo")
                     .grillaDatosTecnicosNodo.Columns.Add("desc_modulo", "Módulo/Máquina")
-                    .grillaDatosTecnicosNodo.Columns.Add("desc_dato_tecnico", "Descripción_Dato_Técnico")
-                    .grillaDatosTecnicosNodo.Columns.Add("valor_dato_tecnico", "Valor_Dato_Tecnico")
+                    .grillaDatosTecnicosNodo.Columns.Add("desc_dato_tecnico", "Descripción Dato Técnico")
+                    .grillaDatosTecnicosNodo.Columns.Add("valor_dato_tecnico", "Valor")
                     .grillaDatosTecnicosNodo.Columns.Add("grupo_dato_tecnico", "Grupo")
                     formato_grid.grillaDatosTecnicos(.grillaDatosTecnicosNodo)
                     .id_nodo_select = ""
@@ -356,11 +356,7 @@ Public Class DatosTecnicos
                     .grillaDatosTecnicosNodo.Rows.Clear()
                 End If
 
-                If .del_dato_tecnico IsNot Nothing AndAlso .del_dato_tecnico.Length > 0 Then
-                    Array.Clear(.del_dato_tecnico, 0, .del_dato_tecnico.Length)
-                End If
                 .LimpiarColaEliminaciones()
-                .fila_del_dato_tecnico = 0
                 .lblGrillaDatosTecnicos.Text = "Datos Técnicos Asociados"
                 .grpFiltroDatosTecnicos.Enabled = False
             Catch ex As Exception

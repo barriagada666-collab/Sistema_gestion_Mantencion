@@ -81,35 +81,13 @@ Public Class Usuario
         GuardarUsuarioCompleto(True, rut, id_perfil, usuario, clave, estado, Nothing, sesion, cod_resp, resp)
     End Sub
 
-    Public Sub ingPermisoUsuario(ByVal rut As String, ByVal id_permiso As String, ByVal estado As Boolean)
-        UpdPermisosUsuario(rut, id_permiso, estado)
-    End Sub
-
     Public Sub UpdUsuario(ByVal rut As String, ByVal id_perfil As String, ByVal usuario As String, ByVal clave As String, ByVal estado As Boolean, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         GuardarUsuarioCompleto(False, rut, id_perfil, usuario, clave, estado, Nothing, sesion, cod_resp, resp)
     End Sub
 
-    Public Sub UpdPermisosUsuario(ByVal rut As String, ByVal id_permiso As String, ByVal estado As Boolean)
-        Dim idPerm As Integer
-        If Not Integer.TryParse(If(id_permiso, String.Empty).Trim(), idPerm) Then Exit Sub
-        Dim rutLimpio As String = If(rut, String.Empty).Trim()
-        If String.IsNullOrEmpty(rutLimpio) Then Exit Sub
-
-        Dim conexion As New Conexion
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Dim rutDb As String = ResolverRutAlmacenado(cnx, Nothing, rutLimpio)
-                UpsertPermisoEnConexion(cnx, Nothing, rutDb, idPerm, estado)
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Actualizar Permisos de Usuario")
-        End Try
-    End Sub
-
     ''' <summary>
     ''' Inserta o actualiza un usuario junto con todos sus permisos en una única transacción atómica,
-    ''' evitando duplicados de RUT/usuario, bloqueando autodesactivación y registrando auditoría.
+    ''' bloqueando escalamiento de privilegios, duplicados de RUT/usuario, autodesactivación y registrando auditoría.
     ''' </summary>
     Public Sub GuardarUsuarioCompleto(ByVal esNuevo As Boolean,
                                        ByVal rut As String,
@@ -123,6 +101,11 @@ Public Class Usuario
                                        ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
+
+        If Not UsuarioAutenticado Then
+            resp = "Debe iniciar sesión para administrar cuentas de usuario."
+            Exit Sub
+        End If
 
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         Dim userLimpio As String = If(usuarioNom, String.Empty).Trim()
@@ -164,6 +147,14 @@ Public Class Usuario
                 conexion.Conectar(cnx)
                 Using tx As SqlTransaction = cnx.BeginTransaction()
                     Try
+                        Dim destinoEsAdmin As Boolean = (idPerfil = 100 OrElse EsIdPerfilAdministrador(cnx, tx, idPerfil))
+                        If destinoEsAdmin AndAlso Not EsAdministrador Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            resp = "Solo un usuario Administrador puede asignar el perfil Administrador."
+                            Exit Sub
+                        End If
+
                         If esNuevo Then
                             Using cmdDupRut As New SqlCommand("SELECT COUNT(1) FROM usuario WHERE LTRIM(RTRIM(rut)) = @rut", cnx, tx)
                                 cmdDupRut.Parameters.AddWithValue("@rut", rutLimpio)
@@ -206,15 +197,23 @@ Public Class Usuario
                             resp = "Usuario '" & userLimpio & "' ingresado correctamente."
                         Else
                             Dim rutDb As String = ResolverRutAlmacenado(cnx, tx, rutLimpio)
-                            Dim existeUsuario As Boolean = False
-                            Using cmdExist As New SqlCommand("SELECT COUNT(1) FROM usuario WHERE rut = @rutDb", cnx, tx)
+                            Dim idPerfilActualObj As Object = Nothing
+                            Using cmdExist As New SqlCommand("SELECT TOP 1 idperfil FROM usuario WHERE rut = @rutDb", cnx, tx)
                                 cmdExist.Parameters.AddWithValue("@rutDb", rutDb)
-                                existeUsuario = (Convert.ToInt32(cmdExist.ExecuteScalar()) > 0)
+                                idPerfilActualObj = cmdExist.ExecuteScalar()
                             End Using
-                            If Not existeUsuario Then
+                            If idPerfilActualObj Is Nothing OrElse IsDBNull(idPerfilActualObj) Then
                                 tx.Rollback()
                                 cod_resp = 0
                                 resp = "No se encontró el usuario con RUT " & rutLimpio & " para actualizar."
+                                Exit Sub
+                            End If
+
+                            Dim idPerfilActual As Integer = Convert.ToInt32(idPerfilActualObj)
+                            If Not EsAdministrador AndAlso (idPerfilActual = 100 OrElse EsIdPerfilAdministrador(cnx, tx, idPerfilActual)) Then
+                                tx.Rollback()
+                                cod_resp = 0
+                                resp = "Solo un usuario Administrador puede modificar una cuenta Administrador."
                                 Exit Sub
                             End If
 
@@ -284,6 +283,10 @@ Public Class Usuario
     Public Sub DelUsuario(ByVal rut As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
+        If Not UsuarioAutenticado Then
+            resp = "Debe iniciar sesión para eliminar usuarios."
+            Exit Sub
+        End If
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         If String.IsNullOrEmpty(rutLimpio) Then
             resp = "Debe seleccionar un usuario válido antes de eliminar."
@@ -300,18 +303,29 @@ Public Class Usuario
                 Using tx As SqlTransaction = cnx.BeginTransaction()
                     Try
                         Dim nombreObjetivo As String = String.Empty
+                        Dim idPerfilObjetivo As Integer = 0
                         Dim rutDb As String = ResolverRutAlmacenado(cnx, tx, rutLimpio)
-                        Using cmdInfo As New SqlCommand("SELECT TOP 1 LTRIM(RTRIM(usuario)) FROM usuario WHERE rut = @rutDb", cnx, tx)
+                        Using cmdInfo As New SqlCommand("SELECT TOP 1 LTRIM(RTRIM(usuario)), idperfil FROM usuario WHERE rut = @rutDb", cnx, tx)
                             cmdInfo.Parameters.AddWithValue("@rutDb", rutDb)
-                            Dim obj = cmdInfo.ExecuteScalar()
-                            If obj Is Nothing OrElse IsDBNull(obj) Then
-                                tx.Rollback()
-                                cod_resp = 0
-                                resp = "El usuario seleccionado ya no existe en el sistema."
-                                Exit Sub
-                            End If
-                            nombreObjetivo = obj.ToString().Trim()
+                            Using dr = cmdInfo.ExecuteReader()
+                                If Not dr.Read() Then
+                                    dr.Close()
+                                    tx.Rollback()
+                                    cod_resp = 0
+                                    resp = "El usuario seleccionado ya no existe en el sistema."
+                                    Exit Sub
+                                End If
+                                nombreObjetivo = If(IsDBNull(dr(0)), String.Empty, dr(0).ToString().Trim())
+                                idPerfilObjetivo = If(IsDBNull(dr(1)), 0, Convert.ToInt32(dr(1)))
+                            End Using
                         End Using
+
+                        If Not EsAdministrador AndAlso (idPerfilObjetivo = 100 OrElse EsIdPerfilAdministrador(cnx, tx, idPerfilObjetivo)) Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            resp = "Solo un usuario Administrador puede eliminar cuentas con perfil Administrador."
+                            Exit Sub
+                        End If
 
                         If EsUsuarioActual(rutLimpio, nombreObjetivo) OrElse
                            String.Equals(nombreObjetivo, sesionLimpia, StringComparison.OrdinalIgnoreCase) Then
@@ -396,6 +410,10 @@ Public Class Usuario
     Public Sub IngPerfil(ByVal descPerfil As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
+        If Not UsuarioAutenticado OrElse Not EsAdministrador Then
+            resp = "Solo un usuario Administrador puede crear perfiles."
+            Exit Sub
+        End If
         Dim nomLimpio As String = If(descPerfil, String.Empty).Trim()
         If String.IsNullOrEmpty(nomLimpio) Then
             resp = "Debe ingresar un nombre para el perfil."
@@ -411,7 +429,7 @@ Public Class Usuario
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
                 Using tx As SqlTransaction = cnx.BeginTransaction()
-                    Using cmdDup As New SqlCommand("SELECT COUNT(1) FROM perfiles_usuario WHERE UPPER(LTRIM(RTRIM(desc_perfil))) = UPPER(@desc)", cnx, tx)
+                    Using cmdDup As New SqlCommand("SELECT COUNT(1) FROM perfiles_usuario WITH (UPDLOCK, HOLDLOCK) WHERE UPPER(LTRIM(RTRIM(desc_perfil))) = UPPER(@desc)", cnx, tx)
                         cmdDup.Parameters.AddWithValue("@desc", nomLimpio)
                         If Convert.ToInt32(cmdDup.ExecuteScalar()) > 0 Then
                             tx.Rollback()
@@ -421,7 +439,7 @@ Public Class Usuario
                     End Using
 
                     Dim nuevoId As Integer
-                    Using cmdNext As New SqlCommand("SELECT ISNULL(MAX(idperfil), 99) + 1 FROM perfiles_usuario", cnx, tx)
+                    Using cmdNext As New SqlCommand("SELECT ISNULL(MAX(idperfil), 99) + 1 FROM perfiles_usuario WITH (UPDLOCK, HOLDLOCK)", cnx, tx)
                         nuevoId = Convert.ToInt32(cmdNext.ExecuteScalar())
                     End Using
 
@@ -447,6 +465,10 @@ Public Class Usuario
     Public Sub UpdPerfil(ByVal idPerfil As Integer, ByVal descPerfil As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
+        If Not UsuarioAutenticado OrElse Not EsAdministrador Then
+            resp = "Solo un usuario Administrador puede modificar perfiles."
+            Exit Sub
+        End If
         Dim nomLimpio As String = If(descPerfil, String.Empty).Trim()
         If idPerfil <= 0 Then
             resp = "Seleccione un perfil válido."
@@ -516,6 +538,10 @@ Public Class Usuario
     Public Sub DelPerfil(ByVal idPerfil As Integer, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
+        If Not UsuarioAutenticado OrElse Not EsAdministrador Then
+            resp = "Solo un usuario Administrador puede eliminar perfiles."
+            Exit Sub
+        End If
         If idPerfil <= 0 Then
             resp = "Seleccione un perfil válido para eliminar."
             Exit Sub
@@ -652,62 +678,81 @@ Public Class Usuario
     End Sub
 
     Public Sub CrgPermisosUsuarioLogin(ByVal usuario As String, ByVal clave As String, ByVal rut As String)
+        Dim userLimpio As String = If(usuario, String.Empty).Trim()
+        If String.Equals(userLimpio, "0", StringComparison.Ordinal) OrElse String.IsNullOrEmpty(userLimpio) Then
+            LimpiarSesion()
+            principal.ActualizarPermisosMenuAdministrador()
+            Exit Sub
+        End If
+        CargarPermisosInterno(userLimpio, If(clave, String.Empty), If(rut, String.Empty).Trim(), False)
+    End Sub
+
+    Public Sub RefrescarPermisosSesionActual()
+        If Not UsuarioAutenticado OrElse String.IsNullOrWhiteSpace(RutUsuarioActual) Then Exit Sub
+        CargarPermisosInterno("0", String.Empty, RutUsuarioActual.Trim(), True)
+    End Sub
+
+    Private Sub CargarPermisosInterno(ByVal userLimpio As String, ByVal clave As String, ByVal rutLimpio As String, ByVal esRefrescoInterno As Boolean)
         Dim conexion As New Conexion
-        Dim DS As New DataSet
         LimpiarSesion()
         Try
-            Dim userLimpio As String = If(usuario, String.Empty).Trim()
-            Dim rutLimpio As String = If(rut, String.Empty).Trim()
+            Using DS As New DataSet
+                Using cnx As New SqlConnection
+                    conexion.Conectar(cnx)
+                    Using DA As New SqlDataAdapter("CRG_PERMISOS_USUARIO", cnx)
+                        DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                        DA.SelectCommand.Parameters.AddWithValue("@rut", rutLimpio)
+                        DA.SelectCommand.Parameters.AddWithValue("@usuario", userLimpio)
+                        DA.SelectCommand.Parameters.AddWithValue("@clave", If(clave, String.Empty))
+                        DA.Fill(DS)
+                    End Using
 
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using DA As New SqlDataAdapter("CRG_PERMISOS_USUARIO", cnx)
-                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                    DA.SelectCommand.Parameters.AddWithValue("@rut", rutLimpio)
-                    DA.SelectCommand.Parameters.AddWithValue("@usuario", userLimpio)
-                    DA.SelectCommand.Parameters.AddWithValue("@clave", If(clave, String.Empty))
-                    DA.Fill(DS)
+                    Dim info = ObtenerPerfilYRutUsuario(cnx, userLimpio, clave, rutLimpio, esRefrescoInterno)
+                    If String.IsNullOrWhiteSpace(info.Rut) OrElse String.IsNullOrWhiteSpace(info.NombreUsuario) Then
+                        LimpiarSesion()
+                        principal.ActualizarPermisosMenuAdministrador()
+                        Exit Sub
+                    End If
+
+                    UsuarioAutenticado = True
+                    NombreUsuarioActual = info.NombreUsuario
+                    RutUsuarioActual = info.Rut
+                    PerfilActual = info.Perfil
+                    EsAdministrador = EsPerfilAdministrador(info.Perfil)
                 End Using
 
-                Dim info = ObtenerPerfilYRutUsuario(cnx, userLimpio, clave, rutLimpio)
-                UsuarioAutenticado = True
-                NombreUsuarioActual = If(String.Equals(userLimpio, "0", StringComparison.Ordinal), info.NombreUsuario, userLimpio)
-                RutUsuarioActual = info.Rut
-                PerfilActual = info.Perfil
-                EsAdministrador = EsPerfilAdministrador(info.Perfil)
+                '------- Carga los permisos de usuario mapeados por idpermiso (sin instanciar formularios hijos en el login) ---
+                Dim dtPerm As DataTable = If(DS.Tables.Count > 0, DS.Tables(0), Nothing)
+                Dim mapa As Dictionary(Of Integer, Boolean) = ConstruirMapaPermisos(dtPerm)
+
+                principal.OrdenesDeTrabajoToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 1, False)
+                principal.MantPreventivaToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 2, False)
+                principal.InformesToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 3, False)
+                principal.MantenedorToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 4, False)
+
+                PermisoIngresarOt = ObtenerPermisoPorId(mapa, 5, False)
+                PermisoModificarOt = ObtenerPermisoPorId(mapa, 6, False)
+                PermisoGuardarOt = PermisoIngresarOt OrElse PermisoModificarOt
+                PermisoEliminarOt = ObtenerPermisoPorId(mapa, 7, False)
+                PermisoAnularOt = ObtenerPermisoPorId(mapa, 8, False)
+
+                PermisoIngMp = ObtenerPermisoPorId(mapa, 9, False)
+                PermisoGuardarMp = ObtenerPermisoPorId(mapa, 10, False)
+                PermisoEliminarCicloMp = ObtenerPermisoPorId(mapa, 11, False)
+                PermisoEliminarMp = ObtenerPermisoPorId(mapa, 12, False)
+
+                principal.NodosToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 13, False)
+                principal.PersonalToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 14, False)
+                principal.ItemsToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 15, False)
+                principal.UsuariosToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 16, False)
+                principal.TareasMaquinasToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 17, False)
+                principal.InformeResumenOrdenDeTrabajoToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 18, False)
+                principal.AuditoriaToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 19, False)
+
+                PermisoCambiarTareasMp = ObtenerPermisoPorId(mapa, 20, False)
+                PermisoCambiarIdModTareas = ObtenerPermisoPorId(mapa, 21, False)
+                principal.ActualizarPermisosMenuAdministrador()
             End Using
-
-            '------- Carga los permisos de usuario mapeados por idpermiso (sin instanciar formularios hijos en el login) ---
-            Dim dtPerm As DataTable = If(DS.Tables.Count > 0, DS.Tables(0), Nothing)
-            Dim mapa As Dictionary(Of Integer, Boolean) = ConstruirMapaPermisos(dtPerm)
-
-            principal.OrdenesDeTrabajoToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 1, False)
-            principal.MantPreventivaToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 2, False)
-            principal.InformesToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 3, False)
-            principal.MantenedorToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 4, False)
-
-            PermisoIngresarOt = ObtenerPermisoPorId(mapa, 5, False)
-            PermisoModificarOt = ObtenerPermisoPorId(mapa, 6, False)
-            PermisoGuardarOt = PermisoIngresarOt OrElse PermisoModificarOt
-            PermisoEliminarOt = ObtenerPermisoPorId(mapa, 7, False)
-            PermisoAnularOt = ObtenerPermisoPorId(mapa, 8, False)
-
-            PermisoIngMp = ObtenerPermisoPorId(mapa, 9, False)
-            PermisoGuardarMp = ObtenerPermisoPorId(mapa, 10, False)
-            PermisoEliminarCicloMp = ObtenerPermisoPorId(mapa, 11, False)
-            PermisoEliminarMp = ObtenerPermisoPorId(mapa, 12, False)
-
-            principal.NodosToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 13, False)
-            principal.PersonalToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 14, False)
-            principal.ItemsToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 15, False)
-            principal.UsuariosToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 16, False)
-            principal.TareasMaquinasToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 17, False)
-            principal.InformeResumenOrdenDeTrabajoToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 18, False)
-            principal.AuditoriaToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 19, False)
-
-            PermisoCambiarTareasMp = ObtenerPermisoPorId(mapa, 20, False)
-            PermisoCambiarIdModTareas = ObtenerPermisoPorId(mapa, 21, False)
-            principal.ActualizarPermisosMenuAdministrador()
         Catch ex As Exception
             LimpiarSesion()
             principal.ActualizarPermisosMenuAdministrador()
@@ -715,12 +760,12 @@ Public Class Usuario
         End Try
     End Sub
 
-    Private Shared Function ObtenerPerfilYRutUsuario(ByVal cnx As SqlConnection, ByVal usuario As String, ByVal clave As String, ByVal rut As String) As (Perfil As String, Rut As String, NombreUsuario As String)
+    Private Shared Function ObtenerPerfilYRutUsuario(ByVal cnx As SqlConnection, ByVal usuario As String, ByVal clave As String, ByVal rut As String, ByVal esRefrescoInterno As Boolean) As (Perfil As String, Rut As String, NombreUsuario As String)
         If cnx Is Nothing OrElse cnx.State <> ConnectionState.Open Then Return (String.Empty, String.Empty, String.Empty)
         Try
             Using cmd As New SqlCommand()
                 cmd.Connection = cnx
-                If String.Equals(usuario, "0", StringComparison.Ordinal) Then
+                If esRefrescoInterno AndAlso String.Equals(usuario, "0", StringComparison.Ordinal) Then
                     cmd.CommandText = "SELECT TOP 1 p.desc_perfil, LTRIM(RTRIM(u.rut)), LTRIM(RTRIM(u.usuario)) FROM usuario u INNER JOIN perfiles_usuario p ON u.idperfil = p.idperfil WHERE LTRIM(RTRIM(u.rut)) = @rut"
                     cmd.Parameters.AddWithValue("@rut", If(rut, String.Empty).Trim())
                 Else
@@ -737,37 +782,19 @@ Public Class Usuario
                     End If
                 End Using
             End Using
-        Catch
+        Catch ex As Exception
+            RegistroErrores.RegistrarError(ex, "Consultar Perfil y RUT de Sesión")
         End Try
         Return (String.Empty, String.Empty, String.Empty)
     End Function
 
     Public Function ObtenerMapaPermisosUsuario(ByVal rut As String) As Dictionary(Of Integer, Boolean)
-        Dim DS As New DataSet
-        CrgPermisosUsuario("0", String.Empty, If(rut, String.Empty).Trim(), DS)
-        Dim dt As DataTable = If(DS.Tables.Count > 0, DS.Tables(0), Nothing)
-        Return ConstruirMapaPermisos(dt)
+        Using DS As New DataSet
+            CrgPermisosUsuario("0", String.Empty, If(rut, String.Empty).Trim(), DS)
+            Dim dt As DataTable = If(DS.Tables.Count > 0, DS.Tables(0), Nothing)
+            Return ConstruirMapaPermisos(dt)
+        End Using
     End Function
-
-    Public Sub CrgPermisosPerfil(ByVal DST_PER As DataSet, ByVal id_perfil As String)
-        If DST_PER Is Nothing Then Exit Sub
-        Dim idPerf As Integer
-        If Not Integer.TryParse(If(id_perfil, String.Empty).Trim(), idPerf) Then Exit Sub
-
-        Try
-            Dim mapa = ObtenerPlantillaPermisosPerfil(idPerf, String.Empty)
-            Dim dt As New DataTable("permisos_perfil")
-            dt.Columns.Add("idpermiso", GetType(Integer))
-            dt.Columns.Add("estado", GetType(Boolean))
-            For Each kv In mapa
-                dt.Rows.Add(kv.Key, kv.Value)
-            Next
-            DST_PER.Tables.Clear()
-            DST_PER.Tables.Add(dt)
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Permisos de Perfil")
-        End Try
-    End Sub
 
     Public Sub CrgPermisosUsuario(ByVal usuario As String, ByVal clave As String, ByVal rut As String, ByRef DST_PER As DataSet)
         If DST_PER Is Nothing Then DST_PER = New DataSet()
@@ -809,30 +836,33 @@ Public Class Usuario
     End Sub
 
     Public Sub CrgPermisosFormUsuario(ByRef grilla_modulos As DataGridView, ByRef grilla_mod_ot As DataGridView, ByRef grilla_mod_mp As DataGridView, ByRef grilla_mantenedores As DataGridView)
-        Dim DST_PER As New DataSet
-
-        CrgPermisos(DST_PER, "modulos")
-        If DST_PER.Tables.Count > 0 Then
-            ConfigurarGrillaPermisosIndividual(grilla_modulos, DST_PER.Tables(0).Copy())
-        End If
-
-        DST_PER.Tables.Clear()
-        CrgPermisos(DST_PER, "OT")
-        If DST_PER.Tables.Count > 0 Then
-            ConfigurarGrillaPermisosIndividual(grilla_mod_ot, DST_PER.Tables(0).Copy())
-        End If
-
-        DST_PER.Tables.Clear()
-        CrgPermisos(DST_PER, "MP")
-        If DST_PER.Tables.Count > 0 Then
-            ConfigurarGrillaPermisosIndividual(grilla_mod_mp, DST_PER.Tables(0).Copy())
-        End If
-
-        DST_PER.Tables.Clear()
-        CrgPermisos(DST_PER, "mantenedores")
-        If DST_PER.Tables.Count > 0 Then
-            ConfigurarGrillaPermisosIndividual(grilla_mantenedores, DST_PER.Tables(0).Copy())
-        End If
+        Dim conexion As New Conexion
+        Try
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Dim grupos = New (Grupo As String, Grilla As DataGridView)() {
+                    ("modulos", grilla_modulos),
+                    ("OT", grilla_mod_ot),
+                    ("MP", grilla_mod_mp),
+                    ("mantenedores", grilla_mantenedores)
+                }
+                Using DST_PER As New DataSet
+                    For Each item In grupos
+                        DST_PER.Tables.Clear()
+                        Using DA As New SqlDataAdapter("CRG_PERMISOS", cnx)
+                            DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                            DA.SelectCommand.Parameters.AddWithValue("@grupo", item.Grupo)
+                            DA.Fill(DST_PER)
+                        End Using
+                        If DST_PER.Tables.Count > 0 Then
+                            ConfigurarGrillaPermisosIndividual(item.Grilla, DST_PER.Tables(0).Copy())
+                        End If
+                    Next
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Cargar Grupos de Permisos")
+        End Try
     End Sub
 
     Private Sub ConfigurarGrillaPermisosIndividual(ByVal grilla As DataGridView, ByVal dt As DataTable)
@@ -862,25 +892,6 @@ Public Class Usuario
         grilla.RowTemplate.Height = 24
         grilla.SelectionMode = DataGridViewSelectionMode.CellSelect
         Utilitarios.AjustarColumnasGrilla(grilla)
-    End Sub
-
-    Public Sub LimpiarFrmUsuario()
-        Dim DST_USUARIO As New DataSet
-
-        With FrmAdminUsuarios
-            .txtRutUsuario.Text = ""
-            .txtNomUsuario.Text = ""
-            .txtClave.Text = ""
-            .txtRutUsuario.Enabled = True
-
-            CrgUsuarios(DST_USUARIO)
-            If DST_USUARIO.Tables.Count > 0 Then
-                .grillaUsuarios.DataSource = DST_USUARIO.Tables(0)
-                .filtro.Table = DST_USUARIO.Tables(0)
-                .ConfigurarEstiloGrillaUsuarios()
-                Utilitarios.AjustarColumnasGrilla(.grillaUsuarios)
-            End If
-        End With
     End Sub
 
     Public Function ValidarIngUser(ByRef resp As String) As Boolean
@@ -1011,8 +1022,9 @@ Public Class Usuario
             Dim row As DataRow = dt.Rows(idx)
             Dim idPerm As Integer = idx + 1
             If dt.Columns.Count >= 2 Then
-                If Not IsDBNull(row(0)) Then
-                    Integer.TryParse(row(0).ToString().Trim(), idPerm)
+                Dim idParseado As Integer = 0
+                If Not IsDBNull(row(0)) AndAlso Integer.TryParse(row(0).ToString().Trim(), idParseado) AndAlso idParseado > 0 Then
+                    idPerm = idParseado
                 End If
                 mapa(idPerm) = ConvertirABooleanSeguro(row(1))
             End If

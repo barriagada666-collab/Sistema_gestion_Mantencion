@@ -156,8 +156,8 @@ Public Class InfOt
             Throw New ArgumentNullException("rutaArchivo")
         End If
 
-        Dim doc As New Document(PageSize.LETTER.Rotate(), 14.0F, 14.0F, 20.0F, 20.0F)
-        Using fs As New FileStream(rutaArchivo, FileMode.Create, FileAccess.Write, FileShare.None)
+        Using doc As New Document(PageSize.LETTER.Rotate(), 14.0F, 14.0F, 20.0F, 20.0F),
+              fs As New FileStream(rutaArchivo, FileMode.Create, FileAccess.Write, FileShare.None)
             PdfWriter.GetInstance(doc, fs)
             doc.Open()
             Try
@@ -351,44 +351,5 @@ Public Class InfOt
     Private Shared Function HtmlEncode(ByVal text As String) As String
         If String.IsNullOrEmpty(text) Then Return ""
         Return text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("""", "&quot;").Replace("'", "&#39;")
-    End Function
-End Class
-
-Public Class CachedInfOt
-    Inherits Component
-
-    Public Sub New()
-        MyBase.New()
-    End Sub
-
-    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
-    Public Overridable Property IsCacheable() As Boolean
-        Get
-            Return True
-        End Get
-        Set(ByVal value As Boolean)
-        End Set
-    End Property
-
-    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
-    Public Overridable Property ShareDBLogonInfo() As Boolean
-        Get
-            Return False
-        End Get
-        Set(ByVal value As Boolean)
-        End Set
-    End Property
-
-    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
-    Public Overridable Property CacheTimeOut() As TimeSpan
-        Get
-            Return TimeSpan.FromMinutes(15)
-        End Get
-        Set(ByVal value As TimeSpan)
-        End Set
-    End Property
-
-    Public Overridable Function CreateReport() As InfOt
-        Return New InfOt()
     End Function
 End Class

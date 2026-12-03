@@ -198,7 +198,7 @@ Partial Class FrmAdminAuditoria
         Me.btn_buscar_aud.Name = "btn_buscar_aud"
         Me.btn_buscar_aud.Size = New System.Drawing.Size(218, 26)
         Me.btn_buscar_aud.TabIndex = 4
-        Me.btn_buscar_aud.Text = "  Consultar BD"
+        Me.btn_buscar_aud.Text = "Consultar BD"
         Me.btn_buscar_aud.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.ToolTip1.SetToolTip(Me.btn_buscar_aud, "Consultar operaciones en la base de datos por rango de fechas")
         Me.btn_buscar_aud.UseVisualStyleBackColor = False
@@ -372,7 +372,7 @@ Partial Class FrmAdminAuditoria
         Me.btn_exp_excel.Name = "btn_exp_excel"
         Me.btn_exp_excel.Size = New System.Drawing.Size(76, 30)
         Me.btn_exp_excel.TabIndex = 0
-        Me.btn_exp_excel.Text = " Excel"
+        Me.btn_exp_excel.Text = "Excel"
         Me.btn_exp_excel.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.ToolTip1.SetToolTip(Me.btn_exp_excel, "Exportar registros filtrados o seleccionados a Excel")
         Me.btn_exp_excel.UseVisualStyleBackColor = False
@@ -390,7 +390,7 @@ Partial Class FrmAdminAuditoria
         Me.btn_exp_pdf_aud.Name = "btn_exp_pdf_aud"
         Me.btn_exp_pdf_aud.Size = New System.Drawing.Size(76, 30)
         Me.btn_exp_pdf_aud.TabIndex = 1
-        Me.btn_exp_pdf_aud.Text = " PDF"
+        Me.btn_exp_pdf_aud.Text = "PDF"
         Me.btn_exp_pdf_aud.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.ToolTip1.SetToolTip(Me.btn_exp_pdf_aud, "Exportar registros visibles a PDF")
         Me.btn_exp_pdf_aud.UseVisualStyleBackColor = False
@@ -408,7 +408,7 @@ Partial Class FrmAdminAuditoria
         Me.btn_salir_aud.Name = "btn_salir_aud"
         Me.btn_salir_aud.Size = New System.Drawing.Size(156, 28)
         Me.btn_salir_aud.TabIndex = 2
-        Me.btn_salir_aud.Text = "  Cerrar"
+        Me.btn_salir_aud.Text = "Cerrar"
         Me.btn_salir_aud.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.ToolTip1.SetToolTip(Me.btn_salir_aud, "Cerrar ventana de auditoría")
         Me.btn_salir_aud.UseVisualStyleBackColor = False
@@ -954,7 +954,7 @@ Partial Class FrmAdminAuditoria
         Me.btnExpEstadisticas.Name = "btnExpEstadisticas"
         Me.btnExpEstadisticas.Size = New System.Drawing.Size(220, 28)
         Me.btnExpEstadisticas.TabIndex = 2
-        Me.btnExpEstadisticas.Text = "  Exportar Estadísticas a Excel"
+        Me.btnExpEstadisticas.Text = "Exportar Estadísticas a Excel"
         Me.btnExpEstadisticas.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.ToolTip1.SetToolTip(Me.btnExpEstadisticas, "Exporta un informe exclusivo en Excel con todas las métricas y resúmenes estadísticos")
         Me.btnExpEstadisticas.UseVisualStyleBackColor = False

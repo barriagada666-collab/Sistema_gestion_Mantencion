@@ -82,12 +82,12 @@ Partial Class Login
         '
         'OK
         '
-        Me.OK.Image = Global.mantencion.My.Resources.Resources.guardar_16x16
+        Me.OK.Image = Global.mantencion.My.Resources.Resources.icono_usuarios
         Me.OK.Location = New System.Drawing.Point(186, 150)
         Me.OK.Name = "OK"
         Me.OK.Size = New System.Drawing.Size(96, 30)
         Me.OK.TabIndex = 4
-        Me.OK.Text = "&Aceptar"
+        Me.OK.Text = "&Ingresar"
         '
         'Cancel
         '

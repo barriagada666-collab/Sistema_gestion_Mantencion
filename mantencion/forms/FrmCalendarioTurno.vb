@@ -1,4 +1,5 @@
 Public Class FrmCalendarioTurno
+    Private _toolTipTurnos As ToolTip
 
     Private Sub btn_salir_turnos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir_turnos.Click
         Me.Close()
@@ -15,12 +16,27 @@ Public Class FrmCalendarioTurno
             Utilitarios.InicializarRangoPorDefecto(fecha_desde_cal, fecha_hasta_cal)
             Utilitarios.InicializarRangoPorDefecto(fecha_desde, fecha_hasta)
             grpTurnosPersonal.Enabled = False
-            grpOperaciones.Enabled = False
+            grpOperaciones.Enabled = True
+            btn_guardar_turno.Enabled = False
+            btn_limpiar.Enabled = False
+            btn_salir_turnos.Enabled = True
+            _toolTipTurnos = New ToolTip()
+            _toolTipTurnos.SetToolTip(btn_agregar_personal, "Agregar asignación de turno al calendario")
+            _toolTipTurnos.SetToolTip(btn_guardar_turno, "Exportar programación de turnos a Excel")
+            _toolTipTurnos.SetToolTip(btn_limpiar, "Limpiar calendario y asignaciones")
+            _toolTipTurnos.SetToolTip(btn_salir_turnos, "Cerrar ventana de calendario de turnos")
             OT.autocompletar_personal(txtPersonalTurno)
             utilitario.crgComboTurnos(cmbTurno)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmCalendarioTurno_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _toolTipTurnos IsNot Nothing Then
+            _toolTipTurnos.Dispose()
+            _toolTipTurnos = Nothing
+        End If
     End Sub
 
     Private Sub btn_crear_fechas_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_crear_fechas.Click
@@ -49,8 +65,12 @@ Public Class FrmCalendarioTurno
                 fecha = fecha.AddDays(1)
             End While
             formato_grid.grillaCalendario(grillaCalendarioTurno)
-            grpTurnosPersonal.Enabled = (grillaCalendarioTurno.ColumnCount > 0)
-            grpOperaciones.Enabled = (grillaCalendarioTurno.ColumnCount > 0)
+            Dim tieneFechas As Boolean = (grillaCalendarioTurno.ColumnCount > 0)
+            grpTurnosPersonal.Enabled = tieneFechas
+            grpOperaciones.Enabled = True
+            btn_guardar_turno.Enabled = tieneFechas
+            btn_limpiar.Enabled = tieneFechas
+            btn_salir_turnos.Enabled = True
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Calendario de Turnos (Crear Fechas)", True, Me)
         Finally
@@ -69,7 +89,10 @@ Public Class FrmCalendarioTurno
             End If
 
             grpTurnosPersonal.Enabled = False
-            grpOperaciones.Enabled = False
+            grpOperaciones.Enabled = True
+            btn_guardar_turno.Enabled = False
+            btn_limpiar.Enabled = False
+            btn_salir_turnos.Enabled = True
             Utilitarios.InicializarRangoPorDefecto(fecha_desde_cal, fecha_hasta_cal)
             Utilitarios.InicializarRangoPorDefecto(fecha_desde, fecha_hasta)
         Catch ex As Exception

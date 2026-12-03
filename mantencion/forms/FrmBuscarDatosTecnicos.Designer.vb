@@ -63,7 +63,7 @@ Partial Class FrmBuscarDatosTecnicos
         DataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.[True]
         Me.grillaDatosTecnicos.RowHeadersDefaultCellStyle = DataGridViewCellStyle3
         Me.grillaDatosTecnicos.RowHeadersWidth = 20
-        Me.grillaDatosTecnicos.Size = New System.Drawing.Size(307, 201)
+        Me.grillaDatosTecnicos.Size = New System.Drawing.Size(356, 201)
         Me.grillaDatosTecnicos.TabIndex = 0
         '
         'btnAgregar

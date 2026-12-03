@@ -195,7 +195,7 @@ Partial Class FrmCargo
         Me.Controls.Add(Me.GroupBox1)
         Me.Name = "FrmCargo"
         Me.ShowIcon = False
-        Me.Text = "Administración de Cargos Personal"
+        Me.Text = "Administración de Cargos de Personal"
         Me.WindowState = System.Windows.Forms.FormWindowState.Normal
         Me.GroupBox1.ResumeLayout(False)
         Me.GroupBox1.PerformLayout()

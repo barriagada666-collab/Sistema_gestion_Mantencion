@@ -13,6 +13,7 @@ Public Class FrmPlanificarCiclos
 
             Dim formato As New FormatoGrillas()
             formato.grillasOT(grillaVistaPrevia)
+            Me.CancelButton = btnCancelar
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             Me.ResumeLayout(True)
@@ -114,7 +115,12 @@ Public Class FrmPlanificarCiclos
 
                     Dim idCicloTxt As String = If(.Rows(i).Cells(0).Value Is Nothing, "0", .Rows(i).Cells(0).Value.ToString())
                     Dim durTxt As String = If(.Rows(i).Cells(3).Value Is Nothing, "0", .Rows(i).Cells(3).Value.ToString())
+                    cod_resp = 0
+                    resp = String.Empty
                     mant_preventiva.IngCicloMp(FrmMp.txtIdMant.Text, idCicloTxt, dt_ini.Date, dt_ini, dt_fin.Date, dt_fin, durTxt, "Ciclo Planificado", "Pendiente", principal.lblUsuario.Text, cod_resp, resp)
+                    If cod_resp <> 1 Then
+                        Exit For
+                    End If
 
                     Dim id_ciclo As Integer = 0
                     If Integer.TryParse(idCicloTxt, id_ciclo) Then
@@ -124,7 +130,7 @@ Public Class FrmPlanificarCiclos
                             Dim idTareaTxt As String = If(tRow.Cells(1).Value Is Nothing, String.Empty, tRow.Cells(1).Value.ToString())
                             Dim idNodoTxt As String = If(tRow.Cells(2).Value Is Nothing, String.Empty, tRow.Cells(2).Value.ToString())
                             If Not String.IsNullOrEmpty(idTareaTxt) AndAlso Not String.IsNullOrEmpty(idNodoTxt) Then
-                                mant_preventiva.IngTareasCicloMp(FrmMp.txtIdMant.Text, id_ciclo.ToString(), idTareaTxt, idNodoTxt, "0", String.Empty)
+                                mant_preventiva.IngTareasPendCicloMp(FrmMp.txtIdMant.Text, id_ciclo.ToString(), idTareaTxt, idNodoTxt, String.Empty)
                             End If
                         Next
                     End If
@@ -132,13 +138,11 @@ Public Class FrmPlanificarCiclos
             End With
 
             If cod_resp = 1 Then
-                MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                MsgBox(If(String.IsNullOrWhiteSpace(resp), "Ciclos planificados correctamente.", resp), MsgBoxStyle.Information, "Validación")
                 mant_preventiva.LimpiarFrmMp()
                 Me.Close()
-            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                MsgBox(resp, MsgBoxStyle.Critical, "Error")
-                mant_preventiva.LimpiarFrmMp()
-                Me.Close()
+            ElseIf cod_resp <> -1 Then
+                MsgBox(If(String.IsNullOrWhiteSpace(resp), "No fue posible crear todos los ciclos planificados.", resp), MsgBoxStyle.Critical, "Error")
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Planificar Ciclos (Crear Ciclos)", True, Me)

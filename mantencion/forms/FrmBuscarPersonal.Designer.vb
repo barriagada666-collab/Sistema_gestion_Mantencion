@@ -154,7 +154,7 @@ Partial Class FrmBuscarPersonal
         Me.btn_limpiar.Name = "btn_limpiar"
         Me.btn_limpiar.Size = New System.Drawing.Size(29, 29)
         Me.btn_limpiar.TabIndex = 5
-        Me.ToolTip1.SetToolTip(Me.btn_limpiar, "Eliminar Personal")
+        Me.ToolTip1.SetToolTip(Me.btn_limpiar, "Quitar de la selección")
         Me.btn_limpiar.UseVisualStyleBackColor = True
         Me.btn_limpiar.Visible = False
         '

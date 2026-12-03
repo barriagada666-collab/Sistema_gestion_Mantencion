@@ -100,14 +100,11 @@ Public Class Utilitarios
         Dim asmDir As String = If(String.IsNullOrEmpty(asmLoc), AppContext.BaseDirectory, Path.GetDirectoryName(asmLoc))
         Dim baseDir As String = AppDomain.CurrentDomain.BaseDirectory
         Dim appDir As String = Application.StartupPath
-        Dim curDir As String = Environment.CurrentDirectory
 
         Dim candidatos As String() = {
             Path.Combine(asmDir, "plantillas", soloNombre),
             Path.Combine(baseDir, "plantillas", soloNombre),
             Path.Combine(appDir, "plantillas", soloNombre),
-            Path.Combine(curDir, "plantillas", soloNombre),
-            Path.Combine(curDir, "mantencion", "plantillas", soloNombre),
             Path.Combine(asmDir, soloNombre),
             Path.Combine(baseDir, soloNombre),
             Path.Combine(appDir, soloNombre),
@@ -124,8 +121,6 @@ Public Class Utilitarios
             Path.Combine(asmDir, "plantillas"),
             Path.Combine(baseDir, "plantillas"),
             Path.Combine(appDir, "plantillas"),
-            Path.Combine(curDir, "plantillas"),
-            Path.Combine(curDir, "mantencion", "plantillas"),
             asmDir,
             baseDir,
             appDir
@@ -207,23 +202,26 @@ Public Class Utilitarios
     Public Shared Function ConvertirLibroAXlsxTempParaAmpliarColumnas(ByVal excelApp As Excel.Application, ByVal workbook As Excel.Workbook) As Excel.Workbook
         If excelApp Is Nothing OrElse workbook Is Nothing Then Return workbook
         Dim tmpXlsx As String = Path.Combine(Path.GetTempPath(), "sardu_gantt_" & Guid.NewGuid().ToString("N") & ".xlsx")
+        Dim cerradoOriginal As Boolean = False
         Try
             If Not workbook.Excel8CompatibilityMode Then Return workbook
             workbook.SaveAs(Filename:=tmpXlsx, FileFormat:=Excel.XlFileFormat.xlOpenXMLWorkbook)
             workbook.Close(SaveChanges:=False)
-            Runtime.InteropServices.Marshal.ReleaseComObject(workbook)
+            Marshal.ReleaseComObject(workbook)
+            cerradoOriginal = True
             Dim wbNuevo As Excel.Workbook = excelApp.Workbooks.Add(tmpXlsx)
             Try
                 If File.Exists(tmpXlsx) Then File.Delete(tmpXlsx)
             Catch
             End Try
             Return wbNuevo
-        Catch
+        Catch ex As Exception
+            RegistroErrores.RegistrarError(ex, "Convertir Libro XLSX Temporal")
             Try
                 If File.Exists(tmpXlsx) Then File.Delete(tmpXlsx)
             Catch
             End Try
-            Return workbook
+            Return If(cerradoOriginal, Nothing, workbook)
         End Try
     End Function
 
@@ -353,17 +351,25 @@ Public Class Utilitarios
         End If
     End Sub
 
+    Private Shared ReadOnly _extensionesDocumentoPermitidas As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+        ".pdf", ".xls", ".xlsx", ".csv", ".txt", ".log", ".rtf"
+    }
+
     ''' <summary>
-    ''' Abre un documento o archivo con la aplicación predeterminada de Windows en .NET 11 (UseShellExecute = True).
+    ''' Abre un documento de salida seguro con la aplicación predeterminada de Windows en .NET 11.
     ''' </summary>
     Public Shared Sub AbrirDocumento(ByVal ruta As String)
-        If String.IsNullOrEmpty(ruta) OrElse Not File.Exists(ruta) Then Exit Sub
+        If String.IsNullOrWhiteSpace(ruta) OrElse Not File.Exists(ruta) Then Exit Sub
+        Dim rutaFull As String = Path.GetFullPath(ruta)
+        Dim ext As String = Path.GetExtension(rutaFull)
+        If String.IsNullOrEmpty(ext) OrElse Not _extensionesDocumentoPermitidas.Contains(ext) Then Exit Sub
         Try
-            Dim psi As New ProcessStartInfo(ruta) With {.UseShellExecute = True}
+            Dim psi As New ProcessStartInfo(rutaFull) With {.UseShellExecute = True}
             Process.Start(psi)
         Catch
             Try
-                Dim psi As New ProcessStartInfo("explorer.exe", """" & ruta & """") With {.UseShellExecute = True}
+                Dim psi As New ProcessStartInfo("explorer.exe") With {.UseShellExecute = False}
+                psi.ArgumentList.Add(rutaFull)
                 Process.Start(psi)
             Catch
             End Try
@@ -745,22 +751,22 @@ Public Class Utilitarios
                 End While
                 usados.Add(nombreHoja)
 
-                sb.Append(" <Worksheet ss:Name=""").Append(System.Security.SecurityElement.Escape(nombreHoja)).AppendLine(""">")
+                sb.Append(" <Worksheet ss:Name=""").Append(EscaparXmlSeguro(nombreHoja)).AppendLine(""">")
                 sb.AppendLine("  <Table>")
                 For Each col As DataGridViewColumn In colsVis
                     Dim w As Integer = Math.Max(75, Math.Min(280, col.Width))
                     sb.Append("   <Column ss:Width=""").Append(w).AppendLine("""/>")
                 Next
 
-                sb.Append("   <Row><Cell ss:StyleID=""Titulo""><Data ss:Type=""String"">").Append(System.Security.SecurityElement.Escape(tituloInforme)).AppendLine("</Data></Cell></Row>")
+                sb.Append("   <Row><Cell ss:StyleID=""Titulo""><Data ss:Type=""String"">").Append(EscaparXmlSeguro(tituloInforme)).AppendLine("</Data></Cell></Row>")
                 Dim meta As String = "Generado el " & DateTime.Now.ToString("dd-MM-yyyy HH:mm")
                 If Not String.IsNullOrWhiteSpace(subtitulo) Then meta &= " | " & subtitulo
-                sb.Append("   <Row><Cell ss:StyleID=""Subtitulo""><Data ss:Type=""String"">").Append(System.Security.SecurityElement.Escape(meta)).AppendLine("</Data></Cell></Row>")
+                sb.Append("   <Row><Cell ss:StyleID=""Subtitulo""><Data ss:Type=""String"">").Append(EscaparXmlSeguro(meta)).AppendLine("</Data></Cell></Row>")
                 sb.AppendLine("   <Row/>")
 
                 sb.Append("   <Row>")
                 For Each col As DataGridViewColumn In colsVis
-                    sb.Append("<Cell ss:StyleID=""Header""><Data ss:Type=""String"">").Append(System.Security.SecurityElement.Escape(col.HeaderText)).Append("</Data></Cell>")
+                    sb.Append("<Cell ss:StyleID=""Header""><Data ss:Type=""String"">").Append(EscaparXmlSeguro(col.HeaderText)).Append("</Data></Cell>")
                 Next
                 sb.AppendLine("</Row>")
 
@@ -771,8 +777,7 @@ Public Class Utilitarios
                     sb.Append("   <Row>")
                     For Each col As DataGridViewColumn In colsVis
                         Dim val As Object = g.Rows(r).Cells(col.Index).Value
-                        Dim txt As String = If(val Is Nothing OrElse IsDBNull(val), "", val.ToString())
-                        sb.Append("<Cell ss:StyleID=""").Append(st).Append("""><Data ss:Type=""String"">").Append(System.Security.SecurityElement.Escape(txt)).Append("</Data></Cell>")
+                        sb.Append("<Cell ss:StyleID=""").Append(st).Append("""><Data ss:Type=""String"">").Append(EscaparXmlSeguro(val, True)).Append("</Data></Cell>")
                     Next
                     sb.AppendLine("</Row>")
                     filaIdx += 1
@@ -822,17 +827,48 @@ Public Class Utilitarios
         Return ExportarGrillasAExcelNativo(hojas, prefijoNombre, tituloInforme, subtitulo)
     End Function
 
-    Public Shared Function ExportarDataTableAExcelNativo(ByVal dt As DataTable, ByVal prefijoNombre As String, ByVal tituloInforme As String, Optional ByVal subtitulo As String = "") As Boolean
-        If dt Is Nothing Then Return False
-        Using dgvTemp As New DataGridView()
-            For Each col As DataColumn In dt.Columns
-                dgvTemp.Columns.Add(col.ColumnName, col.ColumnName)
+    ''' <summary>
+    ''' Neutraliza fórmulas DDE/Excel en cadenas de texto provenientes de base de datos o entrada de usuario.
+    ''' </summary>
+    Public Shared Function SanitizarValorExcel(ByVal valor As Object) As Object
+        If valor Is Nothing OrElse IsDBNull(valor) Then Return String.Empty
+        If TypeOf valor Is String Then
+            Dim s As String = DirectCast(valor, String)
+            If s.Length > 0 Then
+                Dim primero As Char = s(0)
+                If primero = "="c OrElse primero = "+"c OrElse primero = "-"c OrElse primero = "@"c OrElse primero = ChrW(9) OrElse primero = ChrW(13) Then
+                    Return "'" & s
+                End If
+            End If
+            Return s
+        End If
+        Return valor
+    End Function
+
+    Private Shared Function EscaparXmlSeguro(ByVal valor As Object, Optional ByVal sanitizarFormula As Boolean = False) As String
+        Dim rawObj As Object = If(sanitizarFormula, SanitizarValorExcel(valor), valor)
+        Dim s As String = If(rawObj Is Nothing OrElse IsDBNull(rawObj), String.Empty, rawObj.ToString())
+        If s.Length = 0 Then Return String.Empty
+
+        Dim tieneIlegal As Boolean = False
+        For Each ch As Char In s
+            Dim code As Integer = AscW(ch)
+            If code < &H20 AndAlso code <> &H9 AndAlso code <> &HA AndAlso code <> &HD Then
+                tieneIlegal = True
+                Exit For
+            End If
+        Next
+        If tieneIlegal Then
+            Dim sbLimpio As New System.Text.StringBuilder(s.Length)
+            For Each ch As Char In s
+                Dim code As Integer = AscW(ch)
+                If code >= &H20 OrElse code = &H9 OrElse code = &HA OrElse code = &HD Then
+                    sbLimpio.Append(ch)
+                End If
             Next
-            For Each row As DataRow In dt.Rows
-                dgvTemp.Rows.Add(row.ItemArray)
-            Next
-            Return ExportarGrillaAExcelNativo(dgvTemp, prefijoNombre, tituloInforme, subtitulo)
-        End Using
+            s = sbLimpio.ToString()
+        End If
+        Return System.Security.SecurityElement.Escape(s)
     End Function
 
     ''' <summary>
@@ -976,6 +1012,7 @@ Public Class Utilitarios
     End Sub
 
     Private Shared Sub AlEstarInactivoAplicacion(ByVal sender As Object, ByVal e As EventArgs)
+        If Application.OpenForms.Count = _formulariosConTema.Count Then Exit Sub
         Try
             For Each frm As Form In Application.OpenForms
                 If frm IsNot Nothing AndAlso Not frm.IsDisposed AndAlso frm.IsHandleCreated AndAlso Not _formulariosConTema.Contains(frm) Then
@@ -1094,7 +1131,9 @@ Public Class Utilitarios
             g.DrawImage(img, New Rectangle(0, 0, targetW, targetH))
         End Using
 
-        _cacheIconos(key) = bmp
+        If _cacheIconos.Count < 128 Then
+            _cacheIconos(key) = bmp
+        End If
         Return bmp
     End Function
 
@@ -1121,7 +1160,9 @@ Public Class Utilitarios
                 Next
             End Using
 
-            _cacheIconos(key) = bmp
+            If _cacheIconos.Count < 128 Then
+                _cacheIconos(key) = bmp
+            End If
             Return bmp
         Catch
             Return img
@@ -1244,12 +1285,20 @@ Public Class Utilitarios
                 End If
             End If
         ElseIf EsBotonDestructivo(btn) Then
+            Dim imgOrig As Image = Nothing
+            If _imagenesOriginales.TryGetValue(btn, imgOrig) AndAlso imgOrig IsNot Nothing Then
+                btn.Image = imgOrig
+            End If
             btn.BackColor = ColorBotonEliminarFondo
             btn.ForeColor = ColorTextoDestacado
             btn.FlatAppearance.BorderColor = ColorBotonEliminarBorde
             btn.FlatAppearance.MouseOverBackColor = ColorBotonEliminarHover
             btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(254, 205, 211)
         Else
+            Dim imgOrig As Image = Nothing
+            If _imagenesOriginales.TryGetValue(btn, imgOrig) AndAlso imgOrig IsNot Nothing Then
+                btn.Image = imgOrig
+            End If
             btn.BackColor = Color.White
             btn.ForeColor = ColorDeepNavy
             btn.FlatAppearance.BorderColor = ColorSecundario
@@ -1552,11 +1601,20 @@ Public Class Utilitarios
         RemoveHandler g.Resize, AddressOf AlCambiarGrilla
         RemoveHandler g.RowsAdded, AddressOf AlCambiarGrilla
         RemoveHandler g.ColumnAdded, AddressOf AlCambiarGrilla
+        RemoveHandler g.Disposed, AddressOf AlDisponerGrillaAjuste
         AddHandler g.DataBindingComplete, AddressOf AlCambiarGrilla
         AddHandler g.Resize, AddressOf AlCambiarGrilla
         AddHandler g.RowsAdded, AddressOf AlCambiarGrilla
         AddHandler g.ColumnAdded, AddressOf AlCambiarGrilla
+        AddHandler g.Disposed, AddressOf AlDisponerGrillaAjuste
         ProgramarAjusteGrilla(g)
+    End Sub
+
+    Private Shared Sub AlDisponerGrillaAjuste(ByVal sender As Object, ByVal e As EventArgs)
+        Dim g As DataGridView = TryCast(sender, DataGridView)
+        If g IsNot Nothing Then
+            _grillasPendientes.Remove(g)
+        End If
     End Sub
 
     Private Shared Sub AlCambiarGrilla(ByVal sender As Object, ByVal e As EventArgs)
@@ -1668,35 +1726,42 @@ Public Class Utilitarios
         End Try
     End Sub
 
-    <DllImport("kernel32.dll", EntryPoint:="SetProcessWorkingSetSize", ExactSpelling:=True, CharSet:=CharSet.Ansi, SetLastError:=True)>
-    Private Shared Function SetProcessWorkingSetSize(ByVal hProcess As IntPtr, ByVal dwMinimumWorkingSetSize As IntPtr, ByVal dwMaximumWorkingSetSize As IntPtr) As Boolean
+    Private Shared Function AcotarFechaPicker(ByVal dtp As DateTimePicker, ByVal fecha As DateTime) As DateTime
+        If fecha < dtp.MinDate Then Return dtp.MinDate
+        If fecha > dtp.MaxDate Then Return dtp.MaxDate
+        Return fecha
     End Function
 
     ''' <summary>
     ''' Asigna de forma segura un valor proveniente de base de datos a un DateTimePicker de Windows Forms,
-    ''' evitando excepciones NullReferenceException o InvalidCastException cuando el campo es DBNull o cadena vacía.
+    ''' evitando desfases de cultura y valores fuera de rango.
     ''' </summary>
     Public Shared Sub AsignarFechaSegura(ByVal dtp As DateTimePicker, ByVal valor As Object, Optional ByVal fechaFallback As DateTime? = Nothing)
+        If dtp Is Nothing OrElse dtp.IsDisposed Then Exit Sub
         Try
             If valor Is Nothing OrElse IsDBNull(valor) Then
-                If fechaFallback.HasValue Then dtp.Value = fechaFallback.Value
+                If fechaFallback.HasValue Then dtp.Value = AcotarFechaPicker(dtp, fechaFallback.Value)
+                Exit Sub
+            End If
+            If TypeOf valor Is DateTime Then
+                dtp.Value = AcotarFechaPicker(dtp, DirectCast(valor, DateTime))
                 Exit Sub
             End If
             Dim strVal As String = valor.ToString().Trim()
             If String.IsNullOrEmpty(strVal) Then
-                If fechaFallback.HasValue Then dtp.Value = fechaFallback.Value
+                If fechaFallback.HasValue Then dtp.Value = AcotarFechaPicker(dtp, fechaFallback.Value)
                 Exit Sub
             End If
             Dim d As DateTime
-            If DateTime.TryParse(strVal, d) Then
-                dtp.Value = d
+            If TryParseFechaExactaSeguro(strVal, d) Then
+                dtp.Value = AcotarFechaPicker(dtp, d)
             ElseIf fechaFallback.HasValue Then
-                dtp.Value = fechaFallback.Value
+                dtp.Value = AcotarFechaPicker(dtp, fechaFallback.Value)
             End If
         Catch
             If fechaFallback.HasValue Then
                 Try
-                    dtp.Value = fechaFallback.Value
+                    dtp.Value = AcotarFechaPicker(dtp, fechaFallback.Value)
                 Catch
                 End Try
             End If
@@ -1704,17 +1769,13 @@ Public Class Utilitarios
     End Sub
 
     ''' <summary>
-    ''' Fuerza la recolección de basura del Garbage Collector y reduce el conjunto de trabajo (Working Set)
-    ''' del proceso en memoria RAM al mínimo indispensable. Ideal al cerrar formularios, cambiar de ambiente o tras exportaciones grandes.
+    ''' Solicita una recolección ligera al liberar objetos COM pesados, sin vaciar el Working Set del sistema operativo.
     ''' </summary>
     Public Shared Sub OptimizarMemoria()
         Try
             GC.Collect()
             GC.WaitForPendingFinalizers()
             GC.Collect()
-            If Environment.OSVersion.Platform = PlatformID.Win32NT Then
-                SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, New IntPtr(-1), New IntPtr(-1))
-            End If
         Catch
         End Try
     End Sub
@@ -1722,7 +1783,7 @@ Public Class Utilitarios
     ''' <summary>
     ''' Libera de forma segura un objeto COM de Excel para evitar procesos huérfanos EXCEL.EXE en segundo plano.
     ''' </summary>
-    Public Shared Sub LiberarObjetoCom(ByVal obj As Object)
+    Public Shared Sub LiberarObjetoCom(ByRef obj As Object)
         Try
             If obj IsNot Nothing AndAlso Marshal.IsComObject(obj) Then
                 Marshal.FinalReleaseComObject(obj)
@@ -1797,7 +1858,7 @@ Public Class Utilitarios
     End Function
 
     ''' <summary>
-    ''' Intenta convertir de forma segura un objeto o texto a Double admitiendo cultura local e invariante.
+    ''' Intenta convertir de forma segura un objeto o texto a Double de manera determinista sin corromper '.' bajo es-CL.
     ''' </summary>
     Public Shared Function TrySafeDouble(ByVal valor As Object, ByRef resultado As Double) As Boolean
         resultado = 0.0
@@ -1806,18 +1867,47 @@ Public Class Utilitarios
             resultado = DirectCast(valor, Double)
             Return True
         End If
+        If TypeOf valor Is Single Then
+            resultado = Convert.ToDouble(DirectCast(valor, Single))
+            Return True
+        End If
         If TypeOf valor Is Decimal Then
             resultado = Convert.ToDouble(DirectCast(valor, Decimal))
             Return True
         End If
-        If TypeOf valor Is Integer Then
-            resultado = Convert.ToDouble(DirectCast(valor, Integer))
+        If TypeOf valor Is Integer OrElse TypeOf valor Is Long OrElse TypeOf valor Is Short Then
+            resultado = Convert.ToDouble(valor)
             Return True
         End If
-        Dim s As String = valor.ToString().Trim()
+
+        Dim s As String = valor.ToString().Trim().Replace(" ", String.Empty)
         If String.IsNullOrEmpty(s) Then Return False
-        If Double.TryParse(s, Globalization.NumberStyles.Any, Globalization.CultureInfo.CurrentCulture, resultado) Then Return True
-        Return Double.TryParse(s, Globalization.NumberStyles.Any, Globalization.CultureInfo.InvariantCulture, resultado)
+
+        Dim idxDot As Integer = s.LastIndexOf("."c)
+        Dim idxComma As Integer = s.LastIndexOf(","c)
+
+        If idxDot >= 0 AndAlso idxComma >= 0 Then
+            If idxComma > idxDot Then
+                s = s.Replace(".", String.Empty).Replace(","c, "."c)
+            Else
+                s = s.Replace(",", String.Empty)
+            End If
+        ElseIf idxComma >= 0 Then
+            Dim countComma As Integer = s.Count(Function(ch) ch = ","c)
+            If countComma > 1 Then
+                s = s.Replace(",", String.Empty)
+            Else
+                s = s.Replace(","c, "."c)
+            End If
+        ElseIf idxDot >= 0 Then
+            Dim countDot As Integer = s.Count(Function(ch) ch = "."c)
+            If countDot > 1 Then
+                s = s.Replace(".", String.Empty)
+            End If
+        End If
+
+        Const estiloInv As Globalization.NumberStyles = Globalization.NumberStyles.AllowLeadingSign Or Globalization.NumberStyles.AllowDecimalPoint
+        Return Double.TryParse(s, estiloInv, Globalization.CultureInfo.InvariantCulture, resultado)
     End Function
 
     ''' <summary>
@@ -1870,18 +1960,39 @@ Public Class Utilitarios
         cmd.Parameters.Add(par)
     End Sub
 
+    Private Shared ReadOnly _formatosFechaExactos As String() = {
+        "dd-MM-yyyy", "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy HH:mm",
+        "dd-MM-yy", "dd-MM-yy HH:mm:ss", "dd-MM-yy HH:mm",
+        "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm",
+        "yyyy-MM-ddTHH:mm:ss", "yyyyMMdd",
+        "dd/MM/yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm"
+    }
+
     ''' <summary>
-    ''' Parsea de forma segura un DateTime desde objetos/cadenas/DataRowView sin lanzar InvalidCastException.
+    ''' Parsea una fecha de texto priorizando formatos corporativos dd-MM-yyyy e ISO antes que la cultura del equipo.
+    ''' </summary>
+    Public Shared Function TryParseFechaExactaSeguro(ByVal texto As String, ByRef fecha As DateTime) As Boolean
+        fecha = DateTime.MinValue
+        If String.IsNullOrWhiteSpace(texto) Then Return False
+        Dim s As String = texto.Trim()
+        If DateTime.TryParseExact(s, _formatosFechaExactos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.AllowWhiteSpaces, fecha) Then
+            Return True
+        End If
+        If DateTime.TryParse(s, Globalization.CultureInfo.CurrentCulture, Globalization.DateTimeStyles.AllowWhiteSpaces, fecha) Then
+            Return True
+        End If
+        Return DateTime.TryParse(s, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.AllowWhiteSpaces, fecha)
+    End Function
+
+    ''' <summary>
+    ''' Parsea de forma segura un DateTime desde objetos/cadenas/DataRowView sin desfases de cultura ni InvalidCastException.
     ''' </summary>
     Public Shared Function ObtenerFechaSegura(ByVal valor As Object, Optional ByVal defecto As DateTime = Nothing) As DateTime
         Dim fallback As DateTime = If(defecto = DateTime.MinValue, DateTime.Today, SafeSqlDateTime(defecto))
         If valor Is Nothing OrElse IsDBNull(valor) Then Return fallback
         If TypeOf valor Is DateTime Then Return SafeSqlDateTime(DirectCast(valor, DateTime))
         Dim parsed As DateTime
-        If DateTime.TryParse(valor.ToString().Trim(), Globalization.CultureInfo.CurrentCulture, Globalization.DateTimeStyles.None, parsed) Then
-            Return SafeSqlDateTime(parsed)
-        End If
-        If DateTime.TryParse(valor.ToString().Trim(), Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, parsed) Then
+        If TryParseFechaExactaSeguro(valor.ToString(), parsed) Then
             Return SafeSqlDateTime(parsed)
         End If
         Return fallback
@@ -1899,7 +2010,7 @@ Public Class Utilitarios
         Return v.ToString().Trim()
     End Function
 
-    Private Shared ReadOnly _grillasConSelectorGantt As New HashSet(Of Integer)()
+    Private Shared ReadOnly _grillasConSelectorGantt As New HashSet(Of DataGridView)()
 
     ''' <summary>
     ''' Agrega o sincroniza la columna checkbox "colSelGantt" (mostrada primero por DisplayIndex = 0 sin alterar los índices 0..N de las columnas existentes)
@@ -1945,9 +2056,8 @@ Public Class Utilitarios
             Next
         End If
 
-        Dim keyHash As Integer = Runtime.CompilerServices.RuntimeHelpers.GetHashCode(dgv)
-        If Not _grillasConSelectorGantt.Contains(keyHash) Then
-            _grillasConSelectorGantt.Add(keyHash)
+        If Not _grillasConSelectorGantt.Contains(dgv) Then
+            _grillasConSelectorGantt.Add(dgv)
             AddHandler dgv.CellClick, Sub(sender, e)
                                           If e.RowIndex < 0 OrElse e.ColumnIndex < 0 Then Exit Sub
                                           Dim g As DataGridView = DirectCast(sender, DataGridView)
@@ -1984,7 +2094,8 @@ Public Class Utilitarios
                                           e.ThrowException = False
                                       End Sub
             AddHandler dgv.Disposed, Sub(sender, e)
-                                         _grillasConSelectorGantt.Remove(Runtime.CompilerServices.RuntimeHelpers.GetHashCode(sender))
+                                         Dim g As DataGridView = TryCast(sender, DataGridView)
+                                         If g IsNot Nothing Then _grillasConSelectorGantt.Remove(g)
                                      End Sub
         End If
     End Sub
@@ -2098,7 +2209,7 @@ Public Class Utilitarios
             End If
         Catch
         End Try
-        Return "2026.3.0"
+        Return "2026.3.1"
     End Function
 
     ''' <summary>

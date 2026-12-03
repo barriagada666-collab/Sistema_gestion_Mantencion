@@ -4,6 +4,16 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.1] — 2026-12-03
+
+### Endurecimiento de Seguridad, Estabilización de Formularios y Limpieza Integral (.NET 11)
+- **Seguridad y Protección de Credenciales (DPAPI + Fail-Closed):** Cifrado mediante Windows DPAPI (`ProtectedData` por usuario actual) para configuraciones de conexión personalizadas, preservación estricta de opciones TLS en cadena de conexión, protección fail-closed y bloqueo anti-escalamiento de privilegios en administración de usuarios, personal, auditoría y configuración de servidor.
+- **Integridad de Datos y Backend:** Conversión integral de conexiones manuales a bloques deterministas `Using SqlConnection` en `Conexion`, `Nodo`, `OT`, `MantPreventiva` y `FrmResumenes`; análisis invariante a cultura regional (`InvariantCulture`) para decimales/fechas y sanitización de fórmulas Excel y XML.
+- **Auditoría Completa UI/UX y Depuración (`40` Formularios Activos):** Eliminación del visor legado de reportes sin uso, corrección de solapamientos de controles y encabezados, adición de iconos, `ToolTip`s descriptivos, atajos `Esc`/`Enter` y validaciones de permisos de escritura en mantenedores y buscadores; incorporación de temporizadores *debounce* en consultas jerárquicas y de Carta Gantt.
+- **Documentación, Capturas y Empaquetado Zero-Dependency:** Actualización de los 4 gráficos HiDPI del instalador, unificación de las 40 capturas visuales y carrusel animado (`carrusel_mockups.gif`) exclusivamente bajo estética **Windows 10/11**, y compilación limpia en **Debug**, **Release** (`.NET 11`) e **Inno Setup 7** (`0` errores, `0` advertencias, `0` logs de error).
+
+---
+
 ## [2026.3.0] — 2026-12-01
 
 ### Migración Completa a .NET 11 e Inno Setup 7 (Zero-Dependency + Paquete Portable)

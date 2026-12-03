@@ -127,14 +127,14 @@ Public Class FrmInfOT
         Try
             arbol5.BeginUpdate()
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO(nodoRaiz)
             arbol5.Nodes.Clear()
             arbol5.Nodes.Add(nodoRaiz)
             OT.CrgCmbTipoDet(cmbTipoTrabajoInfOt)
             cargo.crgTipoInter(cmbTipoDetencion)
 
-            Utilitarios.InicializarRangoMesActual(fecha_ini_inf_ot, fecha_fin_inf_ot)
+            Utilitarios.InicializarRangoPorDefecto(fecha_ini_inf_ot, fecha_fin_inf_ot)
             GrpFiltroFechas.Visible = True
             Label1.Visible = True
             fecha_ini_inf_ot.Visible = True
@@ -173,6 +173,9 @@ Public Class FrmInfOT
         chkTodasFechas.Enabled = modoFechas
         chkFiltroPlanta.Enabled = modoFechas
         If Not modoFechas Then
+            If chkFiltroPlanta.Checked Then chkFiltroPlanta.Checked = False
+            arbol5.Enabled = True
+            txtBuscarNodo5.Enabled = True
             chkPendientes.Enabled = False
             chkConDetencion.Enabled = False
             chkTipoDetencion.Enabled = False
@@ -312,9 +315,9 @@ Public Class FrmInfOT
                     grillaInfOt.SuspendLayout()
                     Try
                         grillaInfOt.DataSource = DST_OT.Tables(0)
-                        grillaInfOt.Columns.Add("Personal_1", "Personal_1")
-                        grillaInfOt.Columns.Add("Personal_2", "Personal_2")
-                        grillaInfOt.Columns.Add("Personal_3", "Personal_3")
+                        grillaInfOt.Columns.Add("Personal_1", "Personal 1")
+                        grillaInfOt.Columns.Add("Personal_2", "Personal 2")
+                        grillaInfOt.Columns.Add("Personal_3", "Personal 3")
                         formato_grid.grillasOT(grillaInfOt)
                         AsignarPersonalGrilla(DST_PER)
                         Utilitarios.AjustarColumnasGrilla(grillaInfOt)
@@ -358,9 +361,9 @@ Public Class FrmInfOT
                         grillaInfOt.SuspendLayout()
                         Try
                             grillaInfOt.DataSource = DST_OT.Tables(0)
-                            grillaInfOt.Columns.Add("Personal_1", "Personal_1")
-                            grillaInfOt.Columns.Add("Personal_2", "Personal_2")
-                            grillaInfOt.Columns.Add("Personal_3", "Personal_3")
+                            grillaInfOt.Columns.Add("Personal_1", "Personal 1")
+                            grillaInfOt.Columns.Add("Personal_2", "Personal 2")
+                            grillaInfOt.Columns.Add("Personal_3", "Personal 3")
                             formato_grid.grillasOT(grillaInfOt)
                             AsignarPersonalGrilla(DST_PER)
                             Utilitarios.AjustarColumnasGrilla(grillaInfOt)
@@ -379,8 +382,15 @@ Public Class FrmInfOT
             RegistroErrores.MostrarYRegistrar(ex, "Informe Órdenes de Trabajo (Buscar OT)", True, Me)
         Finally
             Cursor = Cursors.Default
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub chkPendientes_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkPendientes.CheckedChanged
+        If chkPendientes.Checked Then chkNulas.Checked = False
+    End Sub
+
+    Private Sub chkNulas_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkNulas.CheckedChanged
+        If chkNulas.Checked Then chkPendientes.Checked = False
     End Sub
 
     Private Sub chkTipoTrabajo_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkTipoTrabajo.CheckedChanged
@@ -485,8 +495,10 @@ Public Class FrmInfOT
         If e.RowIndex < 0 OrElse e.RowIndex >= grillaInfOt.RowCount Then Exit Sub
         Dim valOt = grillaInfOt.Rows(e.RowIndex).Cells(0).Value
         If valOt Is Nothing OrElse IsDBNull(valOt) OrElse String.IsNullOrWhiteSpace(valOt.ToString()) Then Exit Sub
-        FrmDetalleOt.num_ot = valOt.ToString().Trim()
-        FrmDetalleOt.Show()
+        Using dlg As New FrmDetalleOt()
+            dlg.num_ot = valOt.ToString().Trim()
+            dlg.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub chkFiltroPlanta_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkFiltroPlanta.CheckedChanged

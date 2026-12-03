@@ -27,6 +27,9 @@ Public Class FrmCartaGantt
     Private _fechaBaseDesde As DateTime = DateTime.Today
     Private _fechaBaseHasta As DateTime = DateTime.Today
     Private _ultimoTituloBase As String = "Carta Gantt de Mantención"
+    Private _timerFiltros As Timer
+    Private Shared ReadOnly _fntCeldaGantt As New Font("Segoe UI", 8.0F, FontStyle.Bold)
+    Private Shared ReadOnly _fntEstado As New Font("Segoe UI", 8.5F, FontStyle.Bold)
 
     Private Sub FrmCartaGantt_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
@@ -34,6 +37,11 @@ Public Class FrmCartaGantt
         Dim informes As New Informes()
 
         Try
+            If _timerFiltros Is Nothing Then
+                _timerFiltros = New Timer() With {.Interval = 250}
+                AddHandler _timerFiltros.Tick, AddressOf TimerFiltros_Tick
+            End If
+            Me.CancelButton = btnSalirGantt
             grillaInfoGantt.SuspendLayout()
             grillaGraficoGantt.SuspendLayout()
             Utilitarios.HabilitarDobleBuffer(grillaInfoGantt)
@@ -58,13 +66,7 @@ Public Class FrmCartaGantt
             cmbFiltroEstado.SelectedIndex = 0
             _cargandoControles = False
 
-            If form = "FrmInfMantPrev" Then
-                RecargarDesdeOrigen()
-            ElseIf form = "FrmInfMantPrevCiclosMaq" Then
-                RecargarDesdeOrigen()
-            Else
-                RecargarDesdeOrigen()
-            End If
+            RecargarDesdeOrigen()
 
             AjustarProporcionSplitters()
         Catch ex As Exception
@@ -74,8 +76,15 @@ Public Class FrmCartaGantt
             grillaGraficoGantt.ResumeLayout(False)
             grillaInfoGantt.ResumeLayout(False)
             Me.ResumeLayout(True)
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub FrmCartaGantt_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _timerFiltros IsNot Nothing Then
+            _timerFiltros.Stop()
+            _timerFiltros.Dispose()
+            _timerFiltros = Nothing
+        End If
     End Sub
 
     Public Sub RecargarDesdeOrigen()
@@ -318,8 +327,6 @@ Public Class FrmCartaGantt
             Dim esCulture As New Globalization.CultureInfo("es-CL")
             Dim totalDiasCols As Integer = CInt(DateDiff(DateInterval.Day, fechaIni, fechaFin)) + 1
             Dim colsGantt As New List(Of DataGridViewColumn)(Math.Max(1, totalDiasCols))
-            Dim fntCeldaGantt As New Font("Segoe UI", 8.0F, FontStyle.Bold)
-            Dim fntEstado As New Font("Segoe UI", 8.5F, FontStyle.Bold)
 
             While diaCursor <= fechaFin
                 Dim diaSem As String = ObtenerAbrevDia(diaCursor.DayOfWeek)
@@ -336,7 +343,7 @@ Public Class FrmCartaGantt
                     .SortMode = DataGridViewColumnSortMode.NotSortable
                 }
                 colG.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
-                colG.DefaultCellStyle.Font = fntCeldaGantt
+                colG.DefaultCellStyle.Font = _fntCeldaGantt
 
                 colsGantt.Add(colG)
                 colPorFecha(diaCursor.Date) = colIdx
@@ -396,7 +403,7 @@ Public Class FrmCartaGantt
                 Dim esVencido As Boolean = (Not esTerm) AndAlso (reg.FechaTermino.Date < hoy)
                 Dim colorBarra As Color = If(esTerm, colorTerminado, If(esVencido, colorVencido, colorPendiente))
 
-                rowInfo.Cells(8).Style.Font = fntEstado
+                rowInfo.Cells(8).Style.Font = _fntEstado
                 If esTerm Then
                     rowInfo.Cells(8).Style.ForeColor = colorTerminado
                 ElseIf esVencido Then
@@ -633,19 +640,33 @@ Public Class FrmCartaGantt
         End Try
     End Sub
 
+    Private Sub ReiniciarDebounceFiltros()
+        If _timerFiltros IsNot Nothing Then
+            _timerFiltros.Stop()
+            _timerFiltros.Start()
+        Else
+            AplicarFiltrosYRenderizar()
+        End If
+    End Sub
+
+    Private Sub TimerFiltros_Tick(ByVal sender As Object, ByVal e As EventArgs)
+        If _timerFiltros IsNot Nothing Then _timerFiltros.Stop()
+        AplicarFiltrosYRenderizar()
+    End Sub
+
     Private Sub txtBuscarNumMp_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarNumMp.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub txtBuscarIdCiclo_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarIdCiclo.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub txtBuscarGantt_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarGantt.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub cmbFiltroEstado_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles cmbFiltroEstado.SelectedIndexChanged

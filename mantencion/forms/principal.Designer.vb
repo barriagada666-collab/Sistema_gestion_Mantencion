@@ -42,6 +42,7 @@ Partial Class principal
         Me.GestiónDatosTécnicosToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.AsocDatosTécnicosItemsToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.PersonalToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
+        Me.CalendarioTurnosToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.ItemsToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.PlantaToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.SeccionesToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
@@ -154,19 +155,21 @@ Partial Class principal
         '
         'PorMaquinaToolStripMenuItem
         '
+        Me.PorMaquinaToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.Ícono__Gantt
         Me.PorMaquinaToolStripMenuItem.Name = "PorMaquinaToolStripMenuItem"
         Me.PorMaquinaToolStripMenuItem.Size = New System.Drawing.Size(210, 22)
         Me.PorMaquinaToolStripMenuItem.Text = "Máquina Individual"
         '
         'VariasMaquinasToolStripMenuItem
         '
+        Me.VariasMaquinasToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.Ícono__Gantt
         Me.VariasMaquinasToolStripMenuItem.Name = "VariasMaquinasToolStripMenuItem"
         Me.VariasMaquinasToolStripMenuItem.Size = New System.Drawing.Size(210, 22)
         Me.VariasMaquinasToolStripMenuItem.Text = "Varias Máquinas"
         '
         'MantenedorToolStripMenuItem
         '
-        Me.MantenedorToolStripMenuItem.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.NodosToolStripMenuItem, Me.PersonalToolStripMenuItem, Me.ItemsToolStripMenuItem, Me.UsuariosToolStripMenuItem, Me.ToolStripSeparatorMantenedor, Me.ConfigurarServidorToolStripMenuItem})
+        Me.MantenedorToolStripMenuItem.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.NodosToolStripMenuItem, Me.PersonalToolStripMenuItem, Me.CalendarioTurnosToolStripMenuItem, Me.ItemsToolStripMenuItem, Me.UsuariosToolStripMenuItem, Me.ToolStripSeparatorMantenedor, Me.ConfigurarServidorToolStripMenuItem, Me.VerRegistroErroresToolStripMenuItem})
         Me.MantenedorToolStripMenuItem.Name = "MantenedorToolStripMenuItem"
         Me.MantenedorToolStripMenuItem.Size = New System.Drawing.Size(115, 22)
         Me.MantenedorToolStripMenuItem.Text = "Mantenedores"
@@ -183,6 +186,13 @@ Partial Class principal
         Me.ConfigurarServidorToolStripMenuItem.Size = New System.Drawing.Size(260, 22)
         Me.ConfigurarServidorToolStripMenuItem.Text = "Configurar Servidor BD..."
         '
+        'VerRegistroErroresToolStripMenuItem
+        '
+        Me.VerRegistroErroresToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.notas
+        Me.VerRegistroErroresToolStripMenuItem.Name = "VerRegistroErroresToolStripMenuItem"
+        Me.VerRegistroErroresToolStripMenuItem.Size = New System.Drawing.Size(260, 22)
+        Me.VerRegistroErroresToolStripMenuItem.Text = "Ver Registro de Errores"
+        '
         'NodosToolStripMenuItem
         '
         Me.NodosToolStripMenuItem.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.MantenedorItemsMaquinasToolStripMenuItem, Me.GestiónDatosTécnicosToolStripMenuItem, Me.AsocDatosTécnicosItemsToolStripMenuItem})
@@ -193,18 +203,21 @@ Partial Class principal
         '
         'MantenedorItemsMaquinasToolStripMenuItem
         '
+        Me.MantenedorItemsMaquinasToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.icono_dock_bol_museo
         Me.MantenedorItemsMaquinasToolStripMenuItem.Name = "MantenedorItemsMaquinasToolStripMenuItem"
         Me.MantenedorItemsMaquinasToolStripMenuItem.Size = New System.Drawing.Size(280, 22)
         Me.MantenedorItemsMaquinasToolStripMenuItem.Text = "Mantenedor Nodos / Máquinas"
         '
         'GestiónDatosTécnicosToolStripMenuItem
         '
+        Me.GestiónDatosTécnicosToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.notas
         Me.GestiónDatosTécnicosToolStripMenuItem.Name = "GestiónDatosTécnicosToolStripMenuItem"
         Me.GestiónDatosTécnicosToolStripMenuItem.Size = New System.Drawing.Size(280, 22)
         Me.GestiónDatosTécnicosToolStripMenuItem.Text = "Gestión Datos Técnicos"
         '
         'AsocDatosTécnicosItemsToolStripMenuItem
         '
+        Me.AsocDatosTécnicosItemsToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.checklist
         Me.AsocDatosTécnicosItemsToolStripMenuItem.Name = "AsocDatosTécnicosItemsToolStripMenuItem"
         Me.AsocDatosTécnicosItemsToolStripMenuItem.Size = New System.Drawing.Size(280, 22)
         Me.AsocDatosTécnicosItemsToolStripMenuItem.Text = "Asociar Datos Técnicos / Nodos"
@@ -215,6 +228,13 @@ Partial Class principal
         Me.PersonalToolStripMenuItem.Name = "PersonalToolStripMenuItem"
         Me.PersonalToolStripMenuItem.Size = New System.Drawing.Size(210, 22)
         Me.PersonalToolStripMenuItem.Text = "Personal"
+        '
+        'CalendarioTurnosToolStripMenuItem
+        '
+        Me.CalendarioTurnosToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.Plan_Ciclos_16x16
+        Me.CalendarioTurnosToolStripMenuItem.Name = "CalendarioTurnosToolStripMenuItem"
+        Me.CalendarioTurnosToolStripMenuItem.Size = New System.Drawing.Size(210, 22)
+        Me.CalendarioTurnosToolStripMenuItem.Text = "Calendario de Turnos"
         '
         'ItemsToolStripMenuItem
         '
@@ -229,7 +249,7 @@ Partial Class principal
         Me.PlantaToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.icono_fabrica_ezg_2
         Me.PlantaToolStripMenuItem.Name = "PlantaToolStripMenuItem"
         Me.PlantaToolStripMenuItem.Size = New System.Drawing.Size(150, 22)
-        Me.PlantaToolStripMenuItem.Text = "Planta"
+        Me.PlantaToolStripMenuItem.Text = "Plantas"
         '
         'SeccionesToolStripMenuItem
         '
@@ -255,6 +275,7 @@ Partial Class principal
         '
         'AdministraciónUsuariosToolStripMenuItem
         '
+        Me.AdministraciónUsuariosToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.Nuevo_Usuario
         Me.AdministraciónUsuariosToolStripMenuItem.Name = "AdministraciónUsuariosToolStripMenuItem"
         Me.AdministraciónUsuariosToolStripMenuItem.Size = New System.Drawing.Size(240, 22)
         Me.AdministraciónUsuariosToolStripMenuItem.Text = "Administración Usuarios"
@@ -350,7 +371,7 @@ Partial Class principal
         Me.lblServidorEstado.Name = "lblServidorEstado"
         Me.lblServidorEstado.Padding = New System.Windows.Forms.Padding(6, 0, 8, 0)
         Me.lblServidorEstado.Size = New System.Drawing.Size(280, 18)
-        Me.lblServidorEstado.Text = "Conectado a Servidor: SrvMagicInfo - BD: mantencion"
+        Me.lblServidorEstado.Text = "Verificando conexión SQL..."
         Me.lblServidorEstado.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         '
         'lblEspacioEstado
@@ -372,7 +393,7 @@ Partial Class principal
         Me.lblVersionEstado.Name = "lblVersionEstado"
         Me.lblVersionEstado.Padding = New System.Windows.Forms.Padding(6, 0, 10, 0)
         Me.lblVersionEstado.Size = New System.Drawing.Size(78, 18)
-        Me.lblVersionEstado.Text = "v2026.2.0"
+        Me.lblVersionEstado.Text = "v2026.3.1"
         Me.lblVersionEstado.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         Me.lblVersionEstado.ToolTipText = "Versión instalada del sistema (clic para ver Acerca de)"
         '
@@ -427,6 +448,7 @@ Partial Class principal
     Friend WithEvents CerrarSesiónToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents SalirToolStripMenuItem1 As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents PersonalToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
+    Friend WithEvents CalendarioTurnosToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents AuditoriaToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents AuditoriaDeOperacionesToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents MantenedorItemsMaquinasToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
