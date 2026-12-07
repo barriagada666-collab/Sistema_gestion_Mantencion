@@ -4,8 +4,8 @@ Paquetes **100% autocontenidos (Zero-Dependency)** exclusivos para **Windows 10 
 
 | Archivo | Modalidad | Formato | Tamaño | SHA-256 Oficial |
 | :--- | :--- | :---: | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.3.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | `44.00 MB` | `A5B52AAA018DFACC65AD8FA732C6D1DEDA2C9188350BBB0B18FD93EAC61AA8D1` |
-| `Sistema_Mantencion_v2026.3.3_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | `59.06 MB` | `A4F4D8AE5A9B0C6CC16642ED338BC5FCFF1F4151AB3C503C4A20D8F6EC093DEA` |
+| `Instalador_Sistema_Mantencion_v2026.3.3.exe` | **Instalador Windows (Inno Setup 7)** | `.exe` | `44.00 MB` | `86C6F0CC2125D085C4EEB0FCE046103EF161FDB7432EA224B82DC7D6E2938ADB` |
+| `Sistema_Mantencion_v2026.3.3_Portable_x64.zip` | **Paquete Portable (Zero-Dependency)** | `.zip` | `59.06 MB` | `57E80825EBE4CB697CE8C49C58E18AB33D3633FFD6904C323675F4FEAD4728BF` |
 
 ## 🚀 Uso Rápido (Windows 64 bits)
 - **Instalador (`.exe`):** Ejecute `Instalador_Sistema_Mantencion_v2026.3.3.exe` (soporta `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` para despliegue masivo y registra automáticamente la versión y fecha/hora exacta de instalación en **Acerca de**). Incluye `Configurar Servidor SQL.exe` en la carpeta de instalación y Menú Inicio.
