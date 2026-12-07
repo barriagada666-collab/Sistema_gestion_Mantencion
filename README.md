@@ -1,73 +1,100 @@
 <div align="center">
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/barriagada666-collab/Sistema_gestion_Mantencion/migracion-net11/mantencion/installer_art/cambiaso_logo_nuevo.png" alt="Cambiaso Hnos. S.A.C." width="260" />
+</p>
+
 # Sistema de Gestión Departamento Mantención
 ### Cambiaso Hnos. S.A.C. — División de Mantención Industrial
+**Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
 
-**Versión estable LTS: `v2026.2.3` · .NET 8 LTS · Windows 10/11 (64 bits)**
+[![CI/CD (.NET 11)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml/badge.svg?branch=migracion-net11)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml)
+[![Último Release](https://img.shields.io/badge/Release-v2026.3.3%20(.NET%2011)-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.3)
+[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.3)
+[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
-[![Versión LTS](https://img.shields.io/badge/Versi%C3%B3n-v2026.2.3%20LTS-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.2.3)
-[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(x64)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.2.3)
-[![.NET 8 LTS](https://img.shields.io/badge/.NET-8%20LTS-512BD4.svg)](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
-
-[⬇️ Descargar instalador v2026.2.3](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.2.3/Instalador_Sistema_Mantencion_v2026.2.3.exe) · [Ver release y todos sus archivos](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.2.3)
+<p align="center">
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.3/Instalador_Sistema_Mantencion_v2026.3.3.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.3-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows v2026.3.3" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.3/Sistema_Mantencion_v2026.3.3_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.3-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable v2026.3.3" /></a>
+</p>
 
 </div>
 
 ---
 
-## Descripción
+## 📌 Descripción General y Ramas del Repositorio
 
-Aplicación corporativa de escritorio para administrar las operaciones de mantención industrial de Cambiaso Hnos. S.A.C. Esta rama `main` conserva la línea estable **LTS basada en .NET 8**. Incluye herramientas para órdenes de trabajo, mantención preventiva, planificación Carta Gantt, activos, personal, turnos y auditoría.
+El **Sistema de Gestión Departamento Mantención** es una aplicación corporativa de escritorio para **Windows 10 y Windows 11 (64 bits)** diseñada para planificar, registrar, ejecutar y controlar las operaciones de mantenimiento correctivo y preventivo, Carta Gantt, inventario jerárquico de equipos y gestión de personal técnico de **Cambiaso Hnos. S.A.C.**
 
-## Release estable
+- 🚀 **Línea Principal Activa ([`migracion-net11`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/tree/migracion-net11)) — `v2026.3.3`:** Migración completa a **Microsoft .NET 11 + Inno Setup 7** (`Zero-Dependency`), paquete portable (`portable.mode`), utilidad independiente **`Configurar Servidor SQL.exe`** en la carpeta de instalación/portable, selector pre-login de entorno y aislamiento DPAPI `.dpapi.cfg`.
+- 🏛️ **Código Histórico en `main` (`.NET 8 LTS`):** Esta rama `main` conserva el código fuente de referencia **`.NET 8 LTS` (`v2026.2.3`)**; los instaladores y paquetes portables oficiales actuales se generan directamente desde [`migracion-net11`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/tree/migracion-net11).
 
-### `v2026.2.3 LTS`
+---
 
-- **Plataforma:** Windows 10/11 de 64 bits.
-- **Runtime:** .NET 8 LTS; distribución autocontenida, sin requerir instalar el runtime por separado.
-- **Instalador:** Inno Setup 6.
-- **Requisito de operación:** acceso a la red corporativa para conectarse al servicio de datos.
+## 📦 Descarga Oficial Vigente (`v2026.3.3` · `.NET 11` + `Inno Setup 7`)
 
-| Archivo | Tamaño | SHA-256 | Descarga |
-| :--- | :---: | :--- | :--- |
-| `Instalador_Sistema_Mantencion_v2026.2.3.exe` | 41.47 MB | `64A25499BA2C14A0DA1E286647A920698BB925322B7F8ABCB856A499798FAD2A` | [Descargar instalador](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.2.3/Instalador_Sistema_Mantencion_v2026.2.3.exe) |
-| `Sistema.Gestion.Mantencion.2026.2.3.nupkg` | 2.24 MB | `9A4B431BC4346F2151C547999B2F6EF2B18C710E675C397C9B256E84DE8C1B0A` | [Descargar paquete NuGet](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.2.3/Sistema.Gestion.Mantencion.2026.2.3.nupkg) |
+> **100% Zero-Dependency:** Incluye el runtime `.NET 11` completo. No requiere instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office.
 
-Los hashes SHA-256 permiten verificar la integridad de los archivos descargados. También están publicados en el [release oficial](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.2.3) (`checksums_sha256.txt`).
+| Modalidad | Archivo | Tamaño | Descarga |
+| :--- | :--- | :---: | :--- |
+| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.3.exe` | `44.00 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.3/Instalador_Sistema_Mantencion_v2026.3.3.exe) |
+| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.3_Portable_x64.zip` | `59.06 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.3/Sistema_Mantencion_v2026.3.3_Portable_x64.zip) |
 
-## Instalación
+<details>
+<summary>🔐 Verificación de Integridad Oficial (SHA-256 · v2026.3.3)</summary>
 
-1. Descargue `Instalador_Sistema_Mantencion_v2026.2.3.exe` desde el release oficial.
-2. Ejecute el instalador y siga las instrucciones en español. Para despliegue desatendido puede usar `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
-3. Conéctese a la red corporativa e inicie sesión con sus credenciales habilitadas.
+| Archivo | Tamaño exacto | SHA-256 |
+| :--- | :---: | :--- |
+| `Instalador_Sistema_Mantencion_v2026.3.3.exe` | `46,136,000 bytes` | `86C6F0CC2125D085C4EEB0FCE046103EF161FDB7432EA224B82DC7D6E2938ADB` |
+| `Sistema_Mantencion_v2026.3.3_Portable_x64.zip` | `61,929,950 bytes` | `57E80825EBE4CB697CE8C49C58E18AB33D3633FFD6904C323675F4FEAD4728BF` |
 
-La aplicación registra la versión instalada y la fecha/hora de instalación, visibles desde **Acerca de**. La configuración de conectividad está reservada a usuarios administradores.
+También disponible en [`Instalador/checksums_sha256.txt`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/Instalador/checksums_sha256.txt) y en el [Release `v2026.3.3`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.3).
 
-## Funcionalidades
+</details>
 
-- Gestión de órdenes de trabajo y seguimiento de su ejecución.
-- Mantención preventiva, planificación de ciclos y Carta Gantt.
-- Administración de activos y fichas técnicas.
-- Gestión de personal, cargos, secciones y turnos.
-- Informes y auditoría de operaciones.
+---
 
-## Documentación
+## ⚙️ Novedades y Capacidades (`v2026.3.3`)
 
-- [Manual funcional del usuario](docs/MANUAL_FUNCIONAL.md)
-- [Guía de despliegue e instalación](docs/GUIA_DESPLIEGUE.md)
-- [Guía de compilación](docs/GUIA_COMPILACION.md)
-- [Historial de cambios](CHANGELOG.md)
-- [Instaladores oficiales](Instalador/README.md)
+- **Utilidad Independiente `Configurar Servidor SQL.exe`:** Incluida directamente en la carpeta de instalación y paquete portable (con acceso directo en Menú Inicio) compartiendo el runtime `.NET 11`; permite probar y cambiar la conexión corporativa por GUI o CLI (`--produccion`, `--pruebas`, `--original`) sincronizada mediante cifrado **Windows DPAPI** (`.dpapi.cfg`).
+- **Selector de Conexión Pre-Login:** Permite elegir entorno de conexión antes de autenticarse desde **Inicio de Sesión** junto con normalización explícita TLS y manejo seguro de errores de cadena de conexión.
+- **Módulos Operativos Completos:** Órdenes de Trabajo (OT), Mantención Preventiva, Planificador Masivo de Ciclos, Carta Gantt multi-año, Gestión Integral de Personal (CRUD completo y acciones por lotes), Árbol de Activos/Fichas Técnicas, Calendario de Turnos, Informes KPI con exportación a **Excel** y **PDF**, Auditoría y Seguridad fail-closed con 21 permisos granulares.
 
-## Rama LTS
+---
 
-Este README corresponde a [`main`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/tree/main), la línea LTS `v2026.2.3` sobre .NET 8. La línea de desarrollo más reciente se encuentra en [`migracion-net11`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/tree/migracion-net11).
+## 🖼️ Vista Previa del Sistema (`.NET 11`)
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/barriagada666-collab/Sistema_gestion_Mantencion/migracion-net11/docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.3 (.NET 11)" width="880" />
+</p>
+
+> 📸 Consulte las 40 capturas completas en el [README de la rama `migracion-net11`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/README.md).
+
+---
+
+## 💻 Instalación Rápida en Windows (`64 bits`)
+
+- **Instalador Estándar (`Inno Setup 7`):** Ejecute `Instalador_Sistema_Mantencion_v2026.3.3.exe` (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` e incluye `Configurar Servidor SQL.exe`).
+- **Paquete Portable (`portable.mode`):** Descomprima `Sistema_Mantencion_v2026.3.3_Portable_x64.zip` en una carpeta escribible y ejecute `Sistema de Gestion Mantencion.exe` o `Configurar Servidor SQL.exe`.
+
+---
+
+## 📚 Documentación (Rama `migracion-net11`)
+
+- 🏗️ [Documentación Técnica y Arquitectura](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/docs/ARQUITECTURA_TECNICA.md)
+- 📘 [Manual Funcional del Usuario](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/docs/MANUAL_FUNCIONAL.md)
+- 🛠️ [Guía de Compilación, Versionado y Pruebas](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/docs/GUIA_COMPILACION.md)
+- 🚀 [Guía de Despliegue e Instalación](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/docs/GUIA_DESPLIEGUE.md)
+- 📜 [Historial de Cambios (`CHANGELOG.md`)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/CHANGELOG.md)
+- 📦 [Paquetes Oficiales (`Instalador/README.md`)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/blob/migracion-net11/Instalador/README.md)
 
 ---
 
 <div align="center">
 
-**Cambiaso Hnos. S.A.C. — División de Mantención Industrial**  
+## 👷 Créditos
+
+**Cambiaso Hnos. S.A.C.** — *División de Mantención Industrial*  
 Desarrollado y mantenido por **Boris Arriagada**
 
 </div>
