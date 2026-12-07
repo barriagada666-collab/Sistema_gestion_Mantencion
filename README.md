@@ -92,8 +92,8 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.4.exe` | `46,138,777 bytes` | `52799F92F91CD1462A7865919C5B1CA364C6C939CEF79FE939D3568170A55805` |
-| `Sistema_Mantencion_v2026.3.4_Portable_x64.zip` | `61,931,707 bytes` | `AA27ED67CA66FFFE7853922F897F304E9129B95B716C515FDA93FBD354E02F06` |
+| `Instalador_Sistema_Mantencion_v2026.3.4.exe` | `46,138,772 bytes` | `A73F92EA7A551ABD21EABDB28484BA684DB58A927005A9F533830D2B4A96770C` |
+| `Sistema_Mantencion_v2026.3.4_Portable_x64.zip` | `61,931,563 bytes` | `04E2B8E1621E2B2C7243271F471BA096E562204A28E29FD7D02FCD45E0CF3523` |
 
 También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.4`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.4).
 
