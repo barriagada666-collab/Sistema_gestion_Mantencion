@@ -4,6 +4,15 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.4] — 2026-12-07
+
+### Inicio de Sesión Simplificado y Menú Contextual Ver/Editar OT en Informes
+- **Inicio de Sesión Limpio:** Se retiró el selector de servidor/base de datos y el botón de configuración de red de la ventana de **Inicio de Sesión** (`Login`), dejando la pantalla compacta y canalizando el ajuste externo hacia **`Configurar Servidor SQL.exe`** (y la administración interna hacia **Mantenedores → Configurar Servidor BD**).
+- **Menú Contextual con Clic Derecho en Informe y Detalles de OT:** Implementación centralizada en `OT.ConfigurarMenuContextualOt` sobre `FrmInfOT` y los 6 formularios de detalle de resumen (`FrmDetalleOTDia`, `FrmDetalleOtEstado`, `FrmDetalleOtPendientes`, `FrmDetalleOTPorTecnico`, `FrmDetalleOtTipoFalla`, `FrmDetalleOtTurno`), permitiendo seleccionar automáticamente la fila bajo el cursor y elegir **Visualizar OT**, **Editar OT** (con control de permiso `PermisoModificarOt`) o **Copiar N° OT**.
+- **Edición Directa desde Carga y Ficha de Detalle (`FrmDetalleOt`):** Refactorización de `frm_OT.CargarOrdenTrabajoExistente` para abrir directamente cualquier OT seleccionada desde informes (sin confirmación redundante) y adición de los botones **Editar OT** y **Cerrar** en `FrmDetalleOt` (corrigiendo además la precedencia del `num_ot` pasado explícitamente sobre la fila previa de `FrmInfOT`).
+
+---
+
 ## [2026.3.3] — 2026-12-07
 
 ### Base por Defecto Configurada y Utilidad Independiente `Configurar Servidor SQL.exe`

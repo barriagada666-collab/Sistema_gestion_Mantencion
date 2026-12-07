@@ -1442,5 +1442,266 @@ Public Class OT
         End Try
     End Sub
 
+    Public Shared Function ObtenerDatosFilaOt(ByVal fila As DataGridViewRow) As (NumOt As String, ItemMaquina As String)
+        If fila Is Nothing OrElse fila.IsNewRow OrElse fila.DataGridView Is Nothing Then
+            Return (String.Empty, String.Empty)
+        End If
+
+        Dim dgv As DataGridView = fila.DataGridView
+        Dim numOtStr As String = String.Empty
+        Dim colIdxOt As Integer = -1
+
+        For Each nombreCol As String In New String() {"N° OT", "N°OT", "num_ot", "Num_OT"}
+            If dgv.Columns.Contains(nombreCol) Then
+                colIdxOt = dgv.Columns(nombreCol).Index
+                Exit For
+            End If
+        Next
+        If colIdxOt < 0 AndAlso dgv.Columns.Count > 0 Then colIdxOt = 0
+
+        If colIdxOt >= 0 AndAlso colIdxOt < fila.Cells.Count Then
+            Dim valOt = fila.Cells(colIdxOt).Value
+            If valOt IsNot Nothing AndAlso Not IsDBNull(valOt) Then
+                numOtStr = valOt.ToString().Trim()
+            End If
+        End If
+
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(numOtStr, numOtInt) OrElse numOtInt <= 0 Then
+            Return (String.Empty, String.Empty)
+        End If
+
+        Dim seccionStr As String = ObtenerTextoColumnaPorNombreOIndice(fila, New String() {"Seccion", "Sección"}, 1)
+        Dim maquinaStr As String = ObtenerTextoColumnaPorNombreOIndice(fila, New String() {"Item/Maquina", "Ítem/Máquina", "Maquina", "Máquina"}, 2)
+        Dim itemTexto As String = String.Empty
+        If Not String.IsNullOrEmpty(seccionStr) AndAlso Not String.IsNullOrEmpty(maquinaStr) Then
+            itemTexto = seccionStr & "/" & maquinaStr
+        ElseIf Not String.IsNullOrEmpty(maquinaStr) Then
+            itemTexto = maquinaStr
+        Else
+            itemTexto = seccionStr
+        End If
+
+        Return (numOtInt.ToString(), itemTexto)
+    End Function
+
+    Private Shared Function ObtenerTextoColumnaPorNombreOIndice(ByVal fila As DataGridViewRow, ByVal nombres As String(), ByVal indiceRespaldo As Integer) As String
+        If fila Is Nothing OrElse fila.DataGridView Is Nothing Then Return String.Empty
+        Dim dgv As DataGridView = fila.DataGridView
+        Dim colIdx As Integer = -1
+        For Each nom As String In nombres
+            If dgv.Columns.Contains(nom) Then
+                colIdx = dgv.Columns(nom).Index
+                Exit For
+            End If
+        Next
+        If colIdx < 0 AndAlso indiceRespaldo >= 0 AndAlso indiceRespaldo < fila.Cells.Count Then
+            colIdx = indiceRespaldo
+        End If
+        If colIdx < 0 OrElse colIdx >= fila.Cells.Count Then Return String.Empty
+        Dim val = fila.Cells(colIdx).Value
+        If val Is Nothing OrElse IsDBNull(val) Then Return String.Empty
+        Return val.ToString().Trim()
+    End Function
+
+    Public Shared Sub VisualizarOtDesdeGrilla(ByVal owner As Form, ByVal fila As DataGridViewRow)
+        Dim datos = ObtenerDatosFilaOt(fila)
+        If String.IsNullOrEmpty(datos.NumOt) Then Exit Sub
+        VisualizarOtPorNumero(owner, datos.NumOt, datos.ItemMaquina)
+    End Sub
+
+    Public Shared Sub VisualizarOtPorNumero(ByVal owner As Form, ByVal numOtTexto As String, Optional ByVal itemMaquinaTexto As String = "")
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(numOtTexto, numOtInt) OrElse numOtInt <= 0 Then Exit Sub
+
+        Using dlg As New FrmDetalleOt()
+            dlg.num_ot = numOtInt.ToString()
+            dlg.itemMaquinaTexto = If(itemMaquinaTexto, String.Empty).Trim()
+            If owner IsNot Nothing AndAlso Not owner.IsDisposed Then
+                dlg.ShowDialog(owner)
+            Else
+                dlg.ShowDialog()
+            End If
+        End Using
+    End Sub
+
+    Public Shared Sub AbrirOtParaEdicion(ByVal origen As Form, ByVal numOtTexto As String)
+        If Not Usuario.UsuarioAutenticado OrElse Not Usuario.PermisoModificarOt Then
+            MessageBox.Show(If(origen IsNot Nothing AndAlso Not origen.IsDisposed, origen, DirectCast(principal, IWin32Window)),
+                            "No posee permisos para modificar órdenes de trabajo.",
+                            "Acceso restringido",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(numOtTexto, numOtInt) OrElse numOtInt <= 0 Then Exit Sub
+        Dim numOtLimpio As String = numOtInt.ToString()
+
+        If origen IsNot Nothing AndAlso Not origen.IsDisposed AndAlso origen.Modal Then
+            Dim modalesDetalle As New System.Collections.Generic.List(Of Form)()
+            For Each frm As Form In Application.OpenForms
+                If frm IsNot Nothing AndAlso Not frm.IsDisposed AndAlso frm IsNot principal AndAlso Not frm.IsMdiChild AndAlso Not TypeOf frm Is Login Then
+                    If frm.Modal Then modalesDetalle.Add(frm)
+                End If
+            Next
+            For i As Integer = modalesDetalle.Count - 1 To 0 Step -1
+                Dim mf As Form = modalesDetalle(i)
+                If mf IsNot Nothing AndAlso Not mf.IsDisposed Then
+                    mf.DialogResult = DialogResult.OK
+                    mf.Close()
+                End If
+            Next
+            If principal IsNot Nothing AndAlso Not principal.IsDisposed AndAlso principal.IsHandleCreated Then
+                principal.BeginInvoke(New Action(Sub() AbrirEditorMdiConOt(numOtLimpio)))
+                Exit Sub
+            End If
+        End If
+
+        AbrirEditorMdiConOt(numOtLimpio)
+    End Sub
+
+    Private Shared Sub AbrirEditorMdiConOt(ByVal numOtLimpio As String)
+        If principal Is Nothing OrElse principal.IsDisposed Then Exit Sub
+        principal.AbrirAmbienteMdi(frm_OT)
+        If frm_OT IsNot Nothing AndAlso Not frm_OT.IsDisposed Then
+            frm_OT.CargarOrdenTrabajoExistente(numOtLimpio, False)
+        End If
+    End Sub
+
+    Public Shared Sub ConfigurarMenuContextualOt(ByVal grilla As DataGridView, ByVal formularioOrigen As Form, Optional ByVal habilitarDobleClickVisualizar As Boolean = True)
+        If grilla Is Nothing OrElse grilla.IsDisposed Then Exit Sub
+        If grilla.ContextMenuStrip IsNot Nothing AndAlso String.Equals(grilla.ContextMenuStrip.Name, "cmsAccionesOt", StringComparison.Ordinal) Then
+            Exit Sub
+        End If
+
+        Dim cms As New ContextMenuStrip()
+        cms.Name = "cmsAccionesOt"
+        cms.ShowImageMargin = True
+        cms.Font = New System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular)
+
+        Dim miVisualizar As New ToolStripMenuItem("Visualizar OT") With {
+            .Name = "miVisualizarOt",
+            .Image = My.Resources.Resources.icono_buscar1,
+            .ImageScaling = ToolStripItemImageScaling.SizeToFit
+        }
+        miVisualizar.Font = New System.Drawing.Font(cms.Font, System.Drawing.FontStyle.Bold)
+
+        Dim miEditar As New ToolStripMenuItem("Editar OT") With {
+            .Name = "miEditarOt",
+            .Image = My.Resources.Resources.icono_escritura_2,
+            .ImageScaling = ToolStripItemImageScaling.SizeToFit
+        }
+
+        Dim miSeparador As New ToolStripSeparator()
+
+        Dim miCopiar As New ToolStripMenuItem("Copiar N° OT") With {
+            .Name = "miCopiarNumOt",
+            .Image = My.Resources.Resources.notas,
+            .ImageScaling = ToolStripItemImageScaling.SizeToFit
+        }
+
+        cms.Items.AddRange(New ToolStripItem() {miVisualizar, miEditar, miSeparador, miCopiar})
+        grilla.ContextMenuStrip = cms
+
+        Dim origenPorMouse As Boolean = False
+        Dim clickEnFilaValida As Boolean = False
+
+        AddHandler grilla.MouseDown, Sub(s, e)
+                                         If e.Button = MouseButtons.Right Then
+                                             origenPorMouse = True
+                                             Dim hit = grilla.HitTest(e.X, e.Y)
+                                             clickEnFilaValida = (hit.RowIndex >= 0 AndAlso hit.RowIndex < grilla.RowCount AndAlso
+                                                 (hit.Type = DataGridViewHitTestType.Cell OrElse hit.Type = DataGridViewHitTestType.RowHeader) AndAlso
+                                                 Not grilla.Rows(hit.RowIndex).IsNewRow)
+                                             If clickEnFilaValida Then
+                                                 SeleccionarFilaContextual(grilla, hit.RowIndex, hit.ColumnIndex)
+                                             End If
+                                         Else
+                                             origenPorMouse = False
+                                         End If
+                                     End Sub
+
+        AddHandler cms.Opening, Sub(s, e)
+                                    Dim desdeMouse As Boolean = origenPorMouse
+                                    Dim filaValidaMouse As Boolean = clickEnFilaValida
+                                    origenPorMouse = False
+                                    If desdeMouse AndAlso Not filaValidaMouse Then
+                                        e.Cancel = True
+                                        Return
+                                    End If
+                                    Dim datos = ObtenerDatosFilaOt(grilla.CurrentRow)
+                                    If String.IsNullOrEmpty(datos.NumOt) Then
+                                        e.Cancel = True
+                                        Return
+                                    End If
+                                    miVisualizar.Text = String.Format("Visualizar OT N° {0}", datos.NumOt)
+                                    miCopiar.Text = String.Format("Copiar N° OT ({0})", datos.NumOt)
+                                    Dim puedeEditar As Boolean = Usuario.UsuarioAutenticado AndAlso Usuario.PermisoModificarOt
+                                    miEditar.Enabled = puedeEditar
+                                    miEditar.Text = If(puedeEditar,
+                                                       String.Format("Editar OT N° {0}", datos.NumOt),
+                                                       String.Format("Editar OT N° {0} (Sin permiso)", datos.NumOt))
+                                End Sub
+
+        AddHandler miVisualizar.Click, Sub(s, e)
+                                           VisualizarOtDesdeGrilla(formularioOrigen, grilla.CurrentRow)
+                                       End Sub
+
+        AddHandler miEditar.Click, Sub(s, e)
+                                       Dim datos = ObtenerDatosFilaOt(grilla.CurrentRow)
+                                       If Not String.IsNullOrEmpty(datos.NumOt) Then
+                                           AbrirOtParaEdicion(formularioOrigen, datos.NumOt)
+                                       End If
+                                   End Sub
+
+        AddHandler miCopiar.Click, Sub(s, e)
+                                       Dim datos = ObtenerDatosFilaOt(grilla.CurrentRow)
+                                       If Not String.IsNullOrEmpty(datos.NumOt) Then
+                                           Try
+                                               Clipboard.SetText(datos.NumOt)
+                                           Catch
+                                           End Try
+                                       End If
+                                   End Sub
+
+        If habilitarDobleClickVisualizar Then
+            AddHandler grilla.CellDoubleClick, Sub(s, e)
+                                                   If e.RowIndex < 0 OrElse e.RowIndex >= grilla.RowCount Then Exit Sub
+                                                   VisualizarOtDesdeGrilla(formularioOrigen, grilla.Rows(e.RowIndex))
+                                               End Sub
+        End If
+
+        AddHandler grilla.Disposed, Sub(s, e)
+                                        If Not cms.IsDisposed Then
+                                            cms.Dispose()
+                                        End If
+                                    End Sub
+    End Sub
+
+    Private Shared Sub SeleccionarFilaContextual(ByVal grilla As DataGridView, ByVal rowIndex As Integer, ByVal colIndex As Integer)
+        If grilla Is Nothing OrElse rowIndex < 0 OrElse rowIndex >= grilla.RowCount Then Exit Sub
+        Dim fila As DataGridViewRow = grilla.Rows(rowIndex)
+        If fila.IsNewRow Then Exit Sub
+
+        Dim targetCol As Integer = colIndex
+        If targetCol < 0 OrElse targetCol >= grilla.ColumnCount OrElse Not grilla.Columns(targetCol).Visible Then
+            targetCol = -1
+            For Each col As DataGridViewColumn In grilla.Columns
+                If col.Visible Then
+                    targetCol = col.Index
+                    Exit For
+                End If
+            Next
+        End If
+
+        grilla.ClearSelection()
+        fila.Selected = True
+        If targetCol >= 0 AndAlso targetCol < fila.Cells.Count Then
+            grilla.CurrentCell = fila.Cells(targetCol)
+        End If
+    End Sub
+
 
 End Class

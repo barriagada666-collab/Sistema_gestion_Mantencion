@@ -1,5 +1,6 @@
 Public Class FrmDetalleOt
     Public num_ot As String
+    Public itemMaquinaTexto As String = ""
 
     Private Function FormatearFechaHora(ByVal fechaObj As Object, ByVal horaObj As Object, Optional ByVal fallback As String = "Sin Fecha") As String
         If fechaObj Is Nothing OrElse IsDBNull(fechaObj) Then Return fallback
@@ -38,17 +39,18 @@ Public Class FrmDetalleOt
             grillaInsumosOt.SuspendLayout()
             GrillaOtExternasDetalle.SuspendLayout()
 
-            If FrmInfOT.grillaInfOt.CurrentRow IsNot Nothing AndAlso Not FrmInfOT.grillaInfOt.CurrentRow.IsNewRow Then
+            If Not String.IsNullOrWhiteSpace(num_ot) Then
+                num_ot = num_ot.Trim()
+                OT.CrgOrdenTrabajo(num_ot, DST_ORDEN_TRABAJO)
+            ElseIf FrmInfOT.grillaInfOt.CurrentRow IsNot Nothing AndAlso Not FrmInfOT.grillaInfOt.CurrentRow.IsNewRow Then
                 With FrmInfOT.grillaInfOt
                     Dim otCellVal As Object = .Rows(.CurrentRow.Index).Cells(0).Value
-                    Dim otBuscada As String = If(otCellVal Is Nothing OrElse IsDBNull(otCellVal), num_ot, otCellVal.ToString().Trim())
+                    Dim otBuscada As String = If(otCellVal Is Nothing OrElse IsDBNull(otCellVal), String.Empty, otCellVal.ToString().Trim())
                     If Not String.IsNullOrEmpty(otBuscada) Then
                         num_ot = otBuscada
                         OT.CrgOrdenTrabajo(otBuscada, DST_ORDEN_TRABAJO)
                     End If
                 End With
-            ElseIf Not String.IsNullOrEmpty(num_ot) Then
-                OT.CrgOrdenTrabajo(num_ot, DST_ORDEN_TRABAJO)
             End If
 
             If DST_ORDEN_TRABAJO.Tables.Count > 0 AndAlso DST_ORDEN_TRABAJO.Tables(0).Rows.Count > 0 Then
@@ -85,7 +87,9 @@ Public Class FrmDetalleOt
                 Utilitarios.AjustarColumnasGrilla(grillaInsumosOt)
                 Utilitarios.AjustarColumnasGrilla(GrillaOtExternasDetalle)
 
-                If FrmInfOT.grillaInfOt.CurrentRow IsNot Nothing AndAlso FrmInfOT.grillaInfOt.Columns.Count >= 3 Then
+                If Not String.IsNullOrWhiteSpace(itemMaquinaTexto) Then
+                    lblItem.Text = itemMaquinaTexto.Trim()
+                ElseIf FrmInfOT.grillaInfOt.CurrentRow IsNot Nothing AndAlso FrmInfOT.grillaInfOt.Columns.Count >= 3 Then
                     Dim c1 = FrmInfOT.grillaInfOt.Rows(FrmInfOT.grillaInfOt.CurrentRow.Index).Cells(1).Value
                     Dim c2 = FrmInfOT.grillaInfOt.Rows(FrmInfOT.grillaInfOt.CurrentRow.Index).Cells(2).Value
                     lblItem.Text = If(c1 Is Nothing OrElse IsDBNull(c1), "", c1.ToString()) & "/" & If(c2 Is Nothing OrElse IsDBNull(c2), "", c2.ToString())
@@ -94,8 +98,11 @@ Public Class FrmDetalleOt
                 End If
             Else
                 lblNumOt.Text = If(num_ot, "")
-                lblItem.Text = ""
+                lblItem.Text = If(itemMaquinaTexto, "").Trim()
             End If
+
+            Dim tieneOtCargada As Boolean = (DST_ORDEN_TRABAJO.Tables.Count > 0 AndAlso DST_ORDEN_TRABAJO.Tables(0).Rows.Count > 0)
+            btnEditarOt.Enabled = tieneOtCargada AndAlso Usuario.UsuarioAutenticado AndAlso Usuario.PermisoModificarOt
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Detalle de OT", True, Me)
         Finally
@@ -104,6 +111,14 @@ Public Class FrmDetalleOt
             grillaPersonalDetalleOt.ResumeLayout(False)
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub btnEditarOt_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEditarOt.Click
+        OT.AbrirOtParaEdicion(Me, lblNumOt.Text)
+    End Sub
+
+    Private Sub btnCerrar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCerrar.Click
+        Me.Close()
     End Sub
 
     Private Sub FrmDetalleOt_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown

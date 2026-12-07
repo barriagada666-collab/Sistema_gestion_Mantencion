@@ -146,6 +146,8 @@ Public Class FrmInfOT
             cmbTipoDetencion.Visible = False
             PanPlantas.Visible = False
             ActualizarEstadoFiltrosModo()
+            OT.ConfigurarMenuContextualOt(grillaInfOt, Me, True)
+            ToolTip1.SetToolTip(grillaInfOt, "Doble clic para visualizar la OT · Clic derecho para visualizar, editar o copiar el N° de OT")
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             arbol5.EndUpdate()
@@ -489,16 +491,6 @@ Public Class FrmInfOT
 
     Private Sub arbol5_BeforeSelect(ByVal sender As Object, ByVal e As System.Windows.Forms.TreeViewCancelEventArgs) Handles arbol5.BeforeSelect
         Nodo.LimpiarResaltadoNodos(arbol5.Nodes)
-    End Sub
-
-    Private Sub grillaInfOt_CellDoubleClick(ByVal sender As Object, ByVal e As System.Windows.Forms.DataGridViewCellEventArgs) Handles grillaInfOt.CellDoubleClick
-        If e.RowIndex < 0 OrElse e.RowIndex >= grillaInfOt.RowCount Then Exit Sub
-        Dim valOt = grillaInfOt.Rows(e.RowIndex).Cells(0).Value
-        If valOt Is Nothing OrElse IsDBNull(valOt) OrElse String.IsNullOrWhiteSpace(valOt.ToString()) Then Exit Sub
-        Using dlg As New FrmDetalleOt()
-            dlg.num_ot = valOt.ToString().Trim()
-            dlg.ShowDialog(Me)
-        End Using
     End Sub
 
     Private Sub chkFiltroPlanta_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkFiltroPlanta.CheckedChanged

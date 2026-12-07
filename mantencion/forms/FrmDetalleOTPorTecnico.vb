@@ -20,6 +20,7 @@ Public Class FrmDetalleOTPorTecnico
             Me.Cursor = Cursors.WaitCursor
             grillaDetalleOtTecnicos.SuspendLayout()
             Utilitarios.AplicarTemaModerno(Me)
+            OT.ConfigurarMenuContextualOt(grillaDetalleOtTecnicos, Me, True)
             If opcion > 0 Then
                 OT.CrgDetalleResumenOt(personal, fecha_inicio, fecha_termino, opcion, tipo_falla, turno, fecha, estado, nodo_padre, DST_OT_TECNICOS)
             End If

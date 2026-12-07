@@ -76,6 +76,8 @@ Partial Class FrmDetalleOt
         Me.GrillaOtExternasDetalle = New System.Windows.Forms.DataGridView
         Me.Label2 = New System.Windows.Forms.Label
         Me.lblItem = New System.Windows.Forms.Label
+        Me.btnEditarOt = New System.Windows.Forms.Button
+        Me.btnCerrar = New System.Windows.Forms.Button
         Me.grpInfoBase.SuspendLayout()
         Me.Panel1.SuspendLayout()
         Me.TabDetalleInfOt.SuspendLayout()
@@ -218,9 +220,11 @@ Partial Class FrmDetalleOt
         '
         'lblSintomaFalla
         '
+        Me.lblSintomaFalla.AutoEllipsis = True
         Me.lblSintomaFalla.AutoSize = True
         Me.lblSintomaFalla.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblSintomaFalla.Location = New System.Drawing.Point(545, 23)
+        Me.lblSintomaFalla.MaximumSize = New System.Drawing.Size(124, 32)
         Me.lblSintomaFalla.Name = "lblSintomaFalla"
         Me.lblSintomaFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblSintomaFalla.TabIndex = 11
@@ -228,9 +232,11 @@ Partial Class FrmDetalleOt
         '
         'lblTipoFalla
         '
+        Me.lblTipoFalla.AutoEllipsis = True
         Me.lblTipoFalla.AutoSize = True
         Me.lblTipoFalla.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblTipoFalla.Location = New System.Drawing.Point(452, 25)
+        Me.lblTipoFalla.Location = New System.Drawing.Point(452, 23)
+        Me.lblTipoFalla.MaximumSize = New System.Drawing.Size(88, 32)
         Me.lblTipoFalla.Name = "lblTipoFalla"
         Me.lblTipoFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoFalla.TabIndex = 10
@@ -258,9 +264,11 @@ Partial Class FrmDetalleOt
         '
         'lblTipoDet
         '
+        Me.lblTipoDet.AutoEllipsis = True
         Me.lblTipoDet.AutoSize = True
         Me.lblTipoDet.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblTipoDet.Location = New System.Drawing.Point(348, 23)
+        Me.lblTipoDet.MaximumSize = New System.Drawing.Size(98, 32)
         Me.lblTipoDet.Name = "lblTipoDet"
         Me.lblTipoDet.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoDet.TabIndex = 7
@@ -636,12 +644,36 @@ Partial Class FrmDetalleOt
         Me.lblItem.TabIndex = 5
         Me.lblItem.Text = "-"
         '
+        'btnEditarOt
+        '
+        Me.btnEditarOt.Image = Global.mantencion.My.Resources.Resources.icono_escritura_2
+        Me.btnEditarOt.Location = New System.Drawing.Point(460, 526)
+        Me.btnEditarOt.Name = "btnEditarOt"
+        Me.btnEditarOt.Size = New System.Drawing.Size(118, 29)
+        Me.btnEditarOt.TabIndex = 6
+        Me.btnEditarOt.Text = "Editar OT"
+        Me.btnEditarOt.UseVisualStyleBackColor = True
+        '
+        'btnCerrar
+        '
+        Me.btnCerrar.DialogResult = System.Windows.Forms.DialogResult.Cancel
+        Me.btnCerrar.Image = Global.mantencion.My.Resources.Resources._16__Exit_
+        Me.btnCerrar.Location = New System.Drawing.Point(584, 526)
+        Me.btnCerrar.Name = "btnCerrar"
+        Me.btnCerrar.Size = New System.Drawing.Size(106, 29)
+        Me.btnCerrar.TabIndex = 7
+        Me.btnCerrar.Text = "Cerrar"
+        Me.btnCerrar.UseVisualStyleBackColor = True
+        '
         'FrmDetalleOt
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(6.0!, 13.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.BackColor = System.Drawing.Color.FromArgb(229, 235, 235)
-        Me.ClientSize = New System.Drawing.Size(702, 528)
+        Me.CancelButton = Me.btnCerrar
+        Me.ClientSize = New System.Drawing.Size(702, 566)
+        Me.Controls.Add(Me.btnCerrar)
+        Me.Controls.Add(Me.btnEditarOt)
         Me.Controls.Add(Me.lblItem)
         Me.Controls.Add(Me.Label2)
         Me.Controls.Add(Me.TabDetalleInfOt)
@@ -715,4 +747,6 @@ Partial Class FrmDetalleOt
     Friend WithEvents GrillaOtExternasDetalle As System.Windows.Forms.DataGridView
     Friend WithEvents Label2 As System.Windows.Forms.Label
     Friend WithEvents lblItem As System.Windows.Forms.Label
+    Friend WithEvents btnEditarOt As System.Windows.Forms.Button
+    Friend WithEvents btnCerrar As System.Windows.Forms.Button
 End Class

@@ -20,6 +20,7 @@ Public Class FrmDetalleOtEstado
             Me.Cursor = Cursors.WaitCursor
             grillaDetalleOtEstado.SuspendLayout()
             Utilitarios.AplicarTemaModerno(Me)
+            OT.ConfigurarMenuContextualOt(grillaDetalleOtEstado, Me, True)
             If opcion > 0 Then
                 OT.CrgDetalleResumenOt(personal, fecha_inicio, fecha_termino, opcion, tipo_falla, turno, fecha, estado, nodo_padre, DST_OT_ESTADO)
             End If

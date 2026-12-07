@@ -378,6 +378,119 @@ Public Class frm_OT
         End If
     End Sub
 
+    Public Function CargarOrdenTrabajoExistente(ByVal numOtTexto As String, Optional ByVal solicitarConfirmacion As Boolean = False) As Boolean
+        Dim numOtActual As String = If(numOtTexto, String.Empty).Trim()
+        If String.IsNullOrEmpty(numOtActual) Then
+            ot_cargada_actual = ""
+            Return False
+        End If
+
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(numOtActual, numOtInt) OrElse numOtInt <= 0 Then
+            Return False
+        End If
+        numOtActual = numOtInt.ToString()
+
+        Try
+            Dim OT As New OT
+            Dim DST_OT As New DataSet
+            Dim id_nodo As String = ""
+            Dim fecha_inicio As DateTime
+
+            If solicitarConfirmacion Then
+                Dim resp_num_ot As String = OT.BuscarNumOt(numOtActual)
+                If String.IsNullOrEmpty(resp_num_ot) Then
+                    ot_cargada_actual = ""
+                    Return False
+                End If
+                If MsgBox(resp_num_ot & Environment.NewLine & "¿Desea modificarla?", MsgBoxStyle.YesNo, "Validación") <> MsgBoxResult.Yes Then
+                    ot_cargada_actual = numOtActual
+                    Return False
+                End If
+            End If
+
+            OT.CrgOrdenTrabajo(numOtActual, DST_OT)
+            If DST_OT.Tables.Count = 0 OrElse DST_OT.Tables(0).Rows.Count = 0 Then
+                If Not solicitarConfirmacion Then
+                    MessageBox.Show(Me, String.Format("No se encontró información editable para la OT N° {0}.", numOtActual), "Orden de Trabajo", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                End If
+                Return False
+            End If
+
+            If DSIOT.Tables.Count > 0 Then DSIOT.Tables.Clear()
+            If DSPOT.Tables.Count > 0 Then DSPOT.Tables.Clear()
+            If DSOEXOT.Tables.Count > 0 Then DSOEXOT.Tables.Clear()
+
+            OT.LimpiarFrmOt()
+
+            fecha_inicio = DateTime.Today
+            If Not IsDBNull(DST_OT.Tables(0).Rows(0).Item(8)) Then
+                DateTime.TryParse(DST_OT.Tables(0).Rows(0).Item(8).ToString(), fecha_inicio)
+            End If
+
+            Dim rowOt As DataRow = DST_OT.Tables(0).Rows(0)
+            Dim estadoOt As String = If(IsDBNull(rowOt.Item(17)), String.Empty, rowOt.Item(17).ToString().Trim().ToLowerInvariant())
+            Dim esHistorico As Boolean = False
+
+            _cargandoOt = True
+            Try
+                txtNot.Text = rowOt.Item(0).ToString()
+                cmb_Tipo_Det.Text = rowOt.Item(5).ToString()
+                cmbSintoma.Text = rowOt.Item(3).ToString()
+                cmbFalla.Text = rowOt.Item(4).ToString()
+                Utilitarios.AsignarFechaSegura(dt_fecha_rec, rowOt.Item(6), DateTime.Today)
+                Utilitarios.AsignarFechaSegura(dt_hr_rec, rowOt.Item(7), DateTime.Now)
+                Utilitarios.AsignarFechaSegura(dt_fecha_ini, rowOt.Item(8), DateTime.Today)
+                Utilitarios.AsignarFechaSegura(dt_hr_ini, rowOt.Item(9), DateTime.Now)
+                cmb_det.Text = rowOt.Item(14).ToString()
+                text_des_falla.Text = rowOt.Item(15).ToString()
+                cmb_Tipo_trab.Text = rowOt.Item(2).ToString()
+                txtRecibidoPor.Text = rowOt.Item(19).ToString()
+                txtSolicitadoPor.Text = rowOt.Item(20).ToString()
+                chkOtMpInterna.Checked = (rowOt.Item(22).ToString().ToLower() = "true" OrElse rowOt.Item(22).ToString() = "1")
+                txtDescTrab.Text = rowOt.Item(16).ToString()
+                id_nodo = rowOt.Item(1).ToString()
+                Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
+
+                If estadoOt = "abierta" Then
+                    cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(0))
+                ElseIf estadoOt = "cerrada" OrElse estadoOt = "nula" Then
+                    chkOtCierre.Checked = True
+                    chkOtCierre.Enabled = (estadoOt = "nula")
+                    cmbEstadoOt.Enabled = True
+
+                    If fecha_inicio < New DateTime(2012, 1, 1) Then
+                        esHistorico = True
+                        MsgBox("La orden está en modo de solo lectura," & Environment.NewLine & "pertenece al histórico y no puede ser modificada.", MsgBoxStyle.Information, "Validación")
+                    End If
+
+                    cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(If(estadoOt = "cerrada", 1, 2)))
+                    Utilitarios.AsignarFechaSegura(dt_fecha_ter, rowOt.Item(10), dt_fecha_ini.Value)
+                    Utilitarios.AsignarFechaSegura(dt_hr_ter, rowOt.Item(11), dt_hr_ini.Value)
+                    txtDuracionOt.Text = rowOt.Item(18).ToString()
+                    Utilitarios.AsignarFechaSegura(dt_fecha_cierre, rowOt.Item(12), dt_fecha_ter.Value)
+                    Utilitarios.AsignarFechaSegura(dt_hr_cierre, rowOt.Item(13), dt_hr_ter.Value)
+                    txtCerradoPor.Text = rowOt.Item(21).ToString()
+                End If
+            Finally
+                _cargandoOt = False
+            End Try
+
+            btn_guardar.Enabled = (Not esHistorico) AndAlso Usuario.PermisoModificarOt
+            btn_eliminar.Enabled = (Not esHistorico) AndAlso Usuario.PermisoEliminarOt
+
+            CargarGrillasHijasOt(OT)
+            ot_cargada_actual = txtNot.Text.Trim()
+            If Not solicitarConfirmacion Then
+                text_des_falla.Focus()
+            End If
+            Return True
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Cargar Orden de Trabajo", True, Me)
+            Return False
+        End Try
+    End Function
+
     Private Sub txtNot_LostFocus(ByVal sender As Object, ByVal e As System.EventArgs) Handles txtNot.LostFocus
         If principal.CambiandoAmbiente OrElse Not Me.Visible OrElse Me.Disposing Then Exit Sub
         If btn_salir.Focused OrElse btn_limpiar.Focused Then Exit Sub
@@ -392,98 +505,7 @@ Public Class frm_OT
             Exit Sub
         End If
 
-        If Not String.IsNullOrEmpty(numOtActual) Then
-            Try
-                Dim OT As New OT
-                Dim resp_num_ot As String = ""
-                Dim DST_OT As New DataSet
-                Dim id_nodo As String = ""
-                Dim fecha_inicio As DateTime
-
-                resp_num_ot = OT.BuscarNumOt(numOtActual)
-                If resp_num_ot <> "" Then
-                    If (MsgBox(resp_num_ot & Environment.NewLine & "¿Desea modificarla?", MsgBoxStyle.YesNo, "Validación")) = MsgBoxResult.Yes Then
-                        If DSIOT.Tables.Count > 0 Then
-                            DSIOT.Tables.Clear()
-                        End If
-
-                        If DSPOT.Tables.Count > 0 Then
-                            DSPOT.Tables.Clear()
-                        End If
-
-                        If DSOEXOT.Tables.Count > 0 Then
-                            DSOEXOT.Tables.Clear()
-                        End If
-
-                        OT.CrgOrdenTrabajo(numOtActual, DST_OT)
-                        If DST_OT.Tables.Count = 0 OrElse DST_OT.Tables(0).Rows.Count = 0 Then Exit Sub
-                        OT.LimpiarFrmOt()
-
-                        fecha_inicio = DateTime.Today
-                        If Not IsDBNull(DST_OT.Tables(0).Rows(0).Item(8)) Then
-                            DateTime.TryParse(DST_OT.Tables(0).Rows(0).Item(8).ToString(), fecha_inicio)
-                        End If
-
-                        Dim rowOt As DataRow = DST_OT.Tables(0).Rows(0)
-                        Dim estadoOt As String = If(IsDBNull(rowOt.Item(17)), String.Empty, rowOt.Item(17).ToString().Trim().ToLowerInvariant())
-
-                        _cargandoOt = True
-                        Try
-                            txtNot.Text = rowOt.Item(0).ToString()
-                            cmb_Tipo_Det.Text = rowOt.Item(5).ToString()
-                            cmbSintoma.Text = rowOt.Item(3).ToString()
-                            cmbFalla.Text = rowOt.Item(4).ToString()
-                            Utilitarios.AsignarFechaSegura(dt_fecha_rec, rowOt.Item(6), DateTime.Today)
-                            Utilitarios.AsignarFechaSegura(dt_hr_rec, rowOt.Item(7), DateTime.Now)
-                            Utilitarios.AsignarFechaSegura(dt_fecha_ini, rowOt.Item(8), DateTime.Today)
-                            Utilitarios.AsignarFechaSegura(dt_hr_ini, rowOt.Item(9), DateTime.Now)
-                            cmb_det.Text = rowOt.Item(14).ToString()
-                            text_des_falla.Text = rowOt.Item(15).ToString()
-                            cmb_Tipo_trab.Text = rowOt.Item(2).ToString()
-                            txtRecibidoPor.Text = rowOt.Item(19).ToString()
-                            txtSolicitadoPor.Text = rowOt.Item(20).ToString()
-                            chkOtMpInterna.Checked = (rowOt.Item(22).ToString().ToLower() = "true" OrElse rowOt.Item(22).ToString() = "1")
-                            txtDescTrab.Text = rowOt.Item(16).ToString()
-                            id_nodo = rowOt.Item(1).ToString()
-                            Nodo.SeleccionarNodoPorId(arbol3, id_nodo, id_nodo_ot_select)
-
-                            If estadoOt = "abierta" Then
-                                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(0))
-                            ElseIf estadoOt = "cerrada" OrElse estadoOt = "nula" Then
-                                chkOtCierre.Checked = True
-                                chkOtCierre.Enabled = (estadoOt = "nula")
-                                cmbEstadoOt.Enabled = True
-
-                                If fecha_inicio < New DateTime(2012, 1, 1) Then
-                                    MsgBox("La orden está en modo de solo lectura," & Environment.NewLine & "pertenece al histórico y no puede ser modificada.", MsgBoxStyle.Information, "Validación")
-                                    btn_guardar.Enabled = False
-                                    btn_eliminar.Enabled = False
-                                End If
-
-                                cmbEstadoOt.Text = Convert.ToString(cmbEstadoOt.Items(If(estadoOt = "cerrada", 1, 2)))
-                                Utilitarios.AsignarFechaSegura(dt_fecha_ter, rowOt.Item(10), dt_fecha_ini.Value)
-                                Utilitarios.AsignarFechaSegura(dt_hr_ter, rowOt.Item(11), dt_hr_ini.Value)
-                                txtDuracionOt.Text = rowOt.Item(18).ToString()
-                                Utilitarios.AsignarFechaSegura(dt_fecha_cierre, rowOt.Item(12), dt_fecha_ter.Value)
-                                Utilitarios.AsignarFechaSegura(dt_hr_cierre, rowOt.Item(13), dt_hr_ter.Value)
-                                txtCerradoPor.Text = rowOt.Item(21).ToString()
-                            End If
-                        Finally
-                            _cargandoOt = False
-                        End Try
-
-                        CargarGrillasHijasOt(OT)
-                        ot_cargada_actual = txtNot.Text.Trim()
-                    Else
-                        ot_cargada_actual = numOtActual
-                    End If
-                Else
-                    ot_cargada_actual = ""
-                End If
-            Catch ex As Exception
-                RegistroErrores.MostrarYRegistrar(ex, "Cargar Orden de Trabajo", True, Me)
-            End Try
-        End If
+        CargarOrdenTrabajoExistente(numOtActual, True)
     End Sub
 
     Private Sub grillaInsumosOt_DataError(ByVal sender As Object, ByVal e As DataGridViewDataErrorEventArgs) Handles grillaInsumosOt.DataError

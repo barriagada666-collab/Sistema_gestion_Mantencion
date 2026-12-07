@@ -1,23 +1,23 @@
 # Manual Funcional del Usuario
 
-**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.3` · Windows 64 bits · `.NET 11`)
+**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.4` · Windows 64 bits · `.NET 11`)
 
 ---
 
 ## 1. Acceso e Interfaz Principal
 
-1. **Inicio de Sesión y Destino SQL:** Ingrese su usuario y contraseña corporativos. Desde el selector **`Conectarse a:`** (y su botón de configuración) puede elegir entre **Producción**, **Pruebas** o cualquier otro servidor/base de datos corporativa antes de iniciar sesión; además dispone del utilitario independiente **`Configurar Servidor SQL.exe`** en la carpeta de instalación y Menú Inicio (soporta modo gráfico o parámetros `--produccion`, `--pruebas`, `--original`).
+1. **Inicio de Sesión y Configuración SQL:** Ingrese su usuario y contraseña corporativos en **Inicio de Sesión** (el cambio de servidor o base de datos se realiza externamente mediante el utilitario independiente **`Configurar Servidor SQL.exe`** en la carpeta de instalación/portable y Menú Inicio con soporte gráfico o CLI `--produccion`, `--pruebas`, `--original`, o dentro del sistema por un **Administrador** en **Mantenedores**).
 2. **Menú Superior:** Organiza los módulos habilitados para su perfil:
    - **Órdenes de Trabajo:** Ingreso, edición, cierre y anulación de OT.
    - **Mant. Preventiva:** Gestión de pautas preventivas, ciclos y planificación masiva.
    - **Informes:** Consultas de OT, resúmenes estadísticos, mantenciones preventivas (individual y varias máquinas) y Carta Gantt.
    - **Mantenedores:** Administración de activos/nodos, tareas por máquina, fichas técnicas, plantas, secciones, cargos, personal, turnos y usuarios.
    - **Control de Eventos:** Auditoría operativa con estadísticas y filtros.
-   - **Acerca de:** Muestra versión instalada (`v2026.3.3`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
+   - **Acerca de:** Muestra versión instalada (`v2026.3.4`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
    - **Salir:** Permite cerrar sesión (cambiando de usuario) o salir de la aplicación (`Ctrl+Q`).
 3. **Barra Inferior de Estado:**
    - **Izquierda:** Usuario en sesión e indicador luminoso del estado de conexión al servidor.
-   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.3.3`); al hacer clic abre directamente la ventana **Acerca de**.
+   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.3.4`); al hacer clic abre directamente la ventana **Acerca de**.
 
 ---
 
@@ -26,6 +26,7 @@
 - **Navegación por Activos:** Use el buscador superior del árbol jerárquico para localizar rápidamente planta, sección, máquina o componente.
 - **Registro y Edición:** Permite registrar fecha/hora de recepción e inicio, síntoma, modo de falla, detención, tipo de trabajo, descripción breve/técnica, personal asignado, insumos/repuestos y OT externas.
 - **Cierre y Anulación:** El cierre y la anulación están controlados por los permisos asignados a su perfil.
+- **Acceso Directo desde Informes de OT:** Al generar o consultar el **Informe de Órdenes de Trabajo** (y los listados de detalle de OT desde Resúmenes Estadísticos), haga **doble clic** para visualizar la ficha de detalle o **clic derecho** sobre cualquier fila para abrir el menú contextual (**Visualizar OT**, **Editar OT** según permisos, y **Copiar N° OT**). Desde la ficha **Detalle Orden de Trabajo** también dispone del botón **Editar OT** para abrir directamente la orden en edición.
 
 ---
 
