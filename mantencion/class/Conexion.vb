@@ -13,7 +13,7 @@ Public Class Conexion
     Private Const ArchivoConfigLegado As String = "conexion_servidor.cfg"
     Private Const BaseCatalogoProduccion As String = "mantencion"
     Private Const BaseCatalogoPruebas As String = "mantencion_debug"
-    Private Shared ReadOnly DefaultConnectionString As String = "Data Source=SrvMagicInfo;Initial Catalog=mantencion;User Id=mantencion;Password=cambiaso;Encrypt=Optional;TrustServerCertificate=True"
+    Private Shared ReadOnly DefaultConnectionString As String = "Data Source=SrvMagicInfo;Initial Catalog=mantencion_debug;User Id=mantencion;Password=cambiaso;Encrypt=Optional;TrustServerCertificate=True"
     Private Shared ReadOnly _estadoLock As New Object()
     Private Shared ReadOnly _duracionCacheCatalogos As TimeSpan = TimeSpan.FromMinutes(5)
     <ThreadStatic>
@@ -71,7 +71,7 @@ Public Class Conexion
         Dim raw As String = If(cadena, String.Empty)
         Dim sb As New SqlConnectionStringBuilder(raw)
         Dim tieneEncryptExplicito As Boolean = Regex.IsMatch(raw, "(?i)(^|;)\s*Encrypt\s*=")
-        Dim tieneTrustExplicito As Boolean = Regex.IsMatch(raw, "(?i)(^|;)\s*TrustServerCertificate\s*=")
+        Dim tieneTrustExplicito As Boolean = Regex.IsMatch(raw, "(?i)(^|;)\s*Trust\s*Server\s*Certificate\s*=")
 
         If Not tieneEncryptExplicito Then
             sb.Encrypt = SqlConnectionEncryptOption.Optional

@@ -92,6 +92,18 @@ if (Test-Path $vbprojPath) {
     [System.IO.File]::WriteAllText($vbprojPath, $vbprojText, [System.Text.Encoding]::UTF8)
 }
 
+# 3b. ConfigurarServidor\ConfigurarServidor.csproj (respaldo estático del configurador SQL)
+$csprojPath = Join-Path $rootDir "ConfigurarServidor\ConfigurarServidor.csproj"
+if (Test-Path $csprojPath) {
+    $csprojText = [System.IO.File]::ReadAllText($csprojPath, [System.Text.Encoding]::UTF8)
+    $csprojText = [regex]::Replace(
+        $csprojText,
+        '<Version Condition="''\$\(Version\)'' == ''''">[^<]+</Version>',
+        "<Version Condition=""'`$(Version)' == ''"">$targetVersion</Version>"
+    )
+    [System.IO.File]::WriteAllText($csprojPath, $csprojText, [System.Text.Encoding]::UTF8)
+}
+
 # 4. InfoSoftware.rtf
 $rtfPath = Join-Path $rootDir "InfoSoftware.rtf"
 if (Test-Path $rtfPath) {

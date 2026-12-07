@@ -4,6 +4,15 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.3] — 2026-12-07
+
+### Base por Defecto Configurada y Utilidad Independiente `Configurar Servidor SQL.exe`
+- **Conexión Predeterminada al Entorno Objetivo:** Configuración predeterminada de fábrica en código y archivo `.config` apuntando a la instancia operativa solicitada con normalización explícita de parámetros TLS (`Trust Server Certificate` y `Encrypt=Optional`).
+- **Utilidad Independiente Ligera (`Configurar Servidor SQL.exe`):** Nuevo ejecutable compacto (`~111 KB` compartiendo el runtime `.NET 11` en la misma carpeta de instalación y paquete portable, con acceso directo en Menú Inicio), compatible con interfaz gráfica y parámetros silenciosos (`--produccion`, `--pruebas`, `--original`), sincronizado directamente con el mismo archivo cifrado **Windows DPAPI** (`conexion_servidor.dpapi.cfg`).
+- **Depuración Unificada `.deps.json`:** Extensión de `depurar_publicacion.py` para limpiar todos los manifiestos `*.deps.json` de la carpeta publicada (incluyendo `Configurar Servidor SQL.deps.json`) manteniendo compatibilidad limpia en arranque dual.
+
+---
+
 ## [2026.3.2] — 2026-12-03
 
 ### Selector Directo de Conexión en Inicio de Sesión y Aislamiento DPAPI

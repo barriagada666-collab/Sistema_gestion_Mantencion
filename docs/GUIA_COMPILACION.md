@@ -28,7 +28,7 @@ Utilice el script de versionamiento en la carpeta de automatizadores:
 .\automatizadores de instalacion\Actualizar_Version.ps1 -IncrementarMinor
 
 # Establecer una versión específica
-.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.2
+.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.3
 ```
 
 Este comando sincroniza automáticamente:
@@ -64,8 +64,8 @@ La compilación lee automáticamente `VERSION.txt` y estampa `ProductVersion` y 
 
 El script ejecuta automáticamente:
 1. Detección del SDK **.NET 11** y sincronización de versión + 4 gráficas HiDPI desde `VERSION.txt`.
-2. Compilación limpia en **Debug** y **Release** (`0` errores, `0` advertencias).
-3. Publicación autocontenida **Zero-Dependency `win-x64`** y depuración de binarios/idiomas no requeridos.
+2. Compilación limpia en **Debug** y **Release** (`0` errores, `0` advertencias), incluyendo la aplicación principal y el configurador `Configurar Servidor SQL.exe`.
+3. Publicación autocontenida **Zero-Dependency `win-x64`** compartiendo runtime `.NET 11` y depuración de binarios/idiomas no requeridos en todos los manifiestos `*.deps.json`.
 4. Compilación con **Inno Setup 7** (`0` advertencias) de `Instalador\Instalador_Sistema_Mantencion_v<VERSION>.exe`.
 5. Empaquetado del **Paquete Portable Zero-Dependency** `Instalador\Sistema_Mantencion_v<VERSION>_Portable_x64.zip` (incluyendo marcador `portable.mode`, `LEEME_PORTABLE.txt` y las 7 plantillas Excel).
 6. Generación del archivo de verificación `Instalador\checksums_sha256.txt` con hashes SHA-256 para ambos archivos.

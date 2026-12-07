@@ -1,6 +1,6 @@
 # Guía de Despliegue e Instalación
 
-**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.2` · `.NET 11` + `Inno Setup 7`)
+**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.3` · `.NET 11` + `Inno Setup 7`)
 
 ---
 
@@ -19,8 +19,8 @@
 
 Se distribuyen únicamente dos paquetes **Zero-Dependency** para Windows 64 bits:
 
-1. **Instalador Estándar (`Instalador_Sistema_Mantencion_v<VERSION>.exe`):** Asistente en español compilado con **Inno Setup 7** (soporte automático de modo claro/oscuro de Windows, accesos directos y registro de versión/fecha de instalación).
-2. **Paquete Portable (`Sistema_Mantencion_v<VERSION>_Portable_x64.zip`):** Carpeta autónoma lista para descomprimir y ejecutar sin privilegios ni instalación. Conserva su configuración y registros de diagnóstico dentro de la propia carpeta portable.
+1. **Instalador Estándar (`Instalador_Sistema_Mantencion_v<VERSION>.exe`):** Asistente en español compilado con **Inno Setup 7** (soporte automático de modo claro/oscuro de Windows, accesos directos e incluye `Configurar Servidor SQL.exe` en la carpeta de instalación y Menú Inicio).
+2. **Paquete Portable (`Sistema_Mantencion_v<VERSION>_Portable_x64.zip`):** Carpeta autónoma lista para descomprimir y ejecutar sin privilegios ni instalación. Incluye `Configurar Servidor SQL.exe` y conserva su configuración y registros de diagnóstico dentro de la propia carpeta portable.
 
 ---
 
@@ -30,10 +30,10 @@ Antes de desplegar en equipos productivos, valide la integridad del archivo desc
 
 ```powershell
 # Instalador Windows (.exe)
-Get-FileHash .\Instalador_Sistema_Mantencion_v2026.3.2.exe -Algorithm SHA256
+Get-FileHash .\Instalador_Sistema_Mantencion_v2026.3.3.exe -Algorithm SHA256
 
 # Paquete Portable (.zip)
-Get-FileHash .\Sistema_Mantencion_v2026.3.2_Portable_x64.zip -Algorithm SHA256
+Get-FileHash .\Sistema_Mantencion_v2026.3.3_Portable_x64.zip -Algorithm SHA256
 ```
 
 ---
@@ -78,6 +78,6 @@ Para especificar un directorio personalizado:
 
 ## 6. Verificación Posterior y Diagnóstico
 
-- **Verificación de Versión:** Confirme la versión en la esquina inferior derecha (`v2026.3.2`) y abra **Acerca de** para validar compilación `.NET 11.0`, origen y fecha/hora de instalación.
-- **Ajuste de Conexión Corporativa:** Reservado exclusivamente a usuarios con perfil **Administrador** desde **Mantenedores**; la cadena personalizada se cifra automáticamente con **Windows DPAPI** (`ProtectedData`) y genera respaldo de la configuración previa.
+- **Verificación de Versión:** Confirme la versión en la esquina inferior derecha (`v2026.3.3`) y abra **Acerca de** para validar compilación `.NET 11.0`, origen y fecha/hora de instalación.
+- **Ajuste de Conexión Corporativa:** Puede realizarse antes del inicio de sesión, desde el utilitario independiente `Configurar Servidor SQL.exe` (soporta `--produccion`, `--pruebas` u `--original`), o como perfil **Administrador** desde **Mantenedores**; la cadena personalizada se cifra automáticamente con **Windows DPAPI** (`ProtectedData`).
 - **Registros de Diagnóstico:** Guardados por día en `%LOCALAPPDATA%\SistemaMantencion\logs\` (modo instalado) o en `logs\` junto al ejecutable (modo portable).

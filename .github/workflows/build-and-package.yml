@@ -127,6 +127,11 @@ jobs:
               Remove-Item $publishDir -Recurse -Force
           }
           dotnet publish mantencion\mantencion.vbproj -c Release -r win-x64 --self-contained true -o $publishDir --nologo -v m
+          dotnet publish ConfigurarServidor\ConfigurarServidor.csproj -c Release -r win-x64 --self-contained true -o $publishDir --nologo -v m
+          if (-not (Test-Path (Join-Path $publishDir "Configurar Servidor SQL.exe"))) {
+              Write-Error "No se generó 'Configurar Servidor SQL.exe' en $publishDir"
+              exit 1
+          }
 
           # Depurar ensamblados WPF, símbolos de depuración e idiomas extranjeros conservando español ('es')
           python "automatizadores de instalacion\depurar_publicacion.py" $publishDir
@@ -138,13 +143,20 @@ jobs:
           # Prueba rápida de arranque en Windows x64 (.NET 11)
           $exePath = Join-Path $publishDir "Sistema de Gestion Mantencion.exe"
           $proc = Start-Process -FilePath $exePath -WorkingDirectory $publishDir -PassThru
+          $cfgExePath = Join-Path $publishDir "Configurar Servidor SQL.exe"
+          $cfgProc = Start-Process -FilePath $cfgExePath -WorkingDirectory $publishDir -PassThru
           Start-Sleep -Seconds 5
           if ($proc.HasExited) {
               Write-Error "El ejecutable Windows finalizó prematuramente con código $($proc.ExitCode)"
               exit 1
           }
+          if ($cfgProc.HasExited) {
+              Write-Error "El configurador 'Configurar Servidor SQL.exe' finalizó prematuramente con código $($cfgProc.ExitCode)"
+              exit 1
+          }
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-          Write-Host "✓ Arranque en Windows 64-bit (.NET 11) verificado tras depuración."
+          Stop-Process -Id $cfgProc.Id -Force -ErrorAction SilentlyContinue
+          Write-Host "✓ Arranque en Windows 64-bit (.NET 11) verificado para aplicación principal y configurador SQL."
 
       - name: 8. Compilar Instalador Zero-Dependency con Inno Setup 7
         run: |
@@ -188,6 +200,7 @@ jobs:
           1. Descomprima esta carpeta completa en una ruta escribible (ej. C:\Temp\Sistema_Mantencion_Portable).
           2. Ejecute 'Sistema de Gestion Mantencion.exe'. No requiere instalación previa ni runtime externo (.NET 11 incluido).
           3. En modo portable, la configuración de servidor y los logs se conservan dentro de esta misma carpeta.
+          4. Para elegir otro servidor o base de datos use 'Configurar Servidor SQL.exe' (misma carpeta).
           "@ | Set-Content -Path (Join-Path $portableFolder "LEEME_PORTABLE.txt") -Encoding UTF8
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -199,18 +212,32 @@ jobs:
           )
           Remove-Item $stagingRoot -Recurse -Force
 
-          # Smoke test del paquete portable descomprimido
+          # Smoke test del paquete portable descomprimido (aplicación principal y configurador SQL)
           $qaPortable = Join-Path $env:TEMP "qa_portable_ci"
           if (Test-Path $qaPortable) { Remove-Item $qaPortable -Recurse -Force }
           [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $zipPath).Path, $qaPortable)
-          $pExe = Join-Path $qaPortable "Sistema_Mantencion_v${appVer}_Portable\Sistema de Gestion Mantencion.exe"
-          $pProc = Start-Process -FilePath $pExe -WorkingDirectory (Split-Path $pExe -Parent) -PassThru
+          $pRoot = Join-Path $qaPortable "Sistema_Mantencion_v${appVer}_Portable"
+          $pExe = Join-Path $pRoot "Sistema de Gestion Mantencion.exe"
+          $pCfgExe = Join-Path $pRoot "Configurar Servidor SQL.exe"
+          if (-not (Test-Path $pCfgExe)) { Write-Error "Falta 'Configurar Servidor SQL.exe' en el portable."; exit 1 }
+          $cliProc = Start-Process -FilePath $pCfgExe -ArgumentList "--pruebas" -WorkingDirectory $pRoot -Wait -PassThru
+          if ($cliProc.ExitCode -ne 0 -or -not (Test-Path (Join-Path $pRoot "conexion_servidor.dpapi.cfg"))) {
+              Write-Error "Configurar Servidor SQL (--pruebas) falló en modo portable."
+              exit 1
+          }
+          $pProc = Start-Process -FilePath $pExe -WorkingDirectory $pRoot -PassThru
+          $pCfgGui = Start-Process -FilePath $pCfgExe -WorkingDirectory $pRoot -PassThru
           Start-Sleep -Seconds 5
           if ($pProc.HasExited) {
               Write-Error "El paquete portable finalizó prematuramente con código $($pProc.ExitCode)"
               exit 1
           }
+          if ($pCfgGui.HasExited) {
+              Write-Error "El configurador GUI del portable finalizó prematuramente con código $($pCfgGui.ExitCode)"
+              exit 1
+          }
           Stop-Process -Id $pProc.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $pCfgGui.Id -Force -ErrorAction SilentlyContinue
           Remove-Item $qaPortable -Recurse -Force -ErrorAction SilentlyContinue
           Write-Host "✓ Paquete Portable Zero-Dependency generado y verificado."
 

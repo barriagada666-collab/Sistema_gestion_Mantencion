@@ -1,4 +1,4 @@
-<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
+﻿<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
 Partial Class principal
     Inherits System.Windows.Forms.Form
 
@@ -393,7 +393,7 @@ Partial Class principal
         Me.lblVersionEstado.Name = "lblVersionEstado"
         Me.lblVersionEstado.Padding = New System.Windows.Forms.Padding(6, 0, 10, 0)
         Me.lblVersionEstado.Size = New System.Drawing.Size(78, 18)
-        Me.lblVersionEstado.Text = "v2026.3.2"
+        Me.lblVersionEstado.Text = "v2026.3.3"
         Me.lblVersionEstado.TextAlign = System.Drawing.ContentAlignment.MiddleRight
         Me.lblVersionEstado.ToolTipText = "Versión instalada del sistema (clic para ver Acerca de)"
         '

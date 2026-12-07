@@ -99,28 +99,31 @@ def main() -> int:
                 removed_keys.add(f"{locale}/{fname}")
             shutil.rmtree(loc_dir, ignore_errors=True)
 
-    # 3. Sincronizar deps.json si existe
-    deps_path = os.path.join(pub_dir, "Sistema de Gestion Mantencion.deps.json")
-    if os.path.isfile(deps_path):
-        with open(deps_path, "r", encoding="utf-8") as fh:
-            deps = json.load(fh)
+    # 3. Sincronizar todos los archivos *.deps.json en la carpeta publicada
+    for name in sorted(os.listdir(pub_dir)):
+        if not name.endswith(".deps.json"):
+            continue
+        deps_path = os.path.join(pub_dir, name)
+        if os.path.isfile(deps_path):
+            with open(deps_path, "r", encoding="utf-8") as fh:
+                deps = json.load(fh)
 
-        for target_libs in deps.get("targets", {}).values():
-            for lib_data in target_libs.values():
-                for section in ("runtime", "native", "resources"):
-                    sec_dict = lib_data.get(section)
-                    if isinstance(sec_dict, dict):
-                        for key in list(sec_dict.keys()):
-                            base = os.path.basename(key)
-                            if key in removed_keys or base in removed_keys or should_prune_root_file(base):
-                                del sec_dict[key]
-                            else:
-                                prefix = key.split("/", 1)[0] if "/" in key else ""
-                                if prefix in FOREIGN_LOCALES:
+            for target_libs in deps.get("targets", {}).values():
+                for lib_data in target_libs.values():
+                    for section in ("runtime", "native", "resources"):
+                        sec_dict = lib_data.get(section)
+                        if isinstance(sec_dict, dict):
+                            for key in list(sec_dict.keys()):
+                                base = os.path.basename(key)
+                                if key in removed_keys or base in removed_keys or should_prune_root_file(base):
                                     del sec_dict[key]
+                                else:
+                                    prefix = key.split("/", 1)[0] if "/" in key else ""
+                                    if prefix in FOREIGN_LOCALES:
+                                        del sec_dict[key]
 
-        with open(deps_path, "w", encoding="utf-8") as fh:
-            json.dump(deps, fh, indent=2)
+            with open(deps_path, "w", encoding="utf-8") as fh:
+                json.dump(deps, fh, indent=2)
 
     after_bytes = dir_size_bytes(pub_dir)
     saved_mb = (before_bytes - after_bytes) / (1024 * 1024)

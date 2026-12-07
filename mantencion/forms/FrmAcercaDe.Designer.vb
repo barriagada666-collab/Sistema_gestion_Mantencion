@@ -1,4 +1,4 @@
-<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
+﻿<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()> _
 Partial Class FrmAcercaDe
     Inherits System.Windows.Forms.Form
 
@@ -135,7 +135,7 @@ Partial Class FrmAcercaDe
         Me.lblValorVersion.Name = "lblValorVersion"
         Me.lblValorVersion.Size = New System.Drawing.Size(300, 26)
         Me.lblValorVersion.TabIndex = 1
-        Me.lblValorVersion.Text = "v2026.3.2"
+        Me.lblValorVersion.Text = "v2026.3.3"
         Me.lblValorVersion.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblTitInstalacion
@@ -179,7 +179,7 @@ Partial Class FrmAcercaDe
         Me.lblValorCompilacion.Name = "lblValorCompilacion"
         Me.lblValorCompilacion.Size = New System.Drawing.Size(300, 22)
         Me.lblValorCompilacion.TabIndex = 5
-        Me.lblValorCompilacion.Text = "2026.3.2.0 (.NET 11 Windows Desktop)"
+        Me.lblValorCompilacion.Text = "2026.3.3.0 (.NET 11 Windows Desktop)"
         Me.lblValorCompilacion.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblTitOrigen

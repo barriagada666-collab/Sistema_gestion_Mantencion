@@ -1,4 +1,4 @@
-; Script de Instalación para Sistema de Gestión Departamento Mantención
+﻿; Script de Instalación para Sistema de Gestión Departamento Mantención
 ; Plataforma Microsoft .NET 11 Windows Desktop (64 bits - Zero Dependency)
 ; Compatible con Inno Setup 7 (motor nativo 64 bits y temas adaptables)
 ; Configurado con máxima compresión LZMA2 Ultra64 y ruta C:\Temp\Sistema de Mantencion
@@ -9,10 +9,10 @@
   #include "version.iss"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "2026.3.2"
+  #define MyAppVersion "2026.3.3"
 #endif
 #ifndef MyAppFileVersion
-  #define MyAppFileVersion "2026.3.2.0"
+  #define MyAppFileVersion "2026.3.3.0"
 #endif
 #define MyAppPublisher "Cambiaso Hnos. S.A.C. — División de Mantención Industrial"
 #define MyAppURL "https://github.com/barriagada666-collab/Sistema_gestion_Mantencion"
@@ -94,7 +94,7 @@ spanish.BeveledLabel=Cambiaso Hnos. S.A.C. — División Mantención Industrial 
 spanish.WelcomeLabel1=Bienvenido al Asistente de Instalación de {#MyAppName}
 spanish.WelcomeLabel2=Este asistente instalará {#MyAppName} v{#MyAppVersion} en su equipo Windows (64 bits), sin requerir componentes adicionales.%n%nIncluye gestión de Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, equipos, personal, informes y exportación directa a Excel y PDF.%n%nHaga clic en Siguiente para continuar o en Cancelar para salir.
 spanish.FinishedHeadingLabel=Instalación Completada — {#MyAppName}
-spanish.FinishedLabel=La instalación de {#MyAppName} v{#MyAppVersion} ha finalizado correctamente.%n%nSi necesita ajustar la conexión de red, un usuario administrador puede configurarla directamente dentro de la aplicación.
+spanish.FinishedLabel=La instalación de {#MyAppName} v{#MyAppVersion} ha finalizado correctamente.%n%nPor defecto apunta al servidor corporativo de la organización. Si necesita cambiar el servidor o base de datos, use el acceso directo 'Configurar Servidor SQL' o la carpeta de instalación.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -109,6 +109,7 @@ Source: "mantencion\icons\app_icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 ; Acceso directo en el Menú Inicio
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\app_icon.ico"
+Name: "{group}\Configurar Servidor SQL"; Filename: "{app}\Configurar Servidor SQL.exe"; IconFilename: "{app}\app_icon.ico"
 Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
 
 ; Acceso directo en el Escritorio

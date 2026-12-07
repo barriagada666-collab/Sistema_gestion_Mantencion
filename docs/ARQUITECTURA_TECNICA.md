@@ -42,7 +42,7 @@ flowchart TD
 - El número de versión corporativo (`YYYY.M.P`) se mantiene en una única fuente (`VERSION.txt` en la raíz del repositorio).
 - Durante la compilación, el proyecto `.NET 11` lee automáticamente `VERSION.txt` para poblar `Version`, `AssemblyVersion`, `FileVersion` e `InformationalVersion`.
 - Los scripts de empaquetado sincronizan automáticamente la versión hacia el instalador **Inno Setup 7**, sus 4 gráficas HiDPI (`wizard_banner` 1x/2x y `wizard_small` 1x/2x), la reseña `InfoSoftware.rtf`, el paquete portable `.zip` y el flujo CI/CD de GitHub Actions.
-- **Detección Automática de Modo Portable:** Cuando se ejecuta desde el **Paquete Portable** (marcador `portable.mode` junto al ejecutable), la configuración de conectividad y los registros de diagnóstico se almacenan localmente dentro de la carpeta portable sin alterar el perfil ni el Registro de Windows del equipo anfitrión, y la ventana **Acerca de** informa explícitamente el origen `Paquete Portable (.NET 11 x64)`.
+- **Detección Automática de Modo Portable y Configurador Compartido:** Cuando se ejecuta desde el **Paquete Portable** (`portable.mode`), tanto la aplicación principal como el utilitario ligero `Configurar Servidor SQL.exe` almacenan su configuración cifrada (`conexion_servidor.dpapi.cfg`) y registros dentro de la propia carpeta portable sin alterar el equipo anfitrión.
 
 ### 2.4 Diagnóstico y Registro de Errores
 - Captura centralizada de excepciones controladas y no controladas en registros diarios (en `%LOCALAPPDATA%\SistemaMantencion\logs\` en modo instalado o `logs\` local en modo portable), incluyendo contexto del módulo, arquitectura y versión de runtime sin exponer secretos.

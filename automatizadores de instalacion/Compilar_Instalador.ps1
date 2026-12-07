@@ -103,6 +103,18 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+# Configurador SQL independiente: se publica en la MISMA carpeta para compartir el runtime .NET 11 (ejecutable muy pequeño)
+$configProjectPath = Join-Path $rootDir "ConfigurarServidor\ConfigurarServidor.csproj"
+& $dotnetExe publish $configProjectPath -c Release -r win-x64 --self-contained true -o $publishDir --nologo -v m
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] dotnet publish del configurador SQL falló con código $LASTEXITCODE." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+if (-not (Test-Path (Join-Path $publishDir "Configurar Servidor SQL.exe"))) {
+    Write-Host "[ERROR] No se generó 'Configurar Servidor SQL.exe' en la carpeta publicada." -ForegroundColor Red
+    exit 1
+}
+
 $pruneScript = Join-Path $rootDir "automatizadores de instalacion\depurar_publicacion.py"
 $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
 if (-not $pythonCmd) { $pythonCmd = Get-Command python3 -ErrorAction SilentlyContinue }
@@ -197,7 +209,8 @@ USO RÁPIDO (ZERO-DEPENDENCY):
 1. Descomprima esta carpeta completa en una ruta escribible (ej. C:\Temp\Sistema_Mantencion_Portable o unidad USB).
 2. Ejecute 'Sistema de Gestion Mantencion.exe'. No requiere instalación previa ni runtime externo (.NET 11 incluido).
 3. En modo portable, la configuración de servidor y los registros de diagnóstico ('logs\') se conservan dentro de esta misma carpeta.
-4. Requiere acceso a la red corporativa. Los parámetros de conexión solo pueden ser editados por un usuario Administrador.
+4. Para elegir otro servidor o base de datos use 'Configurar Servidor SQL.exe' (misma carpeta); por defecto el sistema apunta al servidor de la organización.
+5. Requiere acceso a la red corporativa. Los parámetros de conexión solo pueden ser editados por un usuario Administrador una vez iniciada la sesión.
 "@
 Set-Content -Path (Join-Path $portableFolder "LEEME_PORTABLE.txt") -Value $leemePortable -Encoding UTF8
 

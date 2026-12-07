@@ -1,0 +1,51 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Configurador independiente del servidor SQL del Sistema de Gestión Departamento Mantención.
+    Se publica autocontenido (win-x64) en la MISMA carpeta de la aplicación para compartir el runtime .NET 11,
+    por lo que el ejecutable adicional es muy pequeño. Escribe el mismo archivo cifrado (DPAPI) que usa la aplicación.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>Configurar Servidor SQL</AssemblyName>
+    <RootNamespace>ConfigurarServidor</RootNamespace>
+    <ApplicationIcon>..\mantencion\icons\app_icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <!-- La versión se lee centralmente desde ..\VERSION.txt -->
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <_AppVersionRaw Condition="Exists('$(MSBuildProjectDirectory)\..\VERSION.txt')">$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\VERSION.txt').Trim())</_AppVersionRaw>
+    <Version Condition="'$(_AppVersionRaw)' != ''">$(_AppVersionRaw)</Version>
+    <Version Condition="'$(Version)' == ''">2026.3.3</Version>
+    <_AppVersionBase>$(Version.Split('-')[0])</_AppVersionBase>
+    <AssemblyVersion Condition="'$(_AppVersionBase.Split(&quot;.&quot;).Length)' == '3'">$(_AppVersionBase).0</AssemblyVersion>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">$(_AppVersionBase)</AssemblyVersion>
+    <FileVersion>$(AssemblyVersion)</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+
+    <AssemblyTitle>Configurar Servidor SQL — Sistema de Mantención</AssemblyTitle>
+    <Product>Sistema de Gestión Departamento Mantención</Product>
+    <Company>Cambiaso Hnos. S.A.C. — División de Mantención Industrial</Company>
+    <Authors>Boris Arriagada</Authors>
+    <Copyright>Copyright © 2026 Cambiaso Hnos. S.A.C. — Desarrollado por Boris Arriagada</Copyright>
+    <Description>Herramienta independiente para elegir y guardar (cifrado DPAPI) el servidor y la base de datos del Sistema de Gestión Departamento Mantención.</Description>
+
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>
