@@ -2,7 +2,7 @@ Public Class FrmSeccion
     Private _toolTipSeccion As ToolTip
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse principal.MantenedorToolStripMenuItem.Enabled)
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
     End Function
 
     Private Sub btnIngSeccion_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngSeccion.Click
@@ -82,6 +82,11 @@ Public Class FrmSeccion
     End Sub
 
     Private Sub FrmSeccion_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar secciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try

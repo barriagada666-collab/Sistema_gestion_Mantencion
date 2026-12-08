@@ -167,10 +167,17 @@ Public Class FrmResumenes
     End Sub
 
     Private Sub arbol7_AfterCheck(ByVal sender As Object, ByVal e As TreeViewEventArgs) Handles arbol7.AfterCheck
-        If _actualizandoChecks Then Exit Sub
+        If _actualizandoChecks OrElse e.Node Is Nothing Then Exit Sub
         Try
             _actualizandoChecks = True
             MarcarHijos(e.Node, e.Node.Checked)
+            If Not e.Node.Checked Then
+                Dim p As TreeNode = e.Node.Parent
+                While p IsNot Nothing
+                    p.Checked = False
+                    p = p.Parent
+                End While
+            End If
         Finally
             _actualizandoChecks = False
         End Try
@@ -330,101 +337,105 @@ Public Class FrmResumenes
                 Dim idNodoBase As Integer = 1
                 Integer.TryParse(nd.Name, idNodoBase)
 
-                Dim DST_TEMP_RES As New DataSet
-                Dim DST_TEMP_CERR As New DataSet
-                Dim DST_TEMP_DIA As New DataSet
-                Dim DST_TEMP_MES As New DataSet
-                Dim DST_TEMP_TURNO As New DataSet
-                Dim DST_TEMP_FALLA As New DataSet
-                Dim DST_TEMP_EST As New DataSet
-                Dim dtNodosOT As New DataTable()
+                Using DST_TEMP_RES As New DataSet(),
+                      DST_TEMP_CERR As New DataSet(),
+                      DST_TEMP_DIA As New DataSet(),
+                      DST_TEMP_MES As New DataSet(),
+                      DST_TEMP_TURNO As New DataSet(),
+                      DST_TEMP_FALLA As New DataSet(),
+                      DST_TEMP_EST As New DataSet(),
+                      dtNodosOT As New DataTable()
 
-                ' Consultas agregadas del sistema
-                OT.infOtResRecibidaPor(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_RES)
-                OT.infOtResCerradaPorTecnico(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_CERR)
-                OT.infOtResPorDia(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_DIA)
-                OT.infOtResPorMes(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_MES)
-                OT.infOtResPorTurno(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_TURNO)
-                OT.infOtPorTipoFalla(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_FALLA)
-                OT.infOtPorEstado(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_EST)
+                    ' Consultas agregadas del sistema
+                    OT.infOtResRecibidaPor(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_RES)
+                    OT.infOtResCerradaPorTecnico(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_CERR)
+                    OT.infOtResPorDia(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_DIA)
+                    OT.infOtResPorMes(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_MES)
+                    OT.infOtResPorTurno(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_TURNO)
+                    OT.infOtPorTipoFalla(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_FALLA)
+                    OT.infOtPorEstado(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, DST_TEMP_EST)
 
-                ' Consulta recursiva precisa de OTs con idnodo y estado (activas e históricas)
-                OT.infOtConNodos(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, dtNodosOT)
+                    ' Consulta recursiva precisa de OTs con idnodo y estado (activas e históricas)
+                    OT.infOtConNodos(nd.Name, fecha_ini_resumen.Value, fecha_fin_resumen.Value, dtNodosOT)
 
-                For Each r As DataRow In dtNodosOT.Rows
-                    Dim numOt As String = If(IsDBNull(r("num_ot")), String.Empty, r("num_ot").ToString().Trim())
-                    If Not String.IsNullOrEmpty(numOt) AndAlso otsExistentes.Add(numOt) Then
-                        totalOtDetalle += 1
-                        Dim otIdNodo As Integer = 0
-                        If Not IsDBNull(r("idnodo")) Then
-                            Integer.TryParse(r("idnodo").ToString(), otIdNodo)
-                        End If
-                        Dim descNodoOT As String = If(IsDBNull(r("desc_nodo")), "", r("desc_nodo").ToString().Trim())
-                        Dim estado As String = If(IsDBNull(r("estado")), "", r("estado").ToString().Trim().ToLower())
-                        Dim isCerrada As Boolean = (estado = "cerrada")
-                        Dim isNula As Boolean = (estado = "nula")
-
-                        If isCerrada Then
-                            totalCerradasDetalle += 1
-                        ElseIf Not isNula Then
-                            totalAbiertasDetalle += 1
-                        Else
-                            totalNulasDetalle += 1
-                        End If
-
-                        ' Resolver dinámicamente la máquina y el componente según el nodo seleccionado
-                        Dim maq As String = ""
-                        Dim comp As String = ""
-                        ResolverMaquinaYComponente(dicJerarquia, idNodoBase, otIdNodo, descNodoOT, maq, comp)
-
-                        ' Acumular en máquina
-                        Dim itemM As ItemEstadistico = Nothing
-                        If Not dicMaquinas.TryGetValue(maq, itemM) Then
-                            itemM = New ItemEstadistico With {.Nombre = maq}
-                            dicMaquinas(maq) = itemM
-                        End If
-                        itemM.Total += 1
-                        If isCerrada Then itemM.Cerradas += 1 Else itemM.Abiertas += 1
-
-                        ' Acumular en componente
-                        If Not comp.StartsWith("(General", StringComparison.OrdinalIgnoreCase) Then
-                            Dim keyComp As String = comp & " [" & maq & "]"
-                            Dim itemC As ItemEstadistico = Nothing
-                            If Not dicComponentes.TryGetValue(keyComp, itemC) Then
-                                itemC = New ItemEstadistico With {.Nombre = comp, .Padre = maq}
-                                dicComponentes(keyComp) = itemC
+                    For Each r As DataRow In dtNodosOT.Rows
+                        Dim numOt As String = If(IsDBNull(r("num_ot")), String.Empty, r("num_ot").ToString().Trim())
+                        If Not String.IsNullOrEmpty(numOt) AndAlso otsExistentes.Add(numOt) Then
+                            totalOtDetalle += 1
+                            Dim otIdNodo As Integer = 0
+                            If Not IsDBNull(r("idnodo")) Then
+                                Integer.TryParse(r("idnodo").ToString(), otIdNodo)
                             End If
-                            itemC.Total += 1
-                            If isCerrada Then itemC.Cerradas += 1 Else itemC.Abiertas += 1
-                        Else
-                            Dim keyCompGen As String = comp & " [" & maq & "]"
-                            Dim itemCG As ItemEstadistico = Nothing
-                            If Not dicComponentesGeneral.TryGetValue(keyCompGen, itemCG) Then
-                                itemCG = New ItemEstadistico With {.Nombre = comp, .Padre = maq}
-                                dicComponentesGeneral(keyCompGen) = itemCG
+                            Dim descNodoOT As String = If(IsDBNull(r("desc_nodo")), "", r("desc_nodo").ToString().Trim())
+                            Dim estado As String = If(IsDBNull(r("estado")), "", r("estado").ToString().Trim().ToLower())
+                            Dim isCerrada As Boolean = (estado = "cerrada")
+                            Dim isNula As Boolean = (estado = "nula")
+
+                            If isCerrada Then
+                                totalCerradasDetalle += 1
+                            ElseIf Not isNula Then
+                                totalAbiertasDetalle += 1
+                            Else
+                                totalNulasDetalle += 1
                             End If
-                            itemCG.Total += 1
-                            If isCerrada Then itemCG.Cerradas += 1 Else itemCG.Abiertas += 1
+
+                            ' Resolver dinámicamente la máquina y el componente según el nodo seleccionado
+                            Dim maq As String = ""
+                            Dim comp As String = ""
+                            ResolverMaquinaYComponente(dicJerarquia, idNodoBase, otIdNodo, descNodoOT, maq, comp)
+
+                            ' Acumular en máquina
+                            Dim itemM As ItemEstadistico = Nothing
+                            If Not dicMaquinas.TryGetValue(maq, itemM) Then
+                                itemM = New ItemEstadistico With {.Nombre = maq}
+                                dicMaquinas(maq) = itemM
+                            End If
+                            itemM.Total += 1
+                            If isCerrada Then
+                                itemM.Cerradas += 1
+                            ElseIf Not isNula Then
+                                itemM.Abiertas += 1
+                            End If
+
+                            ' Acumular en componente
+                            If Not comp.StartsWith("(General", StringComparison.OrdinalIgnoreCase) Then
+                                Dim keyComp As String = comp & " [" & maq & "]"
+                                Dim itemC As ItemEstadistico = Nothing
+                                If Not dicComponentes.TryGetValue(keyComp, itemC) Then
+                                    itemC = New ItemEstadistico With {.Nombre = comp, .Padre = maq}
+                                    dicComponentes(keyComp) = itemC
+                                End If
+                                itemC.Total += 1
+                                If isCerrada Then
+                                    itemC.Cerradas += 1
+                                ElseIf Not isNula Then
+                                    itemC.Abiertas += 1
+                                End If
+                            Else
+                                Dim keyCompGen As String = comp & " [" & maq & "]"
+                                Dim itemCG As ItemEstadistico = Nothing
+                                If Not dicComponentesGeneral.TryGetValue(keyCompGen, itemCG) Then
+                                    itemCG = New ItemEstadistico With {.Nombre = comp, .Padre = maq}
+                                    dicComponentesGeneral(keyCompGen) = itemCG
+                                End If
+                                itemCG.Total += 1
+                                If isCerrada Then
+                                    itemCG.Cerradas += 1
+                                ElseIf Not isNula Then
+                                    itemCG.Abiertas += 1
+                                End If
+                            End If
                         End If
-                    End If
-                Next
+                    Next
 
-                SumarDataSetsResumen(DST_RES_POR, DST_TEMP_RES)
-                SumarDataSetsResumen(DST_CERRADA_X_TEC, DST_TEMP_CERR)
-                SumarDataSetsResumen(DST_OT_X_DIA, DST_TEMP_DIA)
-                SumarDataSetsResumen(DST_OT_X_MES, DST_TEMP_MES)
-                SumarDataSetsResumen(DST_OT_X_TURNO, DST_TEMP_TURNO)
-                SumarDataSetsResumen(DST_OT_X_TIPO_FALLA, DST_TEMP_FALLA)
-                SumarDataSetsResumen(DST_OT_X_ESTADO, DST_TEMP_EST)
-
-                DST_TEMP_RES.Dispose()
-                DST_TEMP_CERR.Dispose()
-                DST_TEMP_DIA.Dispose()
-                DST_TEMP_MES.Dispose()
-                DST_TEMP_TURNO.Dispose()
-                DST_TEMP_FALLA.Dispose()
-                DST_TEMP_EST.Dispose()
-                dtNodosOT.Dispose()
+                    SumarDataSetsResumen(DST_RES_POR, DST_TEMP_RES)
+                    SumarDataSetsResumen(DST_CERRADA_X_TEC, DST_TEMP_CERR)
+                    SumarDataSetsResumen(DST_OT_X_DIA, DST_TEMP_DIA)
+                    SumarDataSetsResumen(DST_OT_X_MES, DST_TEMP_MES)
+                    SumarDataSetsResumen(DST_OT_X_TURNO, DST_TEMP_TURNO)
+                    SumarDataSetsResumen(DST_OT_X_TIPO_FALLA, DST_TEMP_FALLA)
+                    SumarDataSetsResumen(DST_OT_X_ESTADO, DST_TEMP_EST)
+                End Using
             Next
 
             If dicComponentes.Count = 0 AndAlso dicComponentesGeneral.Count > 0 Then
@@ -718,6 +729,13 @@ Public Class FrmResumenes
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Resumen Estadístico OT (Buscar Resumen)", True, Me)
         Finally
+            DST_RES_POR.Dispose()
+            DST_CERRADA_X_TEC.Dispose()
+            DST_OT_X_DIA.Dispose()
+            DST_OT_X_MES.Dispose()
+            DST_OT_X_TURNO.Dispose()
+            DST_OT_X_TIPO_FALLA.Dispose()
+            DST_OT_X_ESTADO.Dispose()
             tabResumenes.ResumeLayout(False)
             Cursor = Cursors.Default
         End Try
@@ -899,8 +917,14 @@ Public Class FrmResumenes
         Try
             Dim colNom As Integer = If(grillaOtPorDia.Columns.Contains("Fecha"), grillaOtPorDia.Columns("Fecha").Index, 0)
             Dim val = row.Cells(colNom).Value
+            If val Is Nothing OrElse IsDBNull(val) Then Exit Sub
+            Dim fechaTxt As String = val.ToString().Trim()
             Dim dtParsed As DateTime
-            If val Is Nothing OrElse IsDBNull(val) OrElse Not DateTime.TryParse(val.ToString(), dtParsed) Then Exit Sub
+            Dim formatos() As String = {"dd-MM-yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "d-M-yyyy", "d/M/yyyy", "dd-MM-yyyy HH:mm:ss", "dd/MM/yyyy HH:mm:ss"}
+            If Not (DateTime.TryParseExact(fechaTxt, formatos, Globalization.CultureInfo.GetCultureInfo("es-CL"), Globalization.DateTimeStyles.None, dtParsed) OrElse
+                    DateTime.TryParse(fechaTxt, Globalization.CultureInfo.CurrentCulture, Globalization.DateTimeStyles.None, dtParsed)) Then
+                Exit Sub
+            End If
             Using dlg As New FrmDetalleOTDia()
                 dlg.fecha_inicio = fecha_ini_resumen.Value
                 dlg.fecha_termino = fecha_fin_resumen.Value

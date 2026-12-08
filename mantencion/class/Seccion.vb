@@ -34,6 +34,10 @@ Public Class Seccion
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para ingresar secciones."
+            Exit Sub
+        End If
 
         Dim codLimpio As String = If(cod_seccion, String.Empty).Trim()
         Dim nomLimpio As String = If(nombre_seccion, String.Empty).Trim()
@@ -79,6 +83,10 @@ Public Class Seccion
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para actualizar secciones."
+            Exit Sub
+        End If
 
         Dim codLimpio As String = If(cod_seccion, String.Empty).Trim()
         Dim nomLimpio As String = If(nombre_seccion, String.Empty).Trim()
@@ -124,6 +132,10 @@ Public Class Seccion
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para eliminar secciones."
+            Exit Sub
+        End If
 
         Dim codLimpio As String = If(cod_seccion, String.Empty).Trim()
         Dim idSeccion As Integer = 0

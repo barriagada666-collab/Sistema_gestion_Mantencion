@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -11,6 +12,10 @@ internal sealed class FormConfiguracion : Form
 {
     private static readonly Color ColorPrimario = Color.FromArgb(2, 94, 135);
     private static readonly Color ColorTexto = Color.FromArgb(15, 45, 68);
+
+    private readonly List<IDisposable> _recursos = new();
+    private Icon _iconoVentana;
+    private string _passwordGuardada = string.Empty;
 
     private readonly TextBox _txtServidor = new();
     private readonly TextBox _txtBase = new();
@@ -35,11 +40,12 @@ internal sealed class FormConfiguracion : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        Font = new Font("Segoe UI", 9F);
+        Font = CrearFuente("Segoe UI", 9F, FontStyle.Regular);
         BackColor = Color.FromArgb(242, 246, 246);
         AcceptButton = _btnGuardar;
         CancelButton = _btnCerrar;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        _iconoVentana = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        if (_iconoVentana != null) Icon = _iconoVentana;
 
         ConstruirEncabezado();
         ConstruirCampos();
@@ -47,11 +53,25 @@ internal sealed class FormConfiguracion : Form
         CargarActual();
     }
 
+    private Font CrearFuente(string familia, float tamano, FontStyle estilo = FontStyle.Regular)
+    {
+        var f = new Font(familia, tamano, estilo);
+        _recursos.Add(f);
+        return f;
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
             _tip.Dispose();
+            _iconoVentana?.Dispose();
+            _iconoVentana = null;
+            foreach (IDisposable r in _recursos)
+            {
+                try { r.Dispose(); } catch { }
+            }
+            _recursos.Clear();
         }
         base.Dispose(disposing);
     }
@@ -63,7 +83,7 @@ internal sealed class FormConfiguracion : Form
         {
             Text = "Servidor de Base de Datos — Cambiaso Hnos. S.A.C.",
             ForeColor = Color.White,
-            Font = new Font("Segoe UI", 12F, FontStyle.Bold),
+            Font = CrearFuente("Segoe UI", 12F, FontStyle.Bold),
             Location = new Point(16, 10),
             AutoSize = true
         };
@@ -74,7 +94,7 @@ internal sealed class FormConfiguracion : Form
         {
             Text = modo,
             ForeColor = Color.FromArgb(224, 244, 246),
-            Font = new Font("Segoe UI", 8.5F),
+            Font = CrearFuente("Segoe UI", 8.5F),
             Location = new Point(17, 38),
             AutoSize = true
         };
@@ -89,7 +109,7 @@ internal sealed class FormConfiguracion : Form
         {
             Text = etiqueta,
             ForeColor = ColorTexto,
-            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            Font = CrearFuente("Segoe UI", 9F, FontStyle.Bold),
             Location = new Point(20, y + 3),
             Size = new Size(125, 20)
         });
@@ -105,6 +125,7 @@ internal sealed class FormConfiguracion : Form
         AgregarFila("Usuario SQL:", _txtUsuario, 158, 385);
         AgregarFila("Contraseña SQL:", _txtClave, 194, 290);
         _txtClave.UseSystemPasswordChar = true;
+        _txtClave.PlaceholderText = "(sin cambios — escribir para reemplazar)";
 
         _chkMostrar.Text = "Mostrar";
         _chkMostrar.Location = new Point(448, 195);
@@ -121,7 +142,7 @@ internal sealed class FormConfiguracion : Form
         {
             Text = "Entorno:",
             ForeColor = ColorTexto,
-            Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+            Font = CrearFuente("Segoe UI", 9F, FontStyle.Bold),
             Location = new Point(20, 276),
             Size = new Size(125, 20)
         });
@@ -140,14 +161,15 @@ internal sealed class FormConfiguracion : Form
         _lblEstado.BorderStyle = BorderStyle.FixedSingle;
         _lblEstado.BackColor = Color.White;
         _lblEstado.Padding = new Padding(6, 4, 6, 4);
-        _lblEstado.Font = new Font("Segoe UI", 8.75F, FontStyle.Bold);
+        _lblEstado.Font = CrearFuente("Segoe UI", 8.75F, FontStyle.Bold);
         _lblEstado.AutoEllipsis = true;
+        _lblEstado.UseMnemonic = false;
         _lblEstado.ForeColor = ColorTexto;
         _lblEstado.Text = "Elija el servidor y presione 'Probar Conexión' o 'Guardar y Aplicar'.";
         Controls.Add(_lblEstado);
     }
 
-    private static void ConfigurarBoton(Button b, string texto, int x, int y, int ancho, bool principal)
+    private void ConfigurarBoton(Button b, string texto, int x, int y, int ancho, bool principal)
     {
         b.Text = texto;
         b.Location = new Point(x, y);
@@ -157,7 +179,7 @@ internal sealed class FormConfiguracion : Form
         b.BackColor = principal ? ColorPrimario : Color.White;
         b.ForeColor = principal ? Color.White : ColorTexto;
         b.FlatAppearance.BorderColor = ColorPrimario;
-        b.Font = new Font("Segoe UI", 8.75F, principal ? FontStyle.Bold : FontStyle.Regular);
+        b.Font = CrearFuente("Segoe UI", 8.75F, principal ? FontStyle.Bold : FontStyle.Regular);
     }
 
     private void ConstruirBotones()
@@ -181,7 +203,8 @@ internal sealed class FormConfiguracion : Form
         _txtServidor.Text = sb.DataSource;
         _txtBase.Text = sb.InitialCatalog;
         _txtUsuario.Text = sb.UserID;
-        _txtClave.Text = sb.Password;
+        _passwordGuardada = sb.Password ?? string.Empty;
+        _txtClave.Text = string.Empty;
         _numTimeout.Value = Math.Clamp(sb.ConnectTimeout, (int)_numTimeout.Minimum, (int)_numTimeout.Maximum);
         if (mensaje != null) Estado(mensaje, ColorTexto, Color.FromArgb(224, 244, 246));
     }
@@ -203,43 +226,61 @@ internal sealed class FormConfiguracion : Form
     {
         if (string.IsNullOrWhiteSpace(_txtServidor.Text)) throw new InvalidOperationException("Debe indicar el Servidor / Host.");
         if (string.IsNullOrWhiteSpace(_txtBase.Text)) throw new InvalidOperationException("Debe indicar la Base de Datos.");
+        string claveEfectiva = !string.IsNullOrEmpty(_txtClave.Text) ? _txtClave.Text : _passwordGuardada;
         var sb = new SqlConnectionStringBuilder
         {
             DataSource = _txtServidor.Text.Trim(),
             InitialCatalog = _txtBase.Text.Trim(),
             UserID = _txtUsuario.Text.Trim(),
-            Password = _txtClave.Text,
+            Password = claveEfectiva,
             ConnectTimeout = (int)_numTimeout.Value
         };
         return sb.ConnectionString;
     }
 
+    private void EstablecerControlesOperacion(bool habilitado)
+    {
+        _txtServidor.Enabled = habilitado;
+        _txtBase.Enabled = habilitado;
+        _txtUsuario.Enabled = habilitado;
+        _txtClave.Enabled = habilitado;
+        _chkMostrar.Enabled = habilitado;
+        _numTimeout.Enabled = habilitado;
+        _btnProduccion.Enabled = habilitado;
+        _btnPruebas.Enabled = habilitado;
+        _btnOriginal.Enabled = habilitado;
+        _btnProbar.Enabled = habilitado;
+        _btnGuardar.Enabled = habilitado;
+    }
+
     private async Task ProbarAsync()
     {
-        _btnProbar.Enabled = false;
-        _btnGuardar.Enabled = false;
+        EstablecerControlesOperacion(false);
         Cursor = Cursors.WaitCursor;
         Estado("Probando conexión con el servidor SQL...", Color.FromArgb(146, 64, 14), Color.FromArgb(254, 243, 199));
         try
         {
             SqlConnectionStringBuilder sb = ConfigStore.Normalizar(Construir());
-            sb.ConnectTimeout = 5;
             await Task.Run(() =>
             {
                 using var cn = new SqlConnection(sb.ConnectionString);
                 cn.Open();
             });
+            if (IsDisposed) return;
             Estado($"[OK] Conexión correcta con '{sb.DataSource}' (BD '{sb.InitialCatalog}').", Color.FromArgb(22, 101, 52), Color.FromArgb(220, 252, 231));
         }
         catch (Exception ex)
         {
+            if (IsDisposed) return;
             Estado("[ERROR] " + ex.Message, Color.FromArgb(153, 27, 27), Color.FromArgb(254, 226, 226));
         }
         finally
         {
-            Cursor = Cursors.Default;
-            _btnProbar.Enabled = true;
-            _btnGuardar.Enabled = true;
+            if (!IsDisposed)
+            {
+                Cursor = Cursors.Default;
+                EstablecerControlesOperacion(true);
+            }
         }
     }
 

@@ -69,35 +69,50 @@ internal static class ConfigStore
         return sb;
     }
 
-    /// <summary>Devuelve la configuración vigente (o la predeterminada si no existe o está dañada).</summary>
-    internal static string Leer()
+    /// <summary>Devuelve la configuración vigente junto con indicador si se halló un archivo existente ilegible/dañado.</summary>
+    internal static string LeerConEstado(out bool habiaArchivoIlegible)
     {
+        habiaArchivoIlegible = false;
         string[] candidatos = EsPortable
             ? new[] { Path.Combine(DirBase, ArchivoDpapi), Path.Combine(DirUsuario, ArchivoDpapi), Path.Combine(DirBase, ArchivoLegado), Path.Combine(DirUsuario, ArchivoLegado) }
             : new[] { Path.Combine(DirUsuario, ArchivoDpapi), Path.Combine(DirBase, ArchivoDpapi), Path.Combine(DirUsuario, ArchivoLegado), Path.Combine(DirBase, ArchivoLegado) };
 
         foreach (string ruta in candidatos)
         {
+            if (!File.Exists(ruta)) continue;
             try
             {
-                if (!File.Exists(ruta)) continue;
                 string contenido = Descifrar(File.ReadAllText(ruta, Encoding.UTF8));
-                if (string.IsNullOrWhiteSpace(contenido)) continue;
+                if (string.IsNullOrWhiteSpace(contenido))
+                {
+                    habiaArchivoIlegible = true;
+                    continue;
+                }
                 _ = new SqlConnectionStringBuilder(contenido);
+                habiaArchivoIlegible = false;
                 return contenido;
             }
             catch (Exception)
             {
-                // Archivo dañado, de otro usuario o formato anterior: se prueba el siguiente candidato.
+                // Archivo dañado, de otro usuario o formato inválido: marcar alerta y probar siguiente candidato.
+                habiaArchivoIlegible = true;
             }
         }
         return CadenaPredeterminada;
     }
 
+    /// <summary>Devuelve la configuración vigente (o la predeterminada si no existe o está dañada).</summary>
+    internal static string Leer() => LeerConEstado(out _);
+
     /// <summary>Valida, cifra con DPAPI y guarda la configuración (con respaldo de la anterior).</summary>
     internal static void Guardar(string cadena)
     {
         SqlConnectionStringBuilder sb = Normalizar(cadena);
+        if (string.IsNullOrWhiteSpace(sb.DataSource))
+            throw new InvalidOperationException("La cadena de conexión debe incluir un Servidor / Host válido.");
+        if (string.IsNullOrWhiteSpace(sb.InitialCatalog))
+            throw new InvalidOperationException("La cadena de conexión debe incluir una Base de Datos / Catálogo válido.");
+
         string cifrado = Cifrar(sb.ConnectionString);
         string destino = RutaDestino;
         string carpeta = Path.GetDirectoryName(destino);
@@ -105,9 +120,10 @@ internal static class ConfigStore
 
         if (File.Exists(destino))
         {
-            string respaldo = destino + "." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".bak";
+            string respaldo = destino + "." + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".bak";
             File.Copy(destino, respaldo, true);
             foreach (string antiguo in Directory.GetFiles(carpeta, Path.GetFileName(destino) + ".*.bak")
+                         .Where(p => !p.EndsWith(".original.bak", StringComparison.OrdinalIgnoreCase))
                          .OrderByDescending(File.GetLastWriteTimeUtc).Skip(3))
             {
                 try { File.Delete(antiguo); } catch (IOException) { }

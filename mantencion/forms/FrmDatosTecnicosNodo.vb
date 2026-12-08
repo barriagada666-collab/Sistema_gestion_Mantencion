@@ -18,7 +18,16 @@ Public Class FrmDatosTecnicosNodo
         Return cell.Value.ToString().Trim()
     End Function
 
+    Private Shared Function TienePermisoDatosTecnicosNodo() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+    End Function
+
     Private Sub FrmDatosTecnicosNodo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoDatosTecnicosNodo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar datos técnicos por nodo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Dim nodo As New Nodo
@@ -32,7 +41,7 @@ Public Class FrmDatosTecnicosNodo
             nodo.CRG_NODO_HIJO(nodoRaiz)
             arbol9.Nodes.Add(nodoRaiz)
             nivel = 3
-            formato_grid.grillaDatosTecnicos(grillaDatosTecnicosNodo)
+            formato_grid.grillaDatosTecnicos(grillaDatosTecnicosNodo, nivel)
             If cmbGrupoDatoTecnico.Items.Count > 0 Then
                 cmbGrupoDatoTecnico.SelectedIndex = 0
             End If
@@ -51,6 +60,7 @@ Public Class FrmDatosTecnicosNodo
         If arbol9.SelectedNode Is Nothing Then Exit Sub
         id_nodo_select = arbol9.SelectedNode.Name
         nodo_anterior2 = id_nodo_select
+        nivel = arbol9.SelectedNode.Level
         arbol9.SelectedNode.BackColor = Utilitarios.ColorSeleccion
     End Sub
 
@@ -73,7 +83,7 @@ Public Class FrmDatosTecnicosNodo
     End Sub
 
     Private Sub btnGuardarDatos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarDatos.Click
-        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.MantenedorToolStripMenuItem.Enabled) Then
+        If Not TienePermisoDatosTecnicosNodo() Then
             MessageBox.Show(Me, "No posee permisos para guardar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -88,7 +98,7 @@ Public Class FrmDatosTecnicosNodo
 
         Dim datos_tecnicos As New DatosTecnicos
         Dim respValid As String = ""
-        datos_tecnicos.ValidarIngDatosTecnicosNodo(respValid)
+        datos_tecnicos.ValidarIngDatosTecnicosNodo(respValid, Me)
         If Not String.IsNullOrEmpty(respValid) Then
             MessageBox.Show(Me, respValid, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub
@@ -102,15 +112,9 @@ Public Class FrmDatosTecnicosNodo
             Dim huboError As Boolean = False
             Dim colValor As Integer = If(nivel >= 3, 4, If(nivel = 2, 5, 6))
 
-            With grillaDatosTecnicosNodo
-                For i As Integer = 0 To .RowCount - 1
-                    Dim row = .Rows(i)
-                    If row.IsNewRow Then Continue For
-                    Dim idDt As String = CeldaTextoSeguro(row.Cells(0))
-                    Dim idNd As String = CeldaTextoSeguro(row.Cells(1))
-                    Dim valorDt As String = If(.Columns.Count > colValor, CeldaTextoSeguro(row.Cells(colValor)), String.Empty)
-                    If String.IsNullOrEmpty(idDt) OrElse String.IsNullOrEmpty(idNd) Then Continue For
-
+            Dim guardarFila As Action(Of String, String, String) =
+                Sub(idDt As String, idNd As String, valorDt As String)
+                    If String.IsNullOrEmpty(idDt) OrElse String.IsNullOrEmpty(idNd) Then Exit Sub
                     Dim cod_resp As Integer = 0
                     Dim resp As String = ""
                     Dim existe As Integer = datos_tecnicos.BuscarIdDatoTecnicoNodo(idDt, idNd)
@@ -121,21 +125,51 @@ Public Class FrmDatosTecnicosNodo
                         datos_tecnicos.UpdDatoTecnicoNodo(idDt, idNd, valorDt, principal.lblUsuario.Text, cod_resp, resp)
                         If cod_resp = 1 Then cont_upd += 1 Else huboError = True : ultimaRespError = resp
                     End If
+                End Sub
+
+            If DST_DATOS_TECNICOS_NODO IsNot Nothing AndAlso DST_DATOS_TECNICOS_NODO.Tables.Count > 0 Then
+                Dim dt As DataTable = DST_DATOS_TECNICOS_NODO.Tables(0)
+                For i As Integer = 0 To dt.Rows.Count - 1
+                    Dim dr As DataRow = dt.Rows(i)
+                    If dr.RowState = DataRowState.Deleted Then Continue For
+                    Dim idDt As String = If(IsDBNull(dr(0)), String.Empty, dr(0).ToString().Trim())
+                    Dim idNd As String = If(IsDBNull(dr(1)), String.Empty, dr(1).ToString().Trim())
+                    Dim valObj As Object = If(dt.Columns.Count > colValor, dr(colValor), Nothing)
+                    Dim valorDt As String = If(valObj Is Nothing OrElse IsDBNull(valObj), String.Empty, valObj.ToString().Trim())
+                    guardarFila(idDt, idNd, valorDt)
                 Next
-            End With
+            Else
+                With grillaDatosTecnicosNodo
+                    For i As Integer = 0 To .RowCount - 1
+                        Dim row = .Rows(i)
+                        If row.IsNewRow Then Continue For
+                        Dim idDt As String = CeldaTextoSeguro(row.Cells(0))
+                        Dim idNd As String = CeldaTextoSeguro(row.Cells(1))
+                        Dim valorDt As String = If(.Columns.Count > colValor, CeldaTextoSeguro(row.Cells(colValor)), String.Empty)
+                        guardarFila(idDt, idNd, valorDt)
+                    Next
+                End With
+            End If
 
             If _colaEliminaciones.Count > 0 Then
-                For Each item In _colaEliminaciones
+                For i As Integer = _colaEliminaciones.Count - 1 To 0 Step -1
+                    Dim item = _colaEliminaciones(i)
                     Dim codDel As Integer = 0
                     Dim respDel As String = ""
                     datos_tecnicos.DelDatoTecnicoNodo(item.Item1.ToString(), item.Item2.ToString(), principal.lblUsuario.Text, codDel, respDel)
-                    If codDel = 1 Then cont_del += 1 Else huboError = True : ultimaRespError = respDel
+                    If codDel = 1 Then
+                        cont_del += 1
+                        _colaEliminaciones.RemoveAt(i)
+                    Else
+                        huboError = True
+                        ultimaRespError = respDel
+                    End If
                 Next
             End If
 
             If Not huboError AndAlso (cont_ing + cont_upd + cont_del) > 0 Then
                 MessageBox.Show(Me, String.Format("Registros Ingresados: {0}{3}Registros Modificados: {1}{3}Registros Eliminados: {2}", cont_ing, cont_upd, cont_del, Environment.NewLine), "Confirmación", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                datos_tecnicos.LimpiarFrmDatosTecnicosNodo()
+                datos_tecnicos.LimpiarFrmDatosTecnicosNodo(Me)
             ElseIf huboError AndAlso Not String.IsNullOrWhiteSpace(ultimaRespError) Then
                 MessageBox.Show(Me, ultimaRespError, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             ElseIf (cont_ing + cont_upd + cont_del) = 0 Then
@@ -166,7 +200,7 @@ Public Class FrmDatosTecnicosNodo
                 If DST_DATOS_TECNICOS_NODO.Tables.Count > 0 Then
                     filtro_datos_tecnicos = New DataView(DST_DATOS_TECNICOS_NODO.Tables(0))
                     grillaDatosTecnicosNodo.DataSource = filtro_datos_tecnicos
-                    formato_grid.grillaDatosTecnicos(grillaDatosTecnicosNodo)
+                    formato_grid.grillaDatosTecnicos(grillaDatosTecnicosNodo, nivel)
                     Utilitarios.AjustarColumnasGrilla(grillaDatosTecnicosNodo)
                     lblGrillaDatosTecnicos.Text = "Datos Técnicos Asociados a " & arbol9.SelectedNode.Text
                     grpFiltroDatosTecnicos.Enabled = True
@@ -185,7 +219,7 @@ Public Class FrmDatosTecnicosNodo
 
     Private Sub btnLimpiarDatos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnLimpiarDatos.Click
         Dim datos_tecnicos As New DatosTecnicos
-        datos_tecnicos.LimpiarFrmDatosTecnicosNodo()
+        datos_tecnicos.LimpiarFrmDatosTecnicosNodo(Me)
     End Sub
 
     Private Sub btnAgrDatosTecnicos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnAgrDatosTecnicos.Click
@@ -198,7 +232,7 @@ Public Class FrmDatosTecnicosNodo
     End Sub
 
     Private Sub btnEliminarDatoTecnico_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEliminarDatoTecnico.Click
-        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.MantenedorToolStripMenuItem.Enabled) Then
+        If Not TienePermisoDatosTecnicosNodo() Then
             MessageBox.Show(Me, "No posee permisos para eliminar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -256,7 +290,7 @@ Public Class FrmDatosTecnicosNodo
         End Try
     End Sub
 
-    Private Sub btnExpotarExcel_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnExpotarExcel.Click
+    Private Sub btnExportarExcel_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnExportarExcel.Click
         If grillaDatosTecnicosNodo.RowCount = 0 Then
             MessageBox.Show(Me, "Debe buscar datos técnicos antes de exportar a Excel.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub

@@ -61,7 +61,7 @@ Public Class FrmInfMantPrevCiclosMaq
         nodo_anterior2 = id_nodo_mp_select
         Arbol7.SelectedNode.BackColor = Utilitarios.ColorSeleccion
 
-        If Not _cargando AndAlso Not String.IsNullOrEmpty(id_nodo_mp_select) AndAlso id_nodo_mp_select <> "1" Then
+        If Not _cargando AndAlso Not String.IsNullOrEmpty(id_nodo_mp_select) Then
             If fecha_ini_inf_mp.Value.Date <= fecha_fin_inf_mp.Value.Date Then
                 EjecutarBusquedaCiclos(False)
             End If
@@ -105,26 +105,29 @@ Public Class FrmInfMantPrevCiclosMaq
         End If
 
         Dim mant_prev As New MantPreventiva
-        Dim DS_CICLOS As New DataSet
         Dim formato_grid As New FormatoGrillas
 
         _buscando = True
         Cursor = Cursors.WaitCursor
         grillaCiclosMaquinas.SuspendLayout()
         Try
-            mant_prev.InfCiclosMaquinasMp(id_nodo_mp_select, fecha_ini_inf_mp.Value, fecha_fin_inf_mp.Value, cmbTipoMpGantt.Text, DS_CICLOS)
-            Utilitarios.QuitarColumnaSeleccionGantt(grillaCiclosMaquinas)
-            If DS_CICLOS.Tables.Count > 0 AndAlso DS_CICLOS.Tables(0).Rows.Count > 0 Then
-                grillaCiclosMaquinas.DataSource = DS_CICLOS.Tables(0)
-                formato_grid.grillasMp(grillaCiclosMaquinas)
-                Utilitarios.AjustarColumnasGrilla(grillaCiclosMaquinas)
-                Utilitarios.AsegurarColumnaSeleccionGantt(grillaCiclosMaquinas)
-            Else
-                grillaCiclosMaquinas.DataSource = Nothing
-                If mostrarValidaciones Then
-                    MsgBox("No se encontraron ciclos para el período seleccionado.", MsgBoxStyle.Information, "Validación")
+            Using DS_CICLOS As New DataSet()
+                mant_prev.InfCiclosMaquinasMp(id_nodo_mp_select, fecha_ini_inf_mp.Value, fecha_fin_inf_mp.Value, cmbTipoMpGantt.Text, DS_CICLOS)
+                Utilitarios.QuitarColumnaSeleccionGantt(grillaCiclosMaquinas)
+                If DS_CICLOS.Tables.Count > 0 AndAlso DS_CICLOS.Tables(0).Rows.Count > 0 Then
+                    Dim dtCiclos As DataTable = DS_CICLOS.Tables(0)
+                    DS_CICLOS.Tables.Remove(dtCiclos)
+                    grillaCiclosMaquinas.DataSource = dtCiclos
+                    formato_grid.grillasMp(grillaCiclosMaquinas)
+                    Utilitarios.AjustarColumnasGrilla(grillaCiclosMaquinas)
+                    Utilitarios.AsegurarColumnaSeleccionGantt(grillaCiclosMaquinas)
+                Else
+                    grillaCiclosMaquinas.DataSource = Nothing
+                    If mostrarValidaciones Then
+                        MsgBox("No se encontraron ciclos para el período seleccionado.", MsgBoxStyle.Information, "Validación")
+                    End If
                 End If
-            End If
+            End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Ciclos MP Varias Máquinas (Buscar Ciclos)", True, Me)
         Finally

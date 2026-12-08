@@ -1,6 +1,15 @@
 Public Class FrmDatosTecnicos
 
+    Private Shared Function TienePermisoDatosTecnicos() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+    End Function
+
     Private Sub FrmDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoDatosTecnicos() Then
+            MessageBox.Show(Me, "No posee permisos para administrar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
@@ -37,6 +46,10 @@ Public Class FrmDatosTecnicos
     End Sub
 
     Private Sub btnGuardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardar.Click
+        If Not TienePermisoDatosTecnicos() Then
+            MessageBox.Show(Me, "No posee permisos para guardar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim idVal As Integer = 0
         If Not Integer.TryParse(txtIdDatoTecnico.Text.Trim(), idVal) OrElse idVal <= 0 Then
             MessageBox.Show(Me, "Presione 'Nuevo' o busque un dato técnico válido antes de guardar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)

@@ -61,6 +61,10 @@ Public Class Cargo
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para eliminar cargos."
+            Exit Sub
+        End If
         Dim idCargo As Integer = 0
         If Not Integer.TryParse(If(cod_cargo, String.Empty).Trim(), idCargo) Then
             resp = "El código de cargo debe ser numérico."
@@ -104,6 +108,10 @@ Public Class Cargo
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para ingresar cargos."
+            Exit Sub
+        End If
         Dim idCargo As Integer = 0
         Dim descLimpia As String = If(desc_cargo, String.Empty).Trim()
 
@@ -175,6 +183,10 @@ Public Class Cargo
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para actualizar cargos."
+            Exit Sub
+        End If
         Dim idCargo As Integer = 0
         Dim descLimpia As String = If(desc_cargo, String.Empty).Trim()
 

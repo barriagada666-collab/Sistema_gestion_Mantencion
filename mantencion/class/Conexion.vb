@@ -46,7 +46,7 @@ Public Class Conexion
                     _registrandoErrorConfig = False
                 End Try
             End If
-            Return textoPlano
+            Throw New CryptographicException("No fue posible cifrar la cadena de conexión con Windows DPAPI.", ex)
         End Try
     End Function
 
@@ -203,10 +203,10 @@ Public Class Conexion
                                 Dim cifrado As String = CifrarTextoConfig(validado)
                                 If cifrado.StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
                                     File.WriteAllText(destinoMigracionDpapi, cifrado, Encoding.UTF8)
-                                End If
-                                ' Si el archivo legado tenía prefijo DPAPI: de una compilación previa, limpiarlo para no romper ejecuciones heredadas
-                                If vinoDeLegado AndAlso crudo.TrimStart().StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
-                                    File.Delete(rutaElegida)
+                                    ' Solo eliminar archivo legado si la escritura DPAPI fue exitosa
+                                    If vinoDeLegado AndAlso crudo.TrimStart().StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
+                                        File.Delete(rutaElegida)
+                                    End If
                                 End If
                             Catch
                             End Try
@@ -289,25 +289,20 @@ Public Class Conexion
     End Function
 
     ''' <summary>
-    ''' Invalida la caché de catálogos en memoria tras modificaciones o altas.
+    ''' Invalida la caché de catálogos en memoria tras modificaciones o altas (sin Dispose sobre DataTables que podrían estar en copia).
     ''' </summary>
     Public Shared Sub InvalidarCacheCatalogos(Optional ByVal clave As String = Nothing)
         If String.IsNullOrEmpty(clave) Then
             Dim claves = _catalogoCache.Keys.ToList()
             For Each k In claves
-                Dim removed As CatalogoCacheEntry = Nothing
-                If _catalogoCache.TryRemove(k, removed) AndAlso removed IsNot Nothing AndAlso removed.Table IsNot Nothing Then
-                    removed.Table.Dispose()
-                End If
+                _catalogoCache.TryRemove(k, Nothing)
             Next
         Else
-            Dim removed As CatalogoCacheEntry = Nothing
-            If _catalogoCache.TryRemove(clave, removed) AndAlso removed IsNot Nothing AndAlso removed.Table IsNot Nothing Then
-                removed.Table.Dispose()
-            End If
+            _catalogoCache.TryRemove(clave, Nothing)
         End If
     End Sub
 
+    Private Shared _configGeneracion As Integer = 0
     Private Shared _poolPrecalentadoIntentado As Boolean = False
     Private Shared _ultimoEstadoConectado As Boolean? = Nothing
     Private Shared _ultimoServidorConectado As String = Nothing
@@ -320,6 +315,10 @@ Public Class Conexion
         System.Threading.ThreadPool.QueueUserWorkItem(Sub()
                                                          Dim srv As String = String.Empty
                                                          Dim bd As String = String.Empty
+                                                         Dim gen As Integer
+                                                         SyncLock _estadoLock
+                                                             gen = _configGeneracion
+                                                         End SyncLock
                                                          Try
                                                              Dim sb As New SqlConnectionStringBuilder(ObtenerConnectionString())
                                                              srv = sb.DataSource
@@ -329,16 +328,20 @@ Public Class Conexion
                                                                  cnx.Open()
                                                              End Using
                                                              SyncLock _estadoLock
-                                                                 _ultimoEstadoConectado = True
-                                                                 _ultimoServidorConectado = srv
-                                                                 _ultimaBaseDatosConectada = bd
+                                                                 If _configGeneracion = gen Then
+                                                                     _ultimoEstadoConectado = True
+                                                                     _ultimoServidorConectado = srv
+                                                                     _ultimaBaseDatosConectada = bd
+                                                                 End If
                                                              End SyncLock
                                                          Catch ex As Exception
                                                              Dim debeRegistrar As Boolean = False
                                                              SyncLock _estadoLock
-                                                                 _ultimoEstadoConectado = False
-                                                                 _ultimoServidorConectado = srv
-                                                                 _ultimaBaseDatosConectada = bd
+                                                                 If _configGeneracion = gen Then
+                                                                     _ultimoEstadoConectado = False
+                                                                     _ultimoServidorConectado = srv
+                                                                     _ultimaBaseDatosConectada = bd
+                                                                 End If
                                                                  If Not _poolPrecalentadoIntentado Then
                                                                      _poolPrecalentadoIntentado = True
                                                                      debeRegistrar = True
@@ -367,6 +370,10 @@ Public Class Conexion
     ''' Obtiene el servidor, base de datos y estado de conexión actual (opcionalmente ejecutando una verificación en vivo).
     ''' </summary>
     Public Shared Function ObtenerEstadoConexionActual(Optional ByVal forzarPrueba As Boolean = False) As (Conectado As Boolean, Servidor As String, BaseDatos As String)
+        Dim gen As Integer
+        SyncLock _estadoLock
+            gen = _configGeneracion
+        End SyncLock
         Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
         Dim srv As String = If(sb.DataSource, String.Empty).Trim()
         Dim bd As String = If(sb.InitialCatalog, String.Empty).Trim()
@@ -388,16 +395,20 @@ Public Class Conexion
                 testCnx.Open()
             End Using
             SyncLock _estadoLock
-                _ultimoEstadoConectado = True
-                _ultimoServidorConectado = srv
-                _ultimaBaseDatosConectada = bd
+                If _configGeneracion = gen Then
+                    _ultimoEstadoConectado = True
+                    _ultimoServidorConectado = srv
+                    _ultimaBaseDatosConectada = bd
+                End If
             End SyncLock
             Return (True, srv, bd)
         Catch
             SyncLock _estadoLock
-                _ultimoEstadoConectado = False
-                _ultimoServidorConectado = srv
-                _ultimaBaseDatosConectada = bd
+                If _configGeneracion = gen Then
+                    _ultimoEstadoConectado = False
+                    _ultimoServidorConectado = srv
+                    _ultimaBaseDatosConectada = bd
+                End If
             End SyncLock
             Return (False, srv, bd)
         End Try
@@ -456,10 +467,13 @@ Public Class Conexion
             End If
             ' Validar sintaxis y normalizar parámetros TLS/LAN antes de persistir
             Dim sbValid As SqlConnectionStringBuilder = NormalizarBuilder(nuevaCadena, False)
+            If String.IsNullOrWhiteSpace(sbValid.DataSource) OrElse String.IsNullOrWhiteSpace(sbValid.InitialCatalog) Then
+                Return (False, "Debe especificar Servidor / Host y Base de Datos válidos.")
+            End If
             Dim cadenaValidada As String = sbValid.ConnectionString
             Dim cadenaCifrada As String = CifrarTextoConfig(cadenaValidada)
 
-            Dim timestamp As String = DateTime.Now.ToString("yyyyMMdd_HHmmss")
+            Dim timestamp As String = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")
             Dim esPortable As Boolean = Utilitarios.EsModoPortable()
             Dim guardadoPortable As Boolean = False
 
@@ -467,6 +481,10 @@ Public Class Conexion
                 ' En modo portable: guardar exclusivamente dentro de la carpeta portable (sin alterar el perfil del equipo anfitrión)
                 Try
                     Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
+                    Dim dirPort As String = Path.GetDirectoryName(rutaPortableCfg)
+                    If Not String.IsNullOrWhiteSpace(dirPort) AndAlso Not Directory.Exists(dirPort) Then
+                        Directory.CreateDirectory(dirPort)
+                    End If
                     RespaldarArchivoProtegidoSiExiste(rutaPortableCfg, timestamp)
                     File.WriteAllText(rutaPortableCfg, cadenaCifrada, Encoding.UTF8)
                     guardadoPortable = True
@@ -489,6 +507,10 @@ Public Class Conexion
                 Try
                     Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
                     If Not String.Equals(rutaPortableCfg, rutaUsuarioCfg, StringComparison.OrdinalIgnoreCase) Then
+                        Dim dirPort As String = Path.GetDirectoryName(rutaPortableCfg)
+                        If Not String.IsNullOrWhiteSpace(dirPort) AndAlso Not Directory.Exists(dirPort) Then
+                            Directory.CreateDirectory(dirPort)
+                        End If
                         RespaldarArchivoProtegidoSiExiste(rutaPortableCfg, timestamp)
                         File.WriteAllText(rutaPortableCfg, cadenaCifrada, Encoding.UTF8)
                     End If
@@ -500,6 +522,7 @@ Public Class Conexion
             ' 3. Invalidar el pool SQL y la caché en memoria para que tome efecto inmediato en caliente
             SqlConnection.ClearAllPools()
             SyncLock _estadoLock
+                _configGeneracion += 1
                 _connectionStringCache = Nothing
                 _poolPrecalentadoIntentado = False
                 _ultimoEstadoConectado = Nothing
@@ -551,36 +574,6 @@ Public Class Conexion
         Return NormalizarBuilder(targetSb.ConnectionString, False).ConnectionString
     End Function
 
-    ''' <summary>
-    ''' Indica si la conexión activa apunta a una base de datos de pruebas / debug.
-    ''' </summary>
-    Public Shared Function EsEntornoPruebasActual() As Boolean
-        Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
-        Dim cat As String = If(sb.InitialCatalog, String.Empty).Trim()
-        Return String.Equals(cat, BaseCatalogoPruebas, StringComparison.OrdinalIgnoreCase) OrElse
-               cat.EndsWith("_debug", StringComparison.OrdinalIgnoreCase)
-    End Function
-
-    ''' <summary>
-    ''' Indica si la conexión activa apunta a la base de datos de producción corporativa.
-    ''' </summary>
-    Public Shared Function EsEntornoProduccionActual() As Boolean
-        Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
-        Dim cat As String = If(sb.InitialCatalog, String.Empty).Trim()
-        Return String.Equals(cat, BaseCatalogoProduccion, StringComparison.OrdinalIgnoreCase)
-    End Function
-
-    ''' <summary>
-    ''' Cambia rápidamente entre Producción y Pruebas desde el inicio de sesión (antes de autenticarse) o como Administrador.
-    ''' </summary>
-    Public Shared Function AplicarEntornoPreLogin(ByVal esPruebas As Boolean) As (Exito As Boolean, Mensaje As String)
-        If Usuario.UsuarioAutenticado AndAlso Not Usuario.EsAdministrador Then
-            Return (False, "Solo los usuarios con perfil Administrador pueden cambiar la conexión durante una sesión activa.")
-        End If
-        Dim cadena As String = ObtenerCadenaPorEntorno(esPruebas, True)
-        Return GuardarNuevaConexion(cadena)
-    End Function
-
     Public Sub Conectar(ByVal cnx As SqlConnection)
         If cnx Is Nothing Then Throw New ArgumentNullException(NameOf(cnx))
         If cnx.State = ConnectionState.Open Then Exit Sub
@@ -588,23 +581,18 @@ Public Class Conexion
         If String.IsNullOrEmpty(cnx.ConnectionString) Then
             cnx.ConnectionString = ObtenerConnectionString()
         End If
+        Dim gen As Integer
+        SyncLock _estadoLock
+            gen = _configGeneracion
+        End SyncLock
         cnx.Open()
         SyncLock _estadoLock
-            _ultimoEstadoConectado = True
-            _ultimoServidorConectado = cnx.DataSource
-            _ultimaBaseDatosConectada = cnx.Database
-        End SyncLock
-    End Sub
-
-    Public Sub Desconectar(ByVal cnx As SqlConnection)
-        If cnx Is Nothing Then Exit Sub
-        Try
-            If cnx.State <> ConnectionState.Closed Then
-                cnx.Close()
+            If _configGeneracion = gen Then
+                _ultimoEstadoConectado = True
+                _ultimoServidorConectado = cnx.DataSource
+                _ultimaBaseDatosConectada = cnx.Database
             End If
-            cnx.Dispose()
-        Catch ex As Exception
-        End Try
+        End SyncLock
     End Sub
 
 End Class

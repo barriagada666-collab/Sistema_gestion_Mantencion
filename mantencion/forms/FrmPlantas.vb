@@ -1,7 +1,7 @@
 Public Class FrmPlantas
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse principal.MantenedorToolStripMenuItem.Enabled)
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
     End Function
 
     Private Sub btnIngPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngPlanta.Click
@@ -46,7 +46,7 @@ Public Class FrmPlantas
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
 
-        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), cod_resp, resp)
+        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
 
         If cod_resp = 1 Then
             MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -94,6 +94,11 @@ Public Class FrmPlantas
     End Sub
 
     Private Sub FrmPlantas_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try

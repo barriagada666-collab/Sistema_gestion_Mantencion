@@ -2,7 +2,7 @@ Public Class FrmCargo
     Private _toolTipCargo As ToolTip
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse principal.MantenedorToolStripMenuItem.Enabled)
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
     End Function
 
     Private Sub CargarListadoCargos()
@@ -108,6 +108,11 @@ Public Class FrmCargo
     End Sub
 
     Private Sub FrmCargo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar cargos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try

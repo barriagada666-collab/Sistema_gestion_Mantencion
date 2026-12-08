@@ -3,7 +3,530 @@ Imports Excel = Microsoft.Office.Interop.Excel
 
 Public Class MantPreventiva
 
+    Public Structure MpPersonalItem
+        Public Rut As String
+    End Structure
+
+    Public Structure MpTareaItem
+        Public Realizada As Boolean
+        Public IdTarea As String
+        Public IdNodo As String
+        Public Tiempo As String
+        Public Observacion As String
+    End Structure
+
+    Public Structure MpInsumoItem
+        Public IdInsumo As String
+        Public Cantidad As String
+        Public UnidadMedida As String
+    End Structure
+
+    Public Structure MpCicloPlanItem
+        Public IdCiclo As String
+        Public FechaIni As DateTime
+        Public FechaFin As DateTime
+        Public Duracion As String
+    End Structure
+
+    Private Shared Function EjecutarSpHijoMp(ByVal cnx As SqlConnection, ByVal tx As SqlTransaction, ByVal procName As String, ByVal configurar As Action(Of SqlCommand), ByRef errOut As String) As Boolean
+        Using com As New SqlCommand(procName, cnx, tx)
+            com.CommandType = CommandType.StoredProcedure
+            configurar(com)
+            Using DR As SqlDataReader = com.ExecuteReader()
+                If DR.Read() AndAlso DR.FieldCount > 0 AndAlso Not IsDBNull(DR(0)) Then
+                    Dim cod As Integer = 0
+                    If Integer.TryParse(DR(0).ToString().Trim(), cod) AndAlso cod < 0 Then
+                        errOut = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), "Error en procedimiento " & procName)
+                        Return False
+                    End If
+                End If
+            End Using
+        End Using
+        Return True
+    End Function
+
+    Private Shared Sub LeerRespuestaSpMp(ByVal com As SqlCommand, ByRef cod_resp As Integer, ByRef resp As String)
+        Using DR As SqlDataReader = com.ExecuteReader()
+            If DR.Read() Then
+                cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+            End If
+        End Using
+    End Sub
+
+    Private Shared Function GuardarDetallesCicloTx(ByVal cnx As SqlConnection,
+                                                   ByVal tx As SqlTransaction,
+                                                   ByVal esNuevoCiclo As Boolean,
+                                                   ByVal idMpInt As Integer,
+                                                   ByVal idCicloInt As Integer,
+                                                   ByVal personal As IEnumerable(Of MpPersonalItem),
+                                                   ByVal tareas As IEnumerable(Of MpTareaItem),
+                                                   ByVal insumos As IEnumerable(Of MpInsumoItem),
+                                                   ByRef errOut As String) As Boolean
+        If personal IsNot Nothing Then
+            Dim spPer As String = If(esNuevoCiclo, "ING_PERSONAL_CICLO_MP", "UPD_PERSONAL_CICLO_MP")
+            For Each p In personal
+                Dim rutP As String = If(p.Rut, String.Empty).Trim()
+                If String.IsNullOrEmpty(rutP) Then Continue For
+                If Not EjecutarSpHijoMp(cnx, tx, spPer, Sub(c)
+                                                           c.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                           c.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                           c.Parameters.AddWithValue("@rut", rutP)
+                                                       End Sub, errOut) Then
+                    Return False
+                End If
+            Next
+        End If
+
+        If tareas IsNot Nothing Then
+            For Each t In tareas
+                Dim idTareaInt, idNodoInt As Integer
+                If Not Utilitarios.TrySafeInt(t.IdTarea, idTareaInt) OrElse Not Utilitarios.TrySafeInt(t.IdNodo, idNodoInt) Then Continue For
+                If esNuevoCiclo Then
+                    If t.Realizada Then
+                        If Not EjecutarSpHijoMp(cnx, tx, "ING_TAREAS_CICLO_MP", Sub(c)
+                                                                                   c.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                                                   c.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                                                   c.Parameters.AddWithValue("@id_tarea", idTareaInt)
+                                                                                   c.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                                                                                   c.Parameters.AddWithValue("@tiempo_tarea", Math.Max(0.0R, Utilitarios.SafeDouble(t.Tiempo, 0.0R)))
+                                                                                   c.Parameters.AddWithValue("@obs_tarea", If(t.Observacion, String.Empty))
+                                                                               End Sub, errOut) Then
+                            Return False
+                        End If
+                    Else
+                        If Not EjecutarSpHijoMp(cnx, tx, "ING_TAREAS_PEND_CICLO_MP", Sub(c)
+                                                                                        c.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                                                        c.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                                                        c.Parameters.AddWithValue("@id_tarea", idTareaInt)
+                                                                                        c.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                                                                                        c.Parameters.AddWithValue("@obs_tarea", If(t.Observacion, String.Empty))
+                                                                                    End Sub, errOut) Then
+                            Return False
+                        End If
+                    End If
+                Else
+                    Dim tiempoVal As Double = If(t.Realizada, Math.Max(0.0R, Utilitarios.SafeDouble(t.Tiempo, 0.0R)), 0.0R)
+                    If Not EjecutarSpHijoMp(cnx, tx, "UPD_TAREAS_CICLO_MP", Sub(c)
+                                                                               c.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                                               c.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                                               c.Parameters.AddWithValue("@id_tarea", idTareaInt)
+                                                                               c.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                                                                               c.Parameters.AddWithValue("@tiempo_tarea", tiempoVal)
+                                                                               c.Parameters.AddWithValue("@obs_tarea", If(t.Observacion, String.Empty))
+                                                                           End Sub, errOut) Then
+                        Return False
+                    End If
+                End If
+            Next
+        End If
+
+        If insumos IsNot Nothing Then
+            Dim spIns As String = If(esNuevoCiclo, "ING_INSUMOS_MP", "UPD_INSUMOS_CICLO_MP")
+            For Each ins In insumos
+                Dim idInsInt As Integer = 0
+                If Not Utilitarios.TrySafeInt(ins.IdInsumo, idInsInt) OrElse idInsInt <= 0 Then Continue For
+                Dim cantInt As Integer = 0
+                If Not Utilitarios.TrySafeInt(ins.Cantidad, cantInt) OrElse cantInt <= 0 Then
+                    errOut = "La cantidad del insumo " & idInsInt.ToString() & " debe ser mayor a cero."
+                    Return False
+                End If
+                If Not EjecutarSpHijoMp(cnx, tx, spIns, Sub(c)
+                                                           c.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                           c.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                           c.Parameters.AddWithValue("@id_insumo", idInsInt)
+                                                           c.Parameters.AddWithValue("@cantidad", cantInt)
+                                                           c.Parameters.AddWithValue("@unid_medida", If(ins.UnidadMedida, String.Empty))
+                                                       End Sub, errOut) Then
+                    Return False
+                End If
+            Next
+        End If
+
+        Return True
+    End Function
+
+    ''' <summary>
+    ''' Inserta una nueva mantención preventiva completa (cabecera MP + primer ciclo + personal + tareas + insumos)
+    ''' dentro de una única transacción SQL atómica.
+    ''' </summary>
+    Public Sub IngMantPreventivaCompleta(ByVal id_mp As String,
+                                         ByVal id_nodo As String,
+                                         ByVal frecuencia As String,
+                                         ByVal tiempo_aviso_previo As String,
+                                         ByVal estado_mp As String,
+                                         ByVal tipo_mp As String,
+                                         ByVal sesion As String,
+                                         ByVal obs_mantencion As String,
+                                         ByVal id_ciclo As String,
+                                         ByVal fecha_ini_ciclo As DateTime,
+                                         ByVal hr_ini_ciclo As DateTime,
+                                         ByVal fecha_fin_ciclo As DateTime,
+                                         ByVal hr_fin_ciclo As DateTime,
+                                         ByVal duracion As String,
+                                         ByVal obs_ciclo As String,
+                                         ByVal estado_ciclo As String,
+                                         ByVal personal As IEnumerable(Of MpPersonalItem),
+                                         ByVal tareas As IEnumerable(Of MpTareaItem),
+                                         ByVal insumos As IEnumerable(Of MpInsumoItem),
+                                         ByRef cod_resp As Integer,
+                                         ByRef resp As String)
+        cod_resp = 0
+        resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoIngMp) Then
+            resp = "No posee permisos para ingresar mantenciones preventivas."
+            Exit Sub
+        End If
+
+        Dim idMpInt, idNodoInt, frecInt, avisoInt, idCicloInt As Integer
+        If Not Utilitarios.TrySafeInt(id_mp, idMpInt) OrElse idMpInt <= 0 OrElse
+           Not Utilitarios.TrySafeInt(id_nodo, idNodoInt) OrElse idNodoInt <= 0 OrElse
+           Not Utilitarios.TrySafeInt(frecuencia, frecInt) OrElse
+           Not Utilitarios.TrySafeInt(tiempo_aviso_previo, avisoInt) OrElse
+           Not Utilitarios.TrySafeInt(id_ciclo, idCicloInt) OrElse idCicloInt <= 0 Then
+            resp = "Los identificadores y valores numéricos de MP, ciclo, frecuencia y aviso deben ser válidos."
+            Exit Sub
+        End If
+
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+        Dim conexion As New Conexion
+        Try
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        Dim respMp As String = String.Empty
+                        Using comMp As New SqlCommand("ING_MANT_PREVENTIVA", cnx, tx)
+                            comMp.CommandType = CommandType.StoredProcedure
+                            comMp.Parameters.AddWithValue("@id_mp", idMpInt)
+                            comMp.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                            comMp.Parameters.AddWithValue("@frecuencia", frecInt)
+                            comMp.Parameters.AddWithValue("@tiempo_aviso", avisoInt)
+                            comMp.Parameters.AddWithValue("@estado_mp", If(estado_mp, String.Empty))
+                            Utilitarios.AgregarParametroFecha(comMp, "@fecha_creacion", DateTime.Today)
+                            comMp.Parameters.AddWithValue("@tipo_mantencion", If(tipo_mp, String.Empty))
+                            comMp.Parameters.AddWithValue("@sesion", sesionLimpia)
+                            comMp.Parameters.AddWithValue("@obs_mantencion", If(obs_mantencion, String.Empty))
+                            comMp.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                            LeerRespuestaSpMp(comMp, cod_resp, respMp)
+                        End Using
+                        If cod_resp <> 1 Then
+                            tx.Rollback()
+                            resp = respMp
+                            Exit Sub
+                        End If
+
+                        Dim codCiclo As Integer = 0
+                        Dim respCiclo As String = String.Empty
+                        Using comCiclo As New SqlCommand("ING_CICLO_MP", cnx, tx)
+                            comCiclo.CommandType = CommandType.StoredProcedure
+                            comCiclo.Parameters.AddWithValue("@id_mp", idMpInt)
+                            comCiclo.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                            Utilitarios.AgregarParametroFecha(comCiclo, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini_ciclo))
+                            Utilitarios.AgregarParametroFecha(comCiclo, "@hora_ini", Utilitarios.SafeSqlTime(hr_ini_ciclo))
+                            Utilitarios.AgregarParametroFecha(comCiclo, "@fecha_fin", Utilitarios.SafeSqlDateStart(fecha_fin_ciclo))
+                            Utilitarios.AgregarParametroFecha(comCiclo, "@hora_fin", Utilitarios.SafeSqlTime(hr_fin_ciclo))
+                            comCiclo.Parameters.AddWithValue("@duracion", Math.Max(0.0R, Utilitarios.SafeDouble(duracion, 0.0R)))
+                            comCiclo.Parameters.AddWithValue("@obs_ciclo", If(obs_ciclo, String.Empty))
+                            comCiclo.Parameters.AddWithValue("@estado_ciclo", If(estado_ciclo, String.Empty))
+                            comCiclo.Parameters.AddWithValue("@sesion", sesionLimpia)
+                            comCiclo.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                            LeerRespuestaSpMp(comCiclo, codCiclo, respCiclo)
+                        End Using
+                        If codCiclo <> 1 Then
+                            tx.Rollback()
+                            cod_resp = codCiclo
+                            resp = If(String.IsNullOrWhiteSpace(respCiclo), "No fue posible crear el ciclo inicial de la MP.", respCiclo)
+                            Exit Sub
+                        End If
+
+                        Dim errHijo As String = String.Empty
+                        If Not GuardarDetallesCicloTx(cnx, tx, True, idMpInt, idCicloInt, personal, tareas, insumos, errHijo) Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            resp = errHijo
+                            Exit Sub
+                        End If
+
+                        tx.Commit()
+                        cod_resp = 1
+                        resp = If(String.IsNullOrWhiteSpace(respCiclo), respMp, respMp & Environment.NewLine & respCiclo)
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            cod_resp = -1
+            RegistroErrores.MostrarYRegistrar(ex, "Ingresar Mantención Preventiva Completa")
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Guarda o actualiza un ciclo completo de mantención preventiva (eliminaciones previas, ciclo, personal, tareas e insumos)
+    ''' dentro de una única transacción SQL atómica.
+    ''' </summary>
+    Public Sub GuardarCicloMpCompleto(ByVal esNuevoCiclo As Boolean,
+                                      ByVal existeCicloEnBd As Boolean,
+                                      ByVal id_mp As String,
+                                      ByVal id_ciclo As String,
+                                      ByVal fecha_ini_ciclo As DateTime,
+                                      ByVal hr_ini_ciclo As DateTime,
+                                      ByVal fecha_fin_ciclo As DateTime,
+                                      ByVal hr_fin_ciclo As DateTime,
+                                      ByVal duracion As String,
+                                      ByVal obs_ciclo As String,
+                                      ByVal estado_ciclo As String,
+                                      ByVal sesion As String,
+                                      ByVal tareasAEliminar As IEnumerable(Of String),
+                                      ByVal personalAEliminar As IEnumerable(Of String),
+                                      ByVal personal As IEnumerable(Of MpPersonalItem),
+                                      ByVal tareas As IEnumerable(Of MpTareaItem),
+                                      ByVal insumos As IEnumerable(Of MpInsumoItem),
+                                      ByRef cod_resp As Integer,
+                                      ByRef resp As String)
+        cod_resp = 0
+        resp = String.Empty
+        Dim autorizado As Boolean = Usuario.UsuarioAutenticado AndAlso
+                                    (Usuario.EsAdministrador OrElse Usuario.PermisoGuardarMp OrElse (esNuevoCiclo AndAlso Usuario.PermisoIngMp))
+        If Not autorizado Then
+            resp = "No posee permisos para guardar el ciclo de mantención preventiva."
+            Exit Sub
+        End If
+
+        Dim idMpInt, idCicloInt As Integer
+        If Not Utilitarios.TrySafeInt(id_mp, idMpInt) OrElse idMpInt <= 0 OrElse
+           Not Utilitarios.TrySafeInt(id_ciclo, idCicloInt) OrElse idCicloInt <= 0 Then
+            resp = "Identificador de MP o ciclo no válido."
+            Exit Sub
+        End If
+
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+        Dim esInsercionCiclo As Boolean = esNuevoCiclo OrElse Not existeCicloEnBd
+        Dim conexion As New Conexion
+
+        Try
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        If esInsercionCiclo Then
+                            Using com As New SqlCommand("ING_CICLO_MP", cnx, tx)
+                                com.CommandType = CommandType.StoredProcedure
+                                com.Parameters.AddWithValue("@id_mp", idMpInt)
+                                com.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(fecha_ini_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_ini", Utilitarios.SafeSqlTime(hr_ini_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_fin", Utilitarios.SafeSqlDateStart(fecha_fin_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_fin", Utilitarios.SafeSqlTime(hr_fin_ciclo))
+                                com.Parameters.AddWithValue("@duracion", Math.Max(0.0R, Utilitarios.SafeDouble(duracion, 0.0R)))
+                                com.Parameters.AddWithValue("@obs_ciclo", If(obs_ciclo, String.Empty))
+                                com.Parameters.AddWithValue("@estado_ciclo", If(estado_ciclo, String.Empty))
+                                com.Parameters.AddWithValue("@sesion", sesionLimpia)
+                                com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                                LeerRespuestaSpMp(com, cod_resp, resp)
+                            End Using
+                        Else
+                            Using com As New SqlCommand("UPD_CICLO_MP", cnx, tx)
+                                com.CommandType = CommandType.StoredProcedure
+                                com.Parameters.AddWithValue("@id_mp", idMpInt)
+                                com.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_inicio", Utilitarios.SafeSqlDateStart(fecha_ini_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_inicio", Utilitarios.SafeSqlTime(hr_ini_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_termino", Utilitarios.SafeSqlDateStart(fecha_fin_ciclo))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_termino", Utilitarios.SafeSqlTime(hr_fin_ciclo))
+                                com.Parameters.AddWithValue("@duracion", Math.Max(0.0R, Utilitarios.SafeDouble(duracion, 0.0R)))
+                                com.Parameters.AddWithValue("@obs_ciclo", If(obs_ciclo, String.Empty))
+                                com.Parameters.AddWithValue("@estado_ciclo", If(estado_ciclo, String.Empty))
+                                com.Parameters.AddWithValue("@sesion", sesionLimpia)
+                                com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                                LeerRespuestaSpMp(com, cod_resp, resp)
+                            End Using
+                        End If
+
+                        If cod_resp <> 1 Then
+                            tx.Rollback()
+                            Exit Sub
+                        End If
+
+                        ' Ejecutar eliminaciones pendientes antes de los upserts activos
+                        If Not esNuevoCiclo Then
+                            If tareasAEliminar IsNot Nothing Then
+                                For Each idTarStr In tareasAEliminar
+                                    Dim idTarDel As Integer = 0
+                                    If Not Utilitarios.TrySafeInt(idTarStr, idTarDel) OrElse idTarDel <= 0 Then Continue For
+                                    Dim codDel As Integer = 0
+                                    Dim respDel As String = String.Empty
+                                    Using comDelT As New SqlCommand("DEL_TAREA_CICLO_MP", cnx, tx)
+                                        comDelT.CommandType = CommandType.StoredProcedure
+                                        comDelT.Parameters.AddWithValue("@id_mp", idMpInt)
+                                        comDelT.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                        comDelT.Parameters.AddWithValue("@id_tarea", idTarDel)
+                                        LeerRespuestaSpMp(comDelT, codDel, respDel)
+                                    End Using
+                                    If codDel < 0 Then
+                                        tx.Rollback()
+                                        cod_resp = 0
+                                        resp = If(String.IsNullOrWhiteSpace(respDel), "No se pudo eliminar la tarea " & idTarDel.ToString(), respDel)
+                                        Exit Sub
+                                    End If
+                                Next
+                            End If
+
+                            If personalAEliminar IsNot Nothing Then
+                                For Each rutDel In personalAEliminar
+                                    Dim rLimpio As String = If(rutDel, String.Empty).Trim()
+                                    If String.IsNullOrEmpty(rLimpio) Then Continue For
+                                    Dim codDelP As Integer = 0
+                                    Dim respDelP As String = String.Empty
+                                    Using comDelP As New SqlCommand("DEL_PERSONAL_CICLO_MP", cnx, tx)
+                                        comDelP.CommandType = CommandType.StoredProcedure
+                                        comDelP.Parameters.AddWithValue("@id_mp", idMpInt)
+                                        comDelP.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                        comDelP.Parameters.AddWithValue("@rut", rLimpio)
+                                        LeerRespuestaSpMp(comDelP, codDelP, respDelP)
+                                    End Using
+                                    If codDelP < 0 Then
+                                        tx.Rollback()
+                                        cod_resp = 0
+                                        resp = If(String.IsNullOrWhiteSpace(respDelP), "No se pudo eliminar al técnico " & rLimpio, respDelP)
+                                        Exit Sub
+                                    End If
+                                Next
+                            End If
+                        End If
+
+                        Dim errHijo As String = String.Empty
+                        If Not GuardarDetallesCicloTx(cnx, tx, esInsercionCiclo, idMpInt, idCicloInt, personal, tareas, insumos, errHijo) Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            resp = errHijo
+                            Exit Sub
+                        End If
+
+                        tx.Commit()
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            cod_resp = -1
+            RegistroErrores.MostrarYRegistrar(ex, "Guardar Ciclo MP Completo")
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Inserta en una única transacción SQL todos los ciclos planificados y sus tareas pendientes asociadas.
+    ''' </summary>
+    Public Sub PlanificarCiclosCompleto(ByVal id_mp As String,
+                                         ByVal sesion As String,
+                                         ByVal ciclos As IEnumerable(Of MpCicloPlanItem),
+                                         ByVal tareas As IEnumerable(Of MpTareaItem),
+                                         ByRef cod_resp As Integer,
+                                         ByRef resp As String)
+        cod_resp = 0
+        resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoIngMp AndAlso Not Usuario.PermisoGuardarMp) Then
+            resp = "No tiene permisos para crear ciclos de mantención preventiva."
+            Exit Sub
+        End If
+
+        Dim idMpInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(id_mp, idMpInt) OrElse idMpInt <= 0 Then
+            resp = "Identificador de mantención preventiva no válido."
+            Exit Sub
+        End If
+
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+        Dim conexion As New Conexion
+
+        Try
+            Using cnx As New SqlConnection
+                conexion.Conectar(cnx)
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        For Each cItem In ciclos
+                            Dim idCicloInt As Integer = 0
+                            If Not Utilitarios.TrySafeInt(cItem.IdCiclo, idCicloInt) OrElse idCicloInt <= 0 Then
+                                tx.Rollback()
+                                cod_resp = 0
+                                resp = "Número de ciclo inválido en la planificación."
+                                Exit Sub
+                            End If
+
+                            Using com As New SqlCommand("ING_CICLO_MP", cnx, tx)
+                                com.CommandType = CommandType.StoredProcedure
+                                com.Parameters.AddWithValue("@id_mp", idMpInt)
+                                com.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_ini", Utilitarios.SafeSqlDateStart(cItem.FechaIni))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_ini", Utilitarios.SafeSqlTime(cItem.FechaIni))
+                                Utilitarios.AgregarParametroFecha(com, "@fecha_fin", Utilitarios.SafeSqlDateStart(cItem.FechaFin))
+                                Utilitarios.AgregarParametroFecha(com, "@hora_fin", Utilitarios.SafeSqlTime(cItem.FechaFin))
+                                com.Parameters.AddWithValue("@duracion", Math.Max(0.0R, Utilitarios.SafeDouble(cItem.Duracion, 0.0R)))
+                                com.Parameters.AddWithValue("@obs_ciclo", "Ciclo Planificado")
+                                com.Parameters.AddWithValue("@estado_ciclo", "Pendiente")
+                                com.Parameters.AddWithValue("@sesion", sesionLimpia)
+                                com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                                LeerRespuestaSpMp(com, cod_resp, resp)
+                            End Using
+
+                            If cod_resp <> 1 Then
+                                tx.Rollback()
+                                Exit Sub
+                            End If
+
+                            If tareas IsNot Nothing Then
+                                Dim errHijo As String = String.Empty
+                                For Each t In tareas
+                                    Dim idTarInt, idNodInt As Integer
+                                    If Not Utilitarios.TrySafeInt(t.IdTarea, idTarInt) OrElse Not Utilitarios.TrySafeInt(t.IdNodo, idNodInt) Then Continue For
+                                    If Not EjecutarSpHijoMp(cnx, tx, "ING_TAREAS_PEND_CICLO_MP", Sub(cmdT)
+                                                                                                     cmdT.Parameters.AddWithValue("@id_mp", idMpInt)
+                                                                                                     cmdT.Parameters.AddWithValue("@id_ciclo", idCicloInt)
+                                                                                                     cmdT.Parameters.AddWithValue("@id_tarea", idTarInt)
+                                                                                                     cmdT.Parameters.AddWithValue("@id_nodo", idNodInt)
+                                                                                                     cmdT.Parameters.AddWithValue("@obs_tarea", String.Empty)
+                                                                                                 End Sub, errHijo) Then
+                                        tx.Rollback()
+                                        cod_resp = 0
+                                        resp = errHijo
+                                        Exit Sub
+                                    End If
+                                Next
+                            End If
+                        Next
+
+                        tx.Commit()
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            cod_resp = -1
+            RegistroErrores.MostrarYRegistrar(ex, "Planificar Ciclos MP Completo")
+        End Try
+    End Sub
+
     Public Sub IngMantPreventiva(ByVal id_mp As String, ByVal id_nodo As String, ByVal frecuencia As String, ByVal tiempo_aviso_previo As String, ByVal estado_mp As String, ByVal tipo_mp As String, ByVal sesion As String, ByVal obs_mantencion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoIngMp) Then
+            cod_resp = 0
+            resp = "No posee permisos para ingresar mantenciones preventivas."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
 
         Try
@@ -216,6 +739,11 @@ Public Class MantPreventiva
     End Sub
 
     Public Sub UpdMantPreventiva(ByVal id_mp As String, ByVal id_nodo As String, ByVal frecuencia As String, ByVal tiempo_aviso_previo As String, ByVal estado_mp As String, ByVal tipo_mp As String, ByVal sesion As String, ByVal obs_mantencion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoGuardarMp) Then
+            cod_resp = 0
+            resp = "No posee permisos para modificar mantenciones preventivas."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
 
         Try
@@ -801,6 +1329,7 @@ Public Class MantPreventiva
     End Function
 
     Public Sub LimpiarFrmMp()
+        Dim formato As New FormatoGrillas
         With FrmMp
             .txtIdMant.ResetText()
             .txtFrecuenciaMp.ResetText()
@@ -813,8 +1342,15 @@ Public Class MantPreventiva
             .txtDuracionCiclo.ResetText()
             .txtObsCiclo.ResetText()
             .grillaTareasCicloMp.DataSource = Nothing
-            .id_nodo_select = ""
             .txtObsMant.ResetText()
+            If .cmbEstadoMp.Items.Count > 0 Then .cmbEstadoMp.SelectedIndex = 0
+            If .cmbTipoMp.Items.Count > 0 Then .cmbTipoMp.SelectedIndex = 0
+            If .cmbEstadoCiclo.Items.Count > 0 Then .cmbEstadoCiclo.SelectedIndex = 0
+            If .chkSelTodo IsNot Nothing Then .chkSelTodo.Checked = False
+
+            Nodo.LimpiarResaltadoNodos(.arbol1.Nodes)
+            .arbol1.SelectedNode = Nothing
+            .id_nodo_select = ""
 
             'Limpia el origen de datos,la grilla personal mp y crea las columnas nuevamente
             '------------------------------------------------------------------------------
@@ -824,6 +1360,7 @@ Public Class MantPreventiva
             .grillaPersonalMp.Columns.Clear()
             .grillaPersonalMp.Columns.Add("rut_personal", "RUT")
             .grillaPersonalMp.Columns.Add("nombre_personal", "ALIAS PERSONAL")
+            formato.grillasMp(.grillaPersonalMp)
             '------------------------------------------------------------------------------
 
             .grillaInsumosMp.Rows.Clear()
@@ -846,6 +1383,11 @@ Public Class MantPreventiva
     End Sub
 
     Public Sub DelCicloMp(ByVal id_mp As String, ByVal id_ciclo As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoEliminarCicloMp) Then
+            cod_resp = 0
+            resp = "No posee permisos para eliminar ciclos de mantención preventiva."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
         Try
             Using cnx As New SqlConnection
@@ -875,6 +1417,11 @@ Public Class MantPreventiva
     End Sub
 
     Public Sub DelMantPreventiva(ByVal id_mp As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoEliminarMp) Then
+            cod_resp = 0
+            resp = "No posee permisos para eliminar mantenciones preventivas."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
         Try
             Using cnx As New SqlConnection
@@ -903,6 +1450,11 @@ Public Class MantPreventiva
     End Sub
 
     Public Sub DelInsumoCicloMp(ByVal id_mp As String, ByVal id_ciclo As String, ByVal id_insumo As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoGuardarMp AndAlso Not Usuario.PermisoEliminarCicloMp) Then
+            cod_resp = 0
+            resp = "No posee permisos para eliminar insumos de MP."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
         Try
             Using cnx As New SqlConnection
@@ -1277,35 +1829,59 @@ Public Class MantPreventiva
 
                 Dim sql As String
                 If opcInt = 1 Then
-                    sql = "WITH NODOS AS ( " &
-                          "    SELECT n.nodo_padre, n.idnodo FROM nodo n WHERE n.idnodo = @id_nodo " &
-                          "    UNION ALL " &
-                          "    SELECT n.nodo_padre, n.idnodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo " &
-                          ") " &
-                          "SELECT cmpt.idmant AS [ID MP], cmpt.idciclo AS [ID Ciclo], cmpt.idtarea AS [ID Tarea], " &
-                          "       tn.desc_tarea AS [Descripcion Tarea], CAST(cmpt.tiempo_tarea AS varchar(30)) AS [Tiempo Tarea], cmpt.obs_tarea AS [Observacion Tarea] " &
-                          "FROM NODOS nds " &
-                          "INNER JOIN ciclomp_tareas cmpt ON cmpt.id_nodo = nds.idnodo " &
-                          "INNER JOIN tareas_nodo tn ON cmpt.idtarea = tn.idtarea " &
-                          "UNION ALL " &
-                          "SELECT h.id_mant AS [ID MP], h.id_ciclo AS [ID Ciclo], h.id_tarea AS [ID Tarea], " &
-                          "       h.desc_tarea AS [Descripcion Tarea], CAST(h.duracion AS varchar(30)) AS [Tiempo Tarea], h.obs_tarea AS [Observacion Tarea] " &
-                          "FROM NODOS nds " &
-                          "INNER JOIN ciclo_mp_tareas_historico h ON h.id_nodo = nds.idnodo " &
-                          "WHERE NOT EXISTS (SELECT 1 FROM ciclomp_tareas c2 WHERE c2.idmant = h.id_mant AND c2.idciclo = h.id_ciclo AND c2.idtarea = h.id_tarea AND c2.id_nodo = h.id_nodo) " &
-                          "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC OPTION (MAXRECURSION 100)"
+                    If nodoInt <= 1 Then
+                        sql = "SELECT cmpt.idmant AS [ID MP], cmpt.idciclo AS [ID Ciclo], cmpt.idtarea AS [ID Tarea], " &
+                              "       tn.desc_tarea AS [Descripcion Tarea], CAST(cmpt.tiempo_tarea AS varchar(30)) AS [Tiempo Tarea], cmpt.obs_tarea AS [Observacion Tarea] " &
+                              "FROM ciclomp_tareas cmpt " &
+                              "INNER JOIN nodo nds ON cmpt.id_nodo = nds.idnodo " &
+                              "INNER JOIN tareas_nodo tn ON cmpt.idtarea = tn.idtarea " &
+                              "UNION ALL " &
+                              "SELECT h.id_mant AS [ID MP], h.id_ciclo AS [ID Ciclo], h.id_tarea AS [ID Tarea], " &
+                              "       h.desc_tarea AS [Descripcion Tarea], CAST(h.duracion AS varchar(30)) AS [Tiempo Tarea], h.obs_tarea AS [Observacion Tarea] " &
+                              "FROM ciclo_mp_tareas_historico h " &
+                              "INNER JOIN nodo nds ON h.id_nodo = nds.idnodo " &
+                              "WHERE NOT EXISTS (SELECT 1 FROM ciclomp_tareas c2 WHERE c2.idmant = h.id_mant AND c2.idciclo = h.id_ciclo AND c2.idtarea = h.id_tarea AND c2.id_nodo = h.id_nodo) " &
+                              "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC"
+                    Else
+                        sql = "WITH NODOS AS ( " &
+                              "    SELECT n.nodo_padre, n.idnodo FROM nodo n WHERE n.idnodo = @id_nodo " &
+                              "    UNION ALL " &
+                              "    SELECT n.nodo_padre, n.idnodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo " &
+                              ") " &
+                              "SELECT cmpt.idmant AS [ID MP], cmpt.idciclo AS [ID Ciclo], cmpt.idtarea AS [ID Tarea], " &
+                              "       tn.desc_tarea AS [Descripcion Tarea], CAST(cmpt.tiempo_tarea AS varchar(30)) AS [Tiempo Tarea], cmpt.obs_tarea AS [Observacion Tarea] " &
+                              "FROM NODOS nds " &
+                              "INNER JOIN ciclomp_tareas cmpt ON cmpt.id_nodo = nds.idnodo " &
+                              "INNER JOIN tareas_nodo tn ON cmpt.idtarea = tn.idtarea " &
+                              "UNION ALL " &
+                              "SELECT h.id_mant AS [ID MP], h.id_ciclo AS [ID Ciclo], h.id_tarea AS [ID Tarea], " &
+                              "       h.desc_tarea AS [Descripcion Tarea], CAST(h.duracion AS varchar(30)) AS [Tiempo Tarea], h.obs_tarea AS [Observacion Tarea] " &
+                              "FROM NODOS nds " &
+                              "INNER JOIN ciclo_mp_tareas_historico h ON h.id_nodo = nds.idnodo " &
+                              "WHERE NOT EXISTS (SELECT 1 FROM ciclomp_tareas c2 WHERE c2.idmant = h.id_mant AND c2.idciclo = h.id_ciclo AND c2.idtarea = h.id_tarea AND c2.id_nodo = h.id_nodo) " &
+                              "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC OPTION (MAXRECURSION 100)"
+                    End If
                 Else
-                    sql = "WITH NODOS AS ( " &
-                          "    SELECT n.nodo_padre, n.idnodo FROM nodo n WHERE n.idnodo = @id_nodo " &
-                          "    UNION ALL " &
-                          "    SELECT n.nodo_padre, n.idnodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo " &
-                          ") " &
-                          "SELECT cmptp.idmant AS [ID MP], cmptp.idciclo AS [ID Ciclo], cmptp.idtarea AS [ID Tarea], " &
-                          "       tn.desc_tarea AS [Descripcion Tarea], cmptp.obs_tarea AS [Observacion Tarea] " &
-                          "FROM NODOS nds " &
-                          "INNER JOIN ciclo_mp_tareas_pendientes cmptp ON cmptp.id_nodo = nds.idnodo " &
-                          "INNER JOIN tareas_nodo tn ON cmptp.idtarea = tn.idtarea " &
-                          "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC OPTION (MAXRECURSION 100)"
+                    If nodoInt <= 1 Then
+                        sql = "SELECT cmptp.idmant AS [ID MP], cmptp.idciclo AS [ID Ciclo], cmptp.idtarea AS [ID Tarea], " &
+                              "       tn.desc_tarea AS [Descripcion Tarea], cmptp.obs_tarea AS [Observacion Tarea] " &
+                              "FROM ciclo_mp_tareas_pendientes cmptp " &
+                              "INNER JOIN nodo nds ON cmptp.id_nodo = nds.idnodo " &
+                              "INNER JOIN tareas_nodo tn ON cmptp.idtarea = tn.idtarea " &
+                              "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC"
+                    Else
+                        sql = "WITH NODOS AS ( " &
+                              "    SELECT n.nodo_padre, n.idnodo FROM nodo n WHERE n.idnodo = @id_nodo " &
+                              "    UNION ALL " &
+                              "    SELECT n.nodo_padre, n.idnodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo " &
+                              ") " &
+                              "SELECT cmptp.idmant AS [ID MP], cmptp.idciclo AS [ID Ciclo], cmptp.idtarea AS [ID Tarea], " &
+                              "       tn.desc_tarea AS [Descripcion Tarea], cmptp.obs_tarea AS [Observacion Tarea] " &
+                              "FROM NODOS nds " &
+                              "INNER JOIN ciclo_mp_tareas_pendientes cmptp ON cmptp.id_nodo = nds.idnodo " &
+                              "INNER JOIN tareas_nodo tn ON cmptp.idtarea = tn.idtarea " &
+                              "ORDER BY [ID MP] DESC, [ID Ciclo] DESC, [ID Tarea] ASC OPTION (MAXRECURSION 100)"
+                    End If
                 End If
 
                 Using DA As New SqlDataAdapter(sql, cnx)
@@ -1391,12 +1967,18 @@ Public Class MantPreventiva
                 Dim idPadreInt As Integer = Math.Max(1, Utilitarios.SafeInt(id_padre, 1))
                 Dim tipoLimpio As String = If(tipo_mantencion, String.Empty).Trim()
 
-                Const sql As String =
+                Dim ctePrefix As String = If(idPadreInt <= 1, String.Empty,
                     "WITH NODOS AS (" &
                     "  SELECT n.nodo_padre, n.idnodo, n.desc_nodo FROM nodo n WHERE n.idnodo = @nodo_padre " &
                     "  UNION ALL " &
                     "  SELECT n.nodo_padre, n.idnodo, n.desc_nodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo" &
-                    ") " &
+                    ") ")
+                Dim fromSql As String = If(idPadreInt <= 1,
+                    "FROM mant_preventiva mp INNER JOIN nodo nds ON nds.idnodo = mp.idnodo LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre ",
+                    "FROM NODOS nds LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre INNER JOIN mant_preventiva mp ON nds.idnodo = mp.idnodo ")
+                Dim optSql As String = If(idPadreInt <= 1, String.Empty, " OPTION (MAXRECURSION 100)")
+
+                Dim sql As String = ctePrefix &
                     "SELECT cmp.idciclo AS 'ID Ciclo', " &
                     "       ISNULL(p.desc_nodo, '') AS 'Sección', " &
                     "       nds.desc_nodo AS 'Item / Máquina', " &
@@ -1408,14 +1990,11 @@ Public Class MantPreventiva
                     "       ISNULL(cmp.estado_ciclo, '') AS 'Estado', " &
                     "       ISNULL(mp.tipo_mantencion, '') AS 'Tipo', " &
                     "       CONVERT(varchar(10), mp.fecha_creacion, 105) AS 'Fecha Creación' " &
-                    "FROM NODOS nds " &
-                    "LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre " &
-                    "INNER JOIN mant_preventiva mp ON nds.idnodo = mp.idnodo " &
+                    fromSql &
                     "INNER JOIN ciclo_mp cmp ON mp.idmant = cmp.idmant " &
                     "WHERE cmp.fecha_inicio BETWEEN @fecha_inicio_ciclo AND @fecha_fin_ciclo " &
                     "  AND (@tipo_mantencion = '' OR @tipo_mantencion = 'Todos' OR mp.tipo_mantencion = @tipo_mantencion) " &
-                    "ORDER BY mp.fecha_creacion DESC, mp.idmant DESC, cmp.fecha_inicio DESC, cmp.idciclo DESC " &
-                    "OPTION (MAXRECURSION 100)"
+                    "ORDER BY mp.fecha_creacion DESC, mp.idmant DESC, cmp.fecha_inicio DESC, cmp.idciclo DESC" & optSql
 
                 Using DA As New SqlDataAdapter(sql, cnx)
                     DA.SelectCommand.Parameters.AddWithValue("@nodo_padre", idPadreInt)
@@ -1436,133 +2015,148 @@ Public Class MantPreventiva
         Dim worksheet_3 As Excel.Worksheet = CType(workbook.Sheets(3), Excel.Worksheet)
         Dim worksheet_4 As Excel.Worksheet = CType(workbook.Sheets(4), Excel.Worksheet)
         Dim worksheet_5 As Excel.Worksheet = CType(workbook.Sheets(5), Excel.Worksheet)
-        worksheet.Visible = Excel.XlSheetVisibility.xlSheetVisible
-        worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetHidden
-        worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetHidden
-        worksheet_4.Visible = Excel.XlSheetVisibility.xlSheetHidden
-        worksheet_5.Visible = Excel.XlSheetVisibility.xlSheetHidden
-        worksheet.Activate()
+        Dim rango As Excel.Range = Nothing
+        Try
+            worksheet.Visible = Excel.XlSheetVisibility.xlSheetVisible
+            worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetHidden
+            worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetHidden
+            worksheet_4.Visible = Excel.XlSheetVisibility.xlSheetHidden
+            worksheet_5.Visible = Excel.XlSheetVisibility.xlSheetHidden
+            worksheet.Activate()
 
-        Dim rowMp As DataGridViewRow = grilla_mp.CurrentRow
-        Dim rowCiclo As DataGridViewRow = grilla_ciclo.CurrentRow
+            Dim rowMp As DataGridViewRow = grilla_mp.CurrentRow
+            Dim rowCiclo As DataGridViewRow = grilla_ciclo.CurrentRow
 
-        '---------------------- impresión información base mantención preventiva ----------------
-        worksheet.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
-        worksheet.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
-        worksheet.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
-        worksheet.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
-        worksheet.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
-        worksheet.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
-        worksheet.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
+            '---------------------- impresión información base mantención preventiva ----------------
+            worksheet.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
+            worksheet.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
+            worksheet.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
+            worksheet.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
+            worksheet.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
+            worksheet.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
+            worksheet.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
 
-        '---------------------- impresión información del ciclo seleccionado --------------------
-        worksheet.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
-        worksheet.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
-        worksheet.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
-        worksheet.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
-        worksheet.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
-        worksheet.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
+            '---------------------- impresión información del ciclo seleccionado --------------------
+            worksheet.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
+            worksheet.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
+            worksheet.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
+            worksheet.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
+            worksheet.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
+            worksheet.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
 
-        Dim filaexcel As Integer = 18
-        Dim rango As Excel.Range
+            Dim filaexcel As Integer = 18
 
-        '------------- llenado de tareas realizadas ---------------------------------------------
-        If grilla_tareas_r IsNot Nothing Then
-            For i As Integer = 0 To grilla_tareas_r.RowCount - 1
-                If grilla_tareas_r.Rows(i).IsNewRow Then Continue For
-                Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                worksheet.Cells(filaexcel, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(0).Value)
-                worksheet.Cells(filaexcel, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(1).Value)
-                worksheet.Cells(filaexcel, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(2).Value)
-                worksheet.Cells(filaexcel, 9) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(3).Value)
-                rango = worksheet.Range("B" & filaexcel & ":G" & filaexcel)
-                rango.MergeCells = True
-                rango = worksheet.Range("I" & filaexcel & ":L" & filaexcel)
-                rango.MergeCells = True
-                filaexcel += 1
-            Next
-        End If
+            '------------- llenado de tareas realizadas ---------------------------------------------
+            If grilla_tareas_r IsNot Nothing Then
+                For i As Integer = 0 To grilla_tareas_r.RowCount - 1
+                    If grilla_tareas_r.Rows(i).IsNewRow Then Continue For
+                    Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
+                    worksheet.Cells(filaexcel, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(0).Value)
+                    worksheet.Cells(filaexcel, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(1).Value)
+                    worksheet.Cells(filaexcel, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(2).Value)
+                    worksheet.Cells(filaexcel, 9) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(3).Value)
+                    rango = worksheet.Range("B" & filaexcel & ":G" & filaexcel)
+                    rango.MergeCells = True
+                    Utilitarios.LiberarObjetoCom(rango)
+                    rango = worksheet.Range("I" & filaexcel & ":L" & filaexcel)
+                    rango.MergeCells = True
+                    Utilitarios.LiberarObjetoCom(rango)
+                    filaexcel += 1
+                Next
+            End If
 
-        '------------- llenado de personal asociado al ciclo mp ---------------------------------
-        Dim filaPersonal As Integer = 13
-        If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
-            Dim col As Integer = 2
-            For i As Integer = 0 To grilla_personal.RowCount - 1
-                If grilla_personal.Rows(i).IsNewRow Then Continue For
-                If i <= 3 Then
-                    worksheet.Cells(filaPersonal, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
-                    col += 3
-                End If
-            Next
-        End If
-
-        '------------- llenado de tareas pendientes del ciclo -----------------------------------
-        If grilla_tareas_pend IsNot Nothing AndAlso grilla_tareas_pend.RowCount > 0 Then
-            worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetVisible
-            worksheet_2.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
-            worksheet_2.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
-            worksheet_2.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
-            worksheet_2.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
-            worksheet_2.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
-            worksheet_2.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
-            worksheet_2.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
-
-            worksheet_2.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
-            worksheet_2.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
-            worksheet_2.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
-            worksheet_2.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
-            worksheet_2.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
-            worksheet_2.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
-
+            '------------- llenado de personal asociado al ciclo mp ---------------------------------
+            Dim filaPersonal As Integer = 13
             If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
                 Dim col As Integer = 2
                 For i As Integer = 0 To grilla_personal.RowCount - 1
                     If grilla_personal.Rows(i).IsNewRow Then Continue For
                     If i <= 3 Then
-                        worksheet_2.Cells(13, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
+                        worksheet.Cells(filaPersonal, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
                         col += 3
                     End If
                 Next
             End If
 
-            Dim filaPend As Integer = 18
-            For i As Integer = 0 To grilla_tareas_pend.RowCount - 1
-                If grilla_tareas_pend.Rows(i).IsNewRow Then Continue For
-                Utilitarios.ExcelFila(worksheet_2, filaPend + 1).Insert()
-                worksheet_2.Cells(filaPend, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(0).Value)
-                worksheet_2.Cells(filaPend, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(1).Value)
-                worksheet_2.Cells(filaPend, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(2).Value)
-                rango = worksheet_2.Range("B" & filaPend & ":G" & filaPend)
-                rango.MergeCells = True
-                rango = worksheet_2.Range("H" & filaPend & ":L" & filaPend)
-                rango.MergeCells = True
-                filaPend += 1
-            Next
-        End If
+            '------------- llenado de tareas pendientes del ciclo -----------------------------------
+            If grilla_tareas_pend IsNot Nothing AndAlso grilla_tareas_pend.RowCount > 0 Then
+                worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetVisible
+                worksheet_2.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
+                worksheet_2.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
+                worksheet_2.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
+                worksheet_2.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
+                worksheet_2.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
+                worksheet_2.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
+                worksheet_2.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
 
-        '------------- llenado de insumos asociados al ciclo ------------------------------------
-        Dim filaInsumos As Integer = 11
-        If grilla_insumos IsNot Nothing AndAlso grilla_insumos.RowCount > 0 Then
-            worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetVisible
-            worksheet_3.Cells(6, 3) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
-            worksheet_3.Cells(7, 3) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
-            worksheet_3.Cells(6, 6) = Utilitarios.SanitizarValorExcel(item)
-            For i As Integer = 0 To grilla_insumos.RowCount - 1
-                If grilla_insumos.Rows(i).IsNewRow Then Continue For
-                worksheet_3.Cells(filaInsumos, 1) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(0).Value)
-                worksheet_3.Cells(filaInsumos, 2) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(1).Value)
-                worksheet_3.Cells(filaInsumos, 8) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(2).Value)
-                worksheet_3.Cells(filaInsumos, 9) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(3).Value)
-                worksheet_3.Cells(filaInsumos, 10) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(4).Value)
-                rango = worksheet_3.Range("B" & filaInsumos & ":G" & filaInsumos)
-                rango.MergeCells = True
-                filaInsumos += 1
-            Next
-            If filaInsumos > 11 Then
-                rango = worksheet_3.Range("A11:J" & (filaInsumos - 1).ToString())
-                rango.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                worksheet_2.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
+                worksheet_2.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
+                worksheet_2.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
+                worksheet_2.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
+                worksheet_2.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
+                worksheet_2.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
+
+                If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
+                    Dim col As Integer = 2
+                    For i As Integer = 0 To grilla_personal.RowCount - 1
+                        If grilla_personal.Rows(i).IsNewRow Then Continue For
+                        If i <= 3 Then
+                            worksheet_2.Cells(13, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
+                            col += 3
+                        End If
+                    Next
+                End If
+
+                Dim filaPend As Integer = 18
+                For i As Integer = 0 To grilla_tareas_pend.RowCount - 1
+                    If grilla_tareas_pend.Rows(i).IsNewRow Then Continue For
+                    Utilitarios.ExcelFila(worksheet_2, filaPend + 1).Insert()
+                    worksheet_2.Cells(filaPend, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(0).Value)
+                    worksheet_2.Cells(filaPend, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(1).Value)
+                    worksheet_2.Cells(filaPend, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(2).Value)
+                    rango = worksheet_2.Range("B" & filaPend & ":G" & filaPend)
+                    rango.MergeCells = True
+                    Utilitarios.LiberarObjetoCom(rango)
+                    rango = worksheet_2.Range("H" & filaPend & ":L" & filaPend)
+                    rango.MergeCells = True
+                    Utilitarios.LiberarObjetoCom(rango)
+                    filaPend += 1
+                Next
             End If
-        End If
+
+            '------------- llenado de insumos asociados al ciclo ------------------------------------
+            Dim filaInsumos As Integer = 11
+            If grilla_insumos IsNot Nothing AndAlso grilla_insumos.RowCount > 0 Then
+                worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetVisible
+                worksheet_3.Cells(6, 3) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
+                worksheet_3.Cells(7, 3) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
+                worksheet_3.Cells(6, 6) = Utilitarios.SanitizarValorExcel(item)
+                For i As Integer = 0 To grilla_insumos.RowCount - 1
+                    If grilla_insumos.Rows(i).IsNewRow Then Continue For
+                    worksheet_3.Cells(filaInsumos, 1) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(0).Value)
+                    worksheet_3.Cells(filaInsumos, 2) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(1).Value)
+                    worksheet_3.Cells(filaInsumos, 8) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(2).Value)
+                    worksheet_3.Cells(filaInsumos, 9) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(3).Value)
+                    worksheet_3.Cells(filaInsumos, 10) = Utilitarios.SanitizarValorExcel(grilla_insumos.Rows(i).Cells(4).Value)
+                    rango = worksheet_3.Range("B" & filaInsumos & ":G" & filaInsumos)
+                    rango.MergeCells = True
+                    Utilitarios.LiberarObjetoCom(rango)
+                    filaInsumos += 1
+                Next
+                If filaInsumos > 11 Then
+                    rango = worksheet_3.Range("A11:J" & (filaInsumos - 1).ToString())
+                    rango.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                    Utilitarios.LiberarObjetoCom(rango)
+                End If
+            End If
+        Finally
+            Utilitarios.LiberarObjetoCom(rango)
+            Utilitarios.LiberarObjetoCom(worksheet_5)
+            Utilitarios.LiberarObjetoCom(worksheet_4)
+            Utilitarios.LiberarObjetoCom(worksheet_3)
+            Utilitarios.LiberarObjetoCom(worksheet_2)
+            Utilitarios.LiberarObjetoCom(worksheet)
+        End Try
     End Sub
 
     Public Sub exportarInfMpExcel(ByRef grilla_mp As DataGridView, ByRef grilla_ciclo As DataGridView, ByRef grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String)
@@ -1633,7 +2227,11 @@ Public Class MantPreventiva
                 Dim ws As Excel.Worksheet = CType(workbook.Sheets(idx), Excel.Worksheet)
                 Dim esDestino As Boolean = (soloRealizadas AndAlso idx = 5) OrElse ((Not soloRealizadas) AndAlso idx = 4)
                 ws.Visible = If(esDestino, Excel.XlSheetVisibility.xlSheetVisible, Excel.XlSheetVisibility.xlSheetHidden)
-                If esDestino Then wsTarget = ws
+                If esDestino Then
+                    wsTarget = ws
+                Else
+                    Utilitarios.LiberarObjetoCom(ws)
+                End If
             Next
 
             If wsTarget Is Nothing Then
@@ -1647,46 +2245,59 @@ Public Class MantPreventiva
                 wsTarget.Cells(9, 1) = "Tareas Realizadas"
             End If
 
-            Dim totalFilas As Integer = grilla.RowCount
-            Dim filaInicio As Integer = 11
-            Dim filaFin As Integer = filaInicio + totalFilas - 1
-            Dim arrBase(totalFilas - 1, 3) As Object
-            Dim arrExtra(totalFilas - 1, If(soloRealizadas, 1, 0)) As Object
-
-            For i As Integer = 0 To totalFilas - 1
-                arrBase(i, 0) = Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(0).Value)
-                arrBase(i, 1) = Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(1).Value)
-                arrBase(i, 2) = Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(2).Value)
-                arrBase(i, 3) = Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(3).Value)
-                If soloRealizadas Then
-                    arrExtra(i, 0) = Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(4).Value)
-                    arrExtra(i, 1) = If(grilla.ColumnCount > 5, Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(5).Value), "")
-                Else
-                    arrExtra(i, 0) = If(grilla.ColumnCount > 4, Utilitarios.SanitizarValorExcel(grilla.Rows(i).Cells(4).Value), "")
-                End If
+            Dim filasValidas As New List(Of DataGridViewRow)(grilla.RowCount)
+            For i As Integer = 0 To grilla.RowCount - 1
+                If Not grilla.Rows(i).IsNewRow Then filasValidas.Add(grilla.Rows(i))
             Next
+            Dim totalFilas As Integer = filasValidas.Count
+            If totalFilas > 0 Then
+                Dim filaInicio As Integer = 11
+                Dim filaFin As Integer = filaInicio + totalFilas - 1
+                Dim arrBase(totalFilas - 1, 3) As Object
+                Dim arrExtra(totalFilas - 1, If(soloRealizadas, 1, 0)) As Object
 
-            wsTarget.Range("A" & filaInicio & ":D" & filaFin).Value2 = arrBase
-            Dim colExtraFin As String = If(soloRealizadas, "I", "H")
-            wsTarget.Range("H" & filaInicio & ":" & colExtraFin & filaFin).Value2 = arrExtra
+                For i As Integer = 0 To totalFilas - 1
+                    Dim rowG As DataGridViewRow = filasValidas(i)
+                    arrBase(i, 0) = Utilitarios.SanitizarValorExcel(rowG.Cells(0).Value)
+                    arrBase(i, 1) = Utilitarios.SanitizarValorExcel(rowG.Cells(1).Value)
+                    arrBase(i, 2) = Utilitarios.SanitizarValorExcel(rowG.Cells(2).Value)
+                    arrBase(i, 3) = Utilitarios.SanitizarValorExcel(rowG.Cells(3).Value)
+                    If soloRealizadas Then
+                        arrExtra(i, 0) = Utilitarios.SanitizarValorExcel(rowG.Cells(4).Value)
+                        arrExtra(i, 1) = If(grilla.ColumnCount > 5, Utilitarios.SanitizarValorExcel(rowG.Cells(5).Value), "")
+                    Else
+                        arrExtra(i, 0) = If(grilla.ColumnCount > 4, Utilitarios.SanitizarValorExcel(rowG.Cells(4).Value), "")
+                    End If
+                Next
 
-            Dim colUltima As String = If(soloRealizadas, "L", "K")
-            For f As Integer = filaInicio To filaFin
-                wsTarget.Range("D" & f & ":G" & f).MergeCells = True
-                If soloRealizadas Then
-                    wsTarget.Range("I" & f & ":L" & f).MergeCells = True
-                Else
-                    wsTarget.Range("H" & f & ":K" & f).MergeCells = True
-                End If
-            Next
+                wsTarget.Range("A" & filaInicio & ":D" & filaFin).Value2 = arrBase
+                Dim colExtraFin As String = If(soloRealizadas, "I", "H")
+                wsTarget.Range("H" & filaInicio & ":" & colExtraFin & filaFin).Value2 = arrExtra
 
-            Dim rangoTabla As Excel.Range = wsTarget.Range("A11:" & colUltima & filaFin)
-            rangoTabla.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
-            wsTarget.PageSetup.PrintArea = "$A$1:$" & colUltima & "$" & filaFin.ToString()
+                Dim colUltima As String = If(soloRealizadas, "L", "K")
+                For f As Integer = filaInicio To filaFin
+                    wsTarget.Range("D" & f & ":G" & f).MergeCells = True
+                    If soloRealizadas Then
+                        wsTarget.Range("I" & f & ":L" & f).MergeCells = True
+                    Else
+                        wsTarget.Range("H" & f & ":K" & f).MergeCells = True
+                    End If
+                Next
+
+                Dim rangoTabla As Excel.Range = wsTarget.Range("A11:" & colUltima & filaFin)
+                Try
+                    rangoTabla.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                Finally
+                    Utilitarios.LiberarObjetoCom(rangoTabla)
+                End Try
+                wsTarget.PageSetup.PrintArea = "$A$1:$" & colUltima & "$" & filaFin.ToString()
+            End If
 
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             If esPdf Then
-                Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, prefijo)
+                If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, prefijo, silencioso:=True) Then
+                    Throw New InvalidOperationException("No fue posible generar tareas MP en PDF mediante Excel.")
+                End If
             Else
                 wsTarget.Activate()
                 MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
@@ -1694,7 +2305,8 @@ Public Class MantPreventiva
             End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            If Not esPdf Then Utilitarios.CerrarExcelEnError(excelApp, workbook)
+            Utilitarios.LiberarObjetoCom(wsTarget)
+            Utilitarios.CerrarExcelEnError(excelApp, workbook)
             Try
                 If esPdf Then
                     If Utilitarios.ExportarGrillaAPdf(grilla, rutaPdf, tituloDoc, subtitulo) Then
@@ -1712,10 +2324,10 @@ Public Class MantPreventiva
             End Try
             RegistroErrores.MostrarYRegistrar(ex, If(esPdf, "Exportar Tareas MP a PDF", "Exportar Tareas MP a Excel"))
         Finally
+            Utilitarios.LiberarObjetoCom(wsTarget)
             If esPdf Then
                 Utilitarios.LiberarExcel(workbook, excelApp)
             Else
-                Utilitarios.LiberarObjetoCom(wsTarget)
                 Utilitarios.LiberarObjetoCom(workbook)
                 Utilitarios.LiberarObjetoCom(excelApp)
             End If
@@ -1749,9 +2361,12 @@ Public Class MantPreventiva
             LlenarLibroInfMp(workbook, grilla_mp, grilla_ciclo, grilla_tareas_r, grilla_personal, grilla_tareas_pend, grilla_insumos, item)
 
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Informe_MP_" & item)
+            If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Informe_MP_" & item, silencioso:=True) Then
+                Throw New InvalidOperationException("No fue posible generar Informe MP en PDF mediante Excel.")
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
+            Utilitarios.CerrarExcelEnError(excelApp, workbook)
             ' Respaldo 100% nativo con iTextSharp si Excel no está disponible o falla
             Try
                 Dim secciones As New List(Of KeyValuePair(Of String, DataGridView))()
@@ -1818,9 +2433,16 @@ Public Class MantPreventiva
                 For i = 0 To .grillaTareasCicloMp.RowCount - 1
                     Dim row As DataGridViewRow = .grillaTareasCicloMp.Rows(i)
                     If row.IsNewRow Then Continue For
+                    If Not String.IsNullOrWhiteSpace(.id_nodo_select) AndAlso String.Equals(.id_nodo_select.Trim(), String.Empty) Then
+                        msje_error &= "Debe seleccionar una máquina o nodo" & Chr(13)
+                    End If
+
+                    Dim markedObj As Object = If(row.Cells.Count > 0, row.Cells(0).Value, Nothing)
                     Dim marcada As Boolean = False
-                    If row.Cells.Count > 0 AndAlso row.Cells(0).Value IsNot Nothing AndAlso Not IsDBNull(row.Cells(0).Value) Then
-                        Boolean.TryParse(row.Cells(0).Value.ToString(), marcada)
+                    If markedObj IsNot Nothing AndAlso Not IsDBNull(markedObj) Then
+                        marcada = True.Equals(markedObj) OrElse
+                                  String.Equals(markedObj.ToString().Trim(), "True", StringComparison.OrdinalIgnoreCase) OrElse
+                                  markedObj.ToString().Trim() = "1"
                     End If
                     If Not marcada Then Continue For
                     Dim descTarea As String = If(row.Cells.Count > 4 AndAlso row.Cells(4).Value IsNot Nothing AndAlso Not IsDBNull(row.Cells(4).Value), row.Cells(4).Value.ToString(), "Fila " & (i + 1))
@@ -1837,6 +2459,11 @@ Public Class MantPreventiva
     End Function
 
     Public Sub UpdIdNodoTareasMp(ByVal id_mp As String, ByVal id_ciclo As String, ByVal id_tarea As String, ByVal id_nodo As String, ByRef cod_resp As Integer, ByRef resp As String)
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoCambiarTareasMp) Then
+            cod_resp = 0
+            resp = "No tiene permisos para reasignar tareas de MP."
+            Exit Sub
+        End If
         Dim conexion As New Conexion
         cod_resp = -1
         resp = String.Empty
@@ -1923,12 +2550,18 @@ Public Class MantPreventiva
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Dim sql As String =
+                Dim ctePrefix As String = If(idPadre <= 1, String.Empty,
                     "WITH NODOS AS (" &
                     "  SELECT n.nodo_padre, n.idnodo, n.desc_nodo FROM nodo n WHERE n.idnodo = @nodo_padre " &
                     "  UNION ALL " &
                     "  SELECT n.nodo_padre, n.idnodo, n.desc_nodo FROM nodo n INNER JOIN NODOS nds ON n.nodo_padre = nds.idnodo" &
-                    ") " &
+                    ") ")
+                Dim fromSql As String = If(idPadre <= 1,
+                    "FROM mant_preventiva mp INNER JOIN nodo nds ON nds.idnodo = mp.idnodo LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre ",
+                    "FROM NODOS nds LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre INNER JOIN mant_preventiva mp ON nds.idnodo = mp.idnodo ")
+                Dim optSql As String = If(idPadre <= 1, String.Empty, " OPTION (MAXRECURSION 100)")
+
+                Dim sql As String = ctePrefix &
                     "SELECT mp.idmant AS id_mant, " &
                     "       cmp.idciclo AS id_ciclo, " &
                     "       mp.idnodo AS id_nodo, " &
@@ -1942,16 +2575,13 @@ Public Class MantPreventiva
                     "       cmp.fecha_termino, " &
                     "       cmp.hora_termino, " &
                     "       ISNULL(cmp.duracion, 0) AS duracion " &
-                    "FROM NODOS nds " &
-                    "LEFT JOIN nodo p ON p.idnodo = nds.nodo_padre " &
-                    "INNER JOIN mant_preventiva mp ON nds.idnodo = mp.idnodo " &
+                    fromSql &
                     "INNER JOIN ciclo_mp cmp ON mp.idmant = cmp.idmant " &
                     "WHERE (@id_mant <= 0 OR mp.idmant = @id_mant) " &
                     "  AND (@id_ciclo <= 0 OR cmp.idciclo = @id_ciclo) " &
                     "  AND (@ignorar_fechas = 1 OR (cmp.fecha_inicio BETWEEN @fecha_inicio_ciclo AND @fecha_fin_ciclo)) " &
                     "  AND (@tipo_mantencion = '' OR @tipo_mantencion = 'Todos' OR mp.tipo_mantencion = @tipo_mantencion) " &
-                    "ORDER BY mp.fecha_creacion DESC, mp.idmant DESC, cmp.fecha_inicio DESC, cmp.idciclo DESC " &
-                    "OPTION (MAXRECURSION 100)"
+                    "ORDER BY mp.fecha_creacion DESC, mp.idmant DESC, cmp.fecha_inicio DESC, cmp.idciclo DESC" & optSql
 
                 Using da As New SqlDataAdapter(sql, cnx)
                     da.SelectCommand.CommandTimeout = 30

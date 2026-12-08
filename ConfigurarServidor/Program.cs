@@ -8,15 +8,25 @@ internal static class Program
 {
     /// <summary>
     /// Sin argumentos abre la ventana de configuración. Con <c>--produccion</c>, <c>--pruebas</c> u <c>--original</c>
-    /// aplica el entorno en silencio (útil para despliegues masivos) y termina con código 0 (correcto) o 1 (error).
+    /// aplica el entorno en silencio (útil para despliegues masivos) y termina con código 0 (correcto) o distinto de 0 (error).
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
     {
-        string modo = args.Length > 0 ? args[0].Trim().TrimStart('-', '/').ToLowerInvariant() : string.Empty;
-        if (modo is "produccion" or "pruebas" or "original")
+        if (args.Length > 0)
         {
-            return AplicarSilencioso(modo);
+            string modo = (args[0] ?? string.Empty).Trim().TrimStart('-', '/').ToLowerInvariant();
+            if (args.Length == 1 && modo is "produccion" or "pruebas" or "original")
+            {
+                return AplicarSilencioso(modo);
+            }
+            if (args.Length == 1 && modo is "help" or "h" or "?")
+            {
+                Console.WriteLine("Uso: Configurar Servidor SQL.exe [--produccion | --pruebas | --original]");
+                return 0;
+            }
+            Console.Error.WriteLine($"Parámetro no reconocido: '{string.Join(" ", args)}'. Opciones válidas: --produccion, --pruebas, --original.");
+            return 2;
         }
 
         ApplicationConfiguration.Initialize();
@@ -35,7 +45,13 @@ internal static class Program
             }
             else
             {
-                var sb = new SqlConnectionStringBuilder(ConfigStore.Leer())
+                string vigente = ConfigStore.LeerConEstado(out bool habiaArchivoIlegible);
+                if (habiaArchivoIlegible)
+                {
+                    Console.Error.WriteLine("No se pudo descifrar o validar la configuración existente. Ejecute en modo interactivo o use --original.");
+                    return 1;
+                }
+                var sb = new SqlConnectionStringBuilder(vigente)
                 {
                     InitialCatalog = modo == "produccion" ? ConfigStore.CatalogoProduccion : ConfigStore.CatalogoPruebas
                 };
@@ -44,8 +60,9 @@ internal static class Program
             ConfigStore.Guardar(cadena);
             return 0;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Console.Error.WriteLine("Error al aplicar configuración SQL: " + ex.Message);
             return 1;
         }
     }

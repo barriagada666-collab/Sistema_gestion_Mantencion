@@ -4,6 +4,16 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.5] — 2026-12-07
+
+### Auditoría Integral de Ingeniería, Seguridad, Integridad Transaccional y Rendimiento
+- **Seguridad DPAPI y Autorización en Capa de Datos (`fail-closed`):** El cifrado DPAPI ya no degrada a texto plano ante errores de criptografía ni elimina archivos legados antes de validar el guardado; se corrigió la propagación de permisos en capa de servicio (`OT`, `MantPreventiva`, `Planta`, `Cargo`, `Seccion`, `DatosTecnicos`, `Nodo`, `Usuario`) bloqueando operaciones no autorizadas, escalamiento de perfiles y autoedición de permisos, enmascarando claves en memoria dentro de `FrmAdminUsuarios` y añadiendo el parámetro `@sesion` faltante en `Planta.UpdPlanta`.
+- **Transaccionalidad Atómica (`SqlTransaction`) y Reglas de Negocio:** Consolidación transaccional para guardado completo de OT (`OT.GuardarOtCompleta`), alta/actualización/planificación de ciclos MP (`IngMantPreventivaCompleta`, `GuardarCicloMpCompleto`, `PlanificarCiclosCompleto`) con rollbacks ante errores parciales; desvinculación del estado estático compartido en `FrmVerDatosTecnicos`; sincronización de ordenamiento con `.Tag` y estilos compartidos en `FrmCartaGantt`; desmarcado automático de filtros subyacentes deshabilitados y ancestros en selección parcial de árboles (`FrmInfOT`, `FrmResumenes`); y eliminación de datos `nula` inflando `OTs Abiertas` en `FrmResumenes`.
+- **Resiliencia COM/Excel/PDF y Cultura `es-CL`:** Sanitización reforzada de fórmulas y caracteres de control en `Utilitarios.SanitizarValorExcel`, escrituras PDF atómicas con respaldo nativo `iTextSharp`, liberación determinista de objetos COM y corrección de `TrySafeInt("1.000")`, `SafeSqlDateEnd` (`.997`) y `_imagenesOriginales` en botones primarios.
+- **Optimización SQL y Árboles Diferidos (*Lazy TreeView*):** Vía rápida sin CTE recursiva para consultas raíz (`id <= 1`) en `CrgDatosGanttDetallado` (`1.253 ms → 13 ms`) y `InfCiclosMaquinasMp` (`919 ms → 20 ms`); materialización bajo demanda (`BeforeExpand` + búsqueda en caché completa) reduciendo ~94% los nodos HWND iniciales (`1.403 → 83` nodos, carga MDI `83–127 ms`) y remoción de activos/métodos huérfanos (`fondo_sistema_3.jpg`, blobs Base64 no usados en `Inicio.resx`/`Login.resx` y métodos muertos).
+
+---
+
 ## [2026.3.4] — 2026-12-07
 
 ### Inicio de Sesión Simplificado y Menú Contextual Ver/Editar OT en Informes

@@ -564,20 +564,6 @@ Public Class Personal
         End Try
     End Sub
 
-    Public Sub BuscarPersonalMp(ByRef txt_alias As TextBox)
-        If txt_alias Is Nothing Then Exit Sub
-        Try
-            Dim datos As AutoCompleteStringCollection = OT.ObtenerColeccionAutocompletarPersonal()
-            With txt_alias
-                .AutoCompleteMode = AutoCompleteMode.SuggestAppend
-                .AutoCompleteSource = AutoCompleteSource.CustomSource
-                .AutoCompleteCustomSource = datos
-            End With
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal MP")
-        End Try
-    End Sub
-
     Public Sub BuscarPersonalMp2(ByRef DS As DataSet)
         If DS Is Nothing Then DS = New DataSet()
         Dim conexion As New Conexion

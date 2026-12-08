@@ -429,6 +429,9 @@ Public Class Informes
 
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
+        Dim ws1 As Excel.Worksheet = Nothing
+        Dim ws2 As Excel.Worksheet = Nothing
+        Dim ws3 As Excel.Worksheet = Nothing
 
         Try
             excelApp = New Excel.Application
@@ -443,9 +446,9 @@ Public Class Informes
                 Throw New InvalidOperationException("No fue posible preparar el libro de Excel extendido para Carta Gantt.")
             End If
 
-            Dim ws1 As Excel.Worksheet = CType(workbook.Sheets(1), Excel.Worksheet) ' Informe Gantt
-            Dim ws2 As Excel.Worksheet = CType(workbook.Sheets(2), Excel.Worksheet) ' Calendario
-            Dim ws3 As Excel.Worksheet = CType(workbook.Sheets(3), Excel.Worksheet) ' Calendario Varias Maquinas
+            ws1 = CType(workbook.Sheets(1), Excel.Worksheet) ' Informe Gantt
+            ws2 = CType(workbook.Sheets(2), Excel.Worksheet) ' Calendario
+            ws3 = CType(workbook.Sheets(3), Excel.Worksheet) ' Calendario Varias Maquinas
 
             ws1.Visible = Excel.XlSheetVisibility.xlSheetVisible
             ws2.Visible = If(esModoUnaMp, Excel.XlSheetVisibility.xlSheetVisible, Excel.XlSheetVisibility.xlSheetHidden)
@@ -716,7 +719,9 @@ Public Class Informes
             End Try
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             If esPdf Then
-                Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Carta_Gantt_" & itemNombre, True, silencioso)
+                If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Carta_Gantt_" & itemNombre, True, silencioso:=True) Then
+                    Throw New InvalidOperationException("No fue posible generar Carta Gantt en PDF mediante Excel.")
+                End If
             Else
                 If Not silencioso Then
                     MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Carta Gantt")
@@ -725,7 +730,10 @@ Public Class Informes
             End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            If Not esPdf Then Utilitarios.CerrarExcelEnError(excelApp, workbook)
+            Utilitarios.LiberarObjetoCom(ws1)
+            Utilitarios.LiberarObjetoCom(ws2)
+            Utilitarios.LiberarObjetoCom(ws3)
+            Utilitarios.CerrarExcelEnError(excelApp, workbook)
             RegistroErrores.RegistrarError(ex, If(esPdf, "Exportar Carta Gantt PDF (Fallback Nativo)", "Exportar Carta Gantt Excel (Fallback Nativo)"))
             Try
                 Using dtPlana As DataTable = ConstruirTablaGanttPlana(registros),
@@ -774,7 +782,15 @@ Public Class Informes
             End Try
             RegistroErrores.MostrarYRegistrar(ex, If(esPdf, "Exportar Carta Gantt a PDF", "Exportar Carta Gantt a Excel"))
         Finally
-            If esPdf Then Utilitarios.LiberarExcel(workbook, excelApp)
+            Utilitarios.LiberarObjetoCom(ws1)
+            Utilitarios.LiberarObjetoCom(ws2)
+            Utilitarios.LiberarObjetoCom(ws3)
+            If esPdf Then
+                Utilitarios.LiberarExcel(workbook, excelApp)
+            Else
+                Utilitarios.LiberarObjetoCom(workbook)
+                Utilitarios.LiberarObjetoCom(excelApp)
+            End If
         End Try
     End Sub
 
@@ -1050,9 +1066,9 @@ Public Class Informes
     Private Function ObtenerValorCelda(ByVal g As DataGridView, ByVal fila As Integer, ByVal colNombre As String, ByVal colFallback As Integer) As Object
         If g Is Nothing OrElse fila < 0 OrElse fila >= g.RowCount Then Return ""
         If g.Columns.Contains(colNombre) Then
-            Return g.Rows(fila).Cells(colNombre).Value
+            Return Utilitarios.SanitizarValorExcel(g.Rows(fila).Cells(colNombre).Value)
         ElseIf colFallback >= 0 AndAlso colFallback < g.ColumnCount Then
-            Return g.Rows(fila).Cells(colFallback).Value
+            Return Utilitarios.SanitizarValorExcel(g.Rows(fila).Cells(colFallback).Value)
         End If
         Return ""
     End Function
@@ -1060,7 +1076,8 @@ Public Class Informes
     Public Sub expInfEstadistica(ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime)
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
-        Dim worksheet As Excel.Worksheet
+        Dim worksheet As Excel.Worksheet = Nothing
+        Dim wsTop As Excel.Worksheet = Nothing
         Dim opcion As Integer = 0
 
         Try
@@ -1100,7 +1117,7 @@ Public Class Informes
                     Next
                 End With
 
-                If FrmResumenes.grillaTotalesPeriodo.Visible Then
+                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
                     With FrmResumenes.grillaTotalesPeriodo
                         filaexcel = 14
                         For i = 0 To .RowCount - 1
@@ -1110,7 +1127,7 @@ Public Class Informes
                         Next
                     End With
 
-                ElseIf FrmResumenes.grillaOtPorMes.Visible Then
+                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
                     With FrmResumenes.grillaOtPorMes
                         filaexcel = 14
                         For i = 0 To .RowCount - 1
@@ -1140,7 +1157,7 @@ Public Class Informes
                     Next
                 End With
 
-                If FrmResumenes.grillaTotalesPeriodo.Visible Then
+                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
                     With FrmResumenes.grillaTotalesPeriodo
                         filaexcel = 14
                         For i = 0 To .RowCount - 1
@@ -1150,7 +1167,7 @@ Public Class Informes
                         Next
                     End With
 
-                ElseIf FrmResumenes.grillaOtPorMes.Visible Then
+                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
                     With FrmResumenes.grillaOtPorMes
                         filaexcel = 14
                         For i = 0 To .RowCount - 1
@@ -1162,21 +1179,21 @@ Public Class Informes
                 End If
 
             ElseIf opcion = 3 Then
-                If FrmResumenes.grillaOtPorMes.Visible Then
-                    With FrmResumenes.grillaOtPorMes
-                        For i = 0 To .RowCount - 1
-                            Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
-                ElseIf FrmResumenes.grillaTotalesPeriodo.Visible Then
+                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
                     With FrmResumenes.grillaTotalesPeriodo
                         For i = 0 To .RowCount - 1
                             Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
                             worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Estado", 0)
                             worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Cantidad OTs", 1)
+                            filaexcel = filaexcel + 1
+                        Next
+                    End With
+                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
+                    With FrmResumenes.grillaOtPorMes
+                        For i = 0 To .RowCount - 1
+                            Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
+                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
+                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
                             filaexcel = filaexcel + 1
                         Next
                     End With
@@ -1289,9 +1306,10 @@ Public Class Informes
                 End With
             End If
 
-            ' Exportar hoja adicional "Top Máquinas y Componentes"
-            If FrmResumenes.grillaTopMaquinas.RowCount > 0 OrElse FrmResumenes.grillaTopComponentes.RowCount > 0 Then
-                Dim wsTop As Excel.Worksheet = CType(workbook.Sheets.Add(After:=worksheet), Excel.Worksheet)
+            ' Exportar hoja adicional "Top Máquinas y Componentes" (y OTs por Mes si también existen Totales por Estado)
+            If FrmResumenes.grillaTopMaquinas.RowCount > 0 OrElse FrmResumenes.grillaTopComponentes.RowCount > 0 OrElse
+               (FrmResumenes.grillaTotalesPeriodo.RowCount > 0 AndAlso FrmResumenes.grillaOtPorMes.RowCount > 0) Then
+                wsTop = CType(workbook.Sheets.Add(After:=worksheet), Excel.Worksheet)
                 wsTop.Name = "Top Máquinas y Componentes"
 
                 wsTop.Cells(2, 2) = "INFORME ESTADÍSTICO - TOP MÁQUINAS Y COMPONENTES"
@@ -1299,11 +1317,13 @@ Public Class Informes
                 cTitTop.Font.Bold = True
                 cTitTop.Font.Size = 13
                 cTitTop.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorDeepNavy)
+                Utilitarios.LiberarObjetoCom(cTitTop)
 
                 wsTop.Cells(3, 2) = "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")
                 Dim cSubTop As Excel.Range = Utilitarios.ExcelCelda(wsTop, 3, 2)
                 cSubTop.Font.Italic = True
                 cSubTop.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorSecundario)
+                Utilitarios.LiberarObjetoCom(cSubTop)
 
                 ' Top Máquinas
                 Dim fRow As Integer = 5
@@ -1311,6 +1331,7 @@ Public Class Informes
                 Dim cSecMaq As Excel.Range = Utilitarios.ExcelCelda(wsTop, fRow, 2)
                 cSecMaq.Font.Bold = True
                 cSecMaq.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
+                Utilitarios.LiberarObjetoCom(cSecMaq)
 
                 fRow += 1
                 Dim cabMaq() As String = {"Ranking", "Máquina / Equipo", "Total OTs", "% Participación", "OTs Cerradas", "OTs Abiertas", "% Resueltas"}
@@ -1321,12 +1342,13 @@ Public Class Informes
                 rCabMaq.Font.Bold = True
                 rCabMaq.Interior.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
                 rCabMaq.Font.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.White)
+                Utilitarios.LiberarObjetoCom(rCabMaq)
 
                 fRow += 1
                 With FrmResumenes.grillaTopMaquinas
                     For i As Integer = 0 To .RowCount - 1
                         For c As Integer = 0 To Math.Min(.ColumnCount - 1, cabMaq.Length - 1)
-                            wsTop.Cells(fRow, c + 2) = .Rows(i).Cells(c).Value
+                            wsTop.Cells(fRow, c + 2) = Utilitarios.SanitizarValorExcel(.Rows(i).Cells(c).Value)
                         Next
                         fRow += 1
                     Next
@@ -1338,6 +1360,7 @@ Public Class Informes
                 Dim cSecComp As Excel.Range = Utilitarios.ExcelCelda(wsTop, fRow, 2)
                 cSecComp.Font.Bold = True
                 cSecComp.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
+                Utilitarios.LiberarObjetoCom(cSecComp)
 
                 fRow += 1
                 Dim cabComp() As String = {"Ranking", "Componente / Parte", "Máquina Asociada", "Total OTs", "% Participación", "OTs Cerradas", "OTs Abiertas"}
@@ -1348,16 +1371,43 @@ Public Class Informes
                 rCabComp.Font.Bold = True
                 rCabComp.Interior.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
                 rCabComp.Font.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.White)
+                Utilitarios.LiberarObjetoCom(rCabComp)
 
                 fRow += 1
                 With FrmResumenes.grillaTopComponentes
                     For i As Integer = 0 To .RowCount - 1
                         For c As Integer = 0 To Math.Min(.ColumnCount - 1, cabComp.Length - 1)
-                            wsTop.Cells(fRow, c + 2) = .Rows(i).Cells(c).Value
+                            wsTop.Cells(fRow, c + 2) = Utilitarios.SanitizarValorExcel(.Rows(i).Cells(c).Value)
                         Next
                         fRow += 1
                     Next
                 End With
+
+                ' Incluir OTs por Mes cuando Totales Estado ocupó H:I en la hoja principal
+                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 AndAlso FrmResumenes.grillaOtPorMes.RowCount > 0 Then
+                    fRow += 2
+                    wsTop.Cells(fRow, 2) = "ÓRDENES DE TRABAJO POR MES"
+                    Dim cSecMes As Excel.Range = Utilitarios.ExcelCelda(wsTop, fRow, 2)
+                    cSecMes.Font.Bold = True
+                    cSecMes.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
+                    Utilitarios.LiberarObjetoCom(cSecMes)
+                    fRow += 1
+                    wsTop.Cells(fRow, 2) = "Mes"
+                    wsTop.Cells(fRow, 3) = "Cantidad OTs"
+                    Dim rCabMes As Excel.Range = wsTop.Range(wsTop.Cells(fRow, 2), wsTop.Cells(fRow, 3))
+                    rCabMes.Font.Bold = True
+                    rCabMes.Interior.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorPrimario)
+                    rCabMes.Font.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.White)
+                    Utilitarios.LiberarObjetoCom(rCabMes)
+                    fRow += 1
+                    With FrmResumenes.grillaOtPorMes
+                        For i As Integer = 0 To .RowCount - 1
+                            wsTop.Cells(fRow, 2) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
+                            wsTop.Cells(fRow, 3) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
+                            fRow += 1
+                        Next
+                    End With
+                End If
 
                 wsTop.Columns.AutoFit()
             End If
@@ -1369,6 +1419,8 @@ Public Class Informes
             excelApp.Visible = True
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
+            Utilitarios.LiberarObjetoCom(wsTop)
+            Utilitarios.LiberarObjetoCom(worksheet)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
             With FrmResumenes
                 Dim hojas As New List(Of KeyValuePair(Of String, DataGridView))()
@@ -1386,6 +1438,11 @@ Public Class Informes
                 End If
             End With
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Estadística")
+        Finally
+            Utilitarios.LiberarObjetoCom(wsTop)
+            Utilitarios.LiberarObjetoCom(worksheet)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 
@@ -1394,7 +1451,7 @@ Public Class Informes
         With FrmResumenes
             Dim filasTurno As Integer = .grillaOtPorTurno.RowCount
             Dim filasDia As Integer = .grillaOtPorDia.RowCount
-            Dim filasEstadoOMes As Integer = If(.grillaTotalesPeriodo.Visible, .grillaTotalesPeriodo.RowCount, .grillaOtPorMes.RowCount)
+            Dim filasEstadoOMes As Integer = If(.grillaTotalesPeriodo.RowCount > 0, .grillaTotalesPeriodo.RowCount, .grillaOtPorMes.RowCount)
 
             If filasTurno >= filasDia AndAlso filasTurno >= filasEstadoOMes Then
                 opcion = 1
@@ -1433,9 +1490,9 @@ Public Class Informes
         End If
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
-        Dim worksheet_1 As Excel.Worksheet
-        Dim worksheet_2 As Excel.Worksheet
-        Dim worksheet_3 As Excel.Worksheet
+        Dim worksheet_1 As Excel.Worksheet = Nothing
+        Dim worksheet_2 As Excel.Worksheet = Nothing
+        Dim worksheet_3 As Excel.Worksheet = Nothing
 
         Try
             excelApp = New Excel.Application
@@ -1561,6 +1618,12 @@ Public Class Informes
                 Exit Sub
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Datos Técnicos")
+        Finally
+            Utilitarios.LiberarObjetoCom(worksheet_3)
+            Utilitarios.LiberarObjetoCom(worksheet_2)
+            Utilitarios.LiberarObjetoCom(worksheet_1)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 
@@ -1620,6 +1683,10 @@ Public Class Informes
                 Exit Sub
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Listado Ciclo")
+        Finally
+            Utilitarios.LiberarObjetoCom(worksheet_1)
+            Utilitarios.LiberarObjetoCom(workbook)
+            Utilitarios.LiberarObjetoCom(excelApp)
         End Try
     End Sub
 End Class

@@ -14,10 +14,17 @@ Public Class FrmInfOT
     Private _actualizandoChecks As Boolean = False
 
     Private Sub arbol5_AfterCheck(ByVal sender As Object, ByVal e As TreeViewEventArgs) Handles arbol5.AfterCheck
-        If _actualizandoChecks Then Exit Sub
+        If _actualizandoChecks OrElse e.Node Is Nothing Then Exit Sub
         Try
             _actualizandoChecks = True
             MarcarHijos(e.Node, e.Node.Checked)
+            If Not e.Node.Checked Then
+                Dim p As TreeNode = e.Node.Parent
+                While p IsNot Nothing
+                    p.Checked = False
+                    p = p.Parent
+                End While
+            End If
         Finally
             _actualizandoChecks = False
         End Try
@@ -178,11 +185,7 @@ Public Class FrmInfOT
             If chkFiltroPlanta.Checked Then chkFiltroPlanta.Checked = False
             arbol5.Enabled = True
             txtBuscarNodo5.Enabled = True
-            chkPendientes.Enabled = False
-            chkConDetencion.Enabled = False
-            chkTipoDetencion.Enabled = False
-            chkTipoTrabajo.Enabled = False
-            chkNulas.Enabled = False
+            DeshabilitarYLimpiarSubfiltrosOt()
             PanPlantas.Visible = False
         Else
             Dim subFiltros As Boolean = Not chkTodasFechas.Checked
@@ -191,7 +194,23 @@ Public Class FrmInfOT
             chkTipoDetencion.Enabled = subFiltros
             chkTipoTrabajo.Enabled = subFiltros
             chkNulas.Enabled = subFiltros
+            If Not subFiltros Then
+                DeshabilitarYLimpiarSubfiltrosOt()
+            End If
         End If
+    End Sub
+
+    Private Sub DeshabilitarYLimpiarSubfiltrosOt()
+        chkPendientes.Checked = False
+        chkConDetencion.Checked = False
+        chkTipoDetencion.Checked = False
+        chkTipoTrabajo.Checked = False
+        chkNulas.Checked = False
+        chkPendientes.Enabled = False
+        chkConDetencion.Enabled = False
+        chkTipoDetencion.Enabled = False
+        chkTipoTrabajo.Enabled = False
+        chkNulas.Enabled = False
     End Sub
 
     Private Sub OpcFechasOt_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opcFechasOt.CheckedChanged
@@ -310,13 +329,15 @@ Public Class FrmInfOT
                 OT.infPersonalOt(fecha_ini_inf_ot.Value, fecha_fin_inf_ot.Value, DST_PER)
 
                 If DST_OT.Tables.Count > 0 AndAlso DST_OT.Tables(0).Rows.Count > 0 Then
+                    Dim dtOt As DataTable = DST_OT.Tables(0)
+                    DST_OT.Tables.Remove(dtOt)
                     Try
-                        DST_OT.Tables(0).DefaultView.Sort = "Fecha/Hora_Inicio ASC"
+                        dtOt.DefaultView.Sort = "Fecha/Hora_Inicio ASC"
                     Catch
                     End Try
                     grillaInfOt.SuspendLayout()
                     Try
-                        grillaInfOt.DataSource = DST_OT.Tables(0)
+                        grillaInfOt.DataSource = dtOt
                         grillaInfOt.Columns.Add("Personal_1", "Personal 1")
                         grillaInfOt.Columns.Add("Personal_2", "Personal 2")
                         grillaInfOt.Columns.Add("Personal_3", "Personal 3")
@@ -327,10 +348,9 @@ Public Class FrmInfOT
                         grillaInfOt.ResumeLayout(False)
                     End Try
                 Else
+                    grillaInfOt.DataSource = Nothing
                     MsgBox("No se encontraron registros", MsgBoxStyle.Exclamation, "Validación")
                 End If
-
-                DST_PER.Dispose()
                 '======================================================================================================================================================
             Else
                 'Informe ordenes de trabajo por numero de orden dentro del rango de fechas seleccionado
@@ -360,9 +380,11 @@ Public Class FrmInfOT
                     OT.infPersonalOt(fecha_ini_inf_ot.Value, fecha_fin_inf_ot.Value, DST_PER)
 
                     If DST_OT.Tables.Count > 0 AndAlso DST_OT.Tables(0).Rows.Count > 0 Then
+                        Dim dtOt As DataTable = DST_OT.Tables(0)
+                        DST_OT.Tables.Remove(dtOt)
                         grillaInfOt.SuspendLayout()
                         Try
-                            grillaInfOt.DataSource = DST_OT.Tables(0)
+                            grillaInfOt.DataSource = dtOt
                             grillaInfOt.Columns.Add("Personal_1", "Personal 1")
                             grillaInfOt.Columns.Add("Personal_2", "Personal 2")
                             grillaInfOt.Columns.Add("Personal_3", "Personal 3")
@@ -373,16 +395,17 @@ Public Class FrmInfOT
                             grillaInfOt.ResumeLayout(False)
                         End Try
                     Else
+                        grillaInfOt.DataSource = Nothing
                         MsgBox("No se encontraron registros para la OT N° " & txtNumOtInfOt.Text & " en el rango de fechas seleccionado", MsgBoxStyle.Exclamation, "Validación")
                     End If
-
-                    DST_PER.Dispose()
                 End If
                 '=================================================================================================
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Órdenes de Trabajo (Buscar OT)", True, Me)
         Finally
+            DST_PER.Dispose()
+            DST_OT.Dispose()
             Cursor = Cursors.Default
         End Try
     End Sub
@@ -417,11 +440,7 @@ Public Class FrmInfOT
 
     Private Sub chkTodasFechas_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkTodasFechas.CheckedChanged
         If chkTodasFechas.Checked Then
-            chkPendientes.Enabled = False
-            chkConDetencion.Enabled = False
-            chkTipoDetencion.Enabled = False
-            chkTipoTrabajo.Enabled = False
-            chkNulas.Enabled = False
+            DeshabilitarYLimpiarSubfiltrosOt()
         Else
             chkPendientes.Enabled = True
             chkConDetencion.Enabled = True

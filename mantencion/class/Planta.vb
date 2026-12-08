@@ -30,10 +30,18 @@ Public Class Planta
         End Try
     End Sub
 
+    Private Shared Function TienePermisoItems() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems)
+    End Function
+
     Public Sub IngPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not TienePermisoItems() Then
+            resp = "No posee permisos para ingresar plantas."
+            Exit Sub
+        End If
+        Dim conexion As New Conexion
 
         Dim codLimpio As String = If(cod_planta, String.Empty).Trim()
         Dim nomLimpio As String = If(nombre_planta, String.Empty).Trim()
@@ -75,13 +83,18 @@ Public Class Planta
         End Try
     End Sub
 
-    Public Sub UpdPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByRef cod_resp As Integer, ByRef resp As String)
+    Public Sub UpdPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not TienePermisoItems() Then
+            resp = "No posee permisos para actualizar plantas."
+            Exit Sub
+        End If
 
         Dim codLimpio As String = If(cod_planta, String.Empty).Trim()
         Dim nomLimpio As String = If(nombre_planta, String.Empty).Trim()
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
         Dim idCentro As Integer = 0
 
         If String.IsNullOrEmpty(codLimpio) Then
@@ -102,6 +115,7 @@ Public Class Planta
                     com.CommandType = CommandType.StoredProcedure
                     com.Parameters.AddWithValue("@id_centro", idCentro)
                     com.Parameters.AddWithValue("@desc_centro", nomLimpio)
+                    com.Parameters.AddWithValue("@sesion", sesionLimpia)
                     com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
 
                     Using DR As SqlDataReader = com.ExecuteReader()
@@ -123,6 +137,10 @@ Public Class Planta
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not TienePermisoItems() Then
+            resp = "No posee permisos para eliminar plantas."
+            Exit Sub
+        End If
 
         Dim codLimpio As String = If(cod_planta, String.Empty).Trim()
         Dim idCentro As Integer = 0

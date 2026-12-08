@@ -20,14 +20,13 @@ Public Class FrmAdminUsuarios
         Me.SuspendLayout()
         _cargando = True
         Try
-            Dim esAdmin As Boolean = Usuario.EsAdministrador
             If chkVerClave IsNot Nothing Then
                 chkVerClave.Checked = False
-                chkVerClave.Visible = esAdmin
-                chkVerClave.Enabled = esAdmin
+                chkVerClave.Visible = True
+                chkVerClave.Enabled = True
             End If
             If btnGestionPerfiles IsNot Nothing Then
-                btnGestionPerfiles.Enabled = esAdmin
+                btnGestionPerfiles.Enabled = Usuario.EsAdministrador
             End If
 
             Dim usuarioSvc As New Usuario
@@ -68,6 +67,12 @@ Public Class FrmAdminUsuarios
         Try
             If DS.Tables.Count > 0 Then
                 Dim tabla As DataTable = DS.Tables(0)
+                If tabla.Columns.Count > 2 Then
+                    tabla.Columns(2).ReadOnly = False
+                    For Each dr As DataRow In tabla.Rows
+                        dr(2) = "••••••••"
+                    Next
+                End If
                 filtro = New DataView(tabla)
                 AplicarFiltroActualSinExcepcion()
                 grillaUsuarios.DataSource = filtro
@@ -82,6 +87,9 @@ Public Class FrmAdminUsuarios
     Private Sub EstablecerModoNuevo()
         _modoEdicion = False
         txtRutUsuario.Enabled = True
+        txtClave.PlaceholderText = "Contraseña (máx. 10)"
+        If chkVerClave IsNot Nothing Then chkVerClave.Checked = False
+        txtClave.UseSystemPasswordChar = True
         btnIngUsuario.Enabled = True
         btnActUsuario.Enabled = False
         btnDelUsuario.Enabled = False
@@ -94,6 +102,10 @@ Public Class FrmAdminUsuarios
     Private Sub EstablecerModoEdicion(ByVal rut As String, ByVal nombreUsuario As String)
         _modoEdicion = True
         txtRutUsuario.Enabled = False
+        txtClave.Text = String.Empty
+        txtClave.PlaceholderText = "(sin cambios — escribir solo para cambiar)"
+        If chkVerClave IsNot Nothing Then chkVerClave.Checked = False
+        txtClave.UseSystemPasswordChar = True
         btnIngUsuario.Enabled = False
         btnActUsuario.Enabled = True
         btnDelUsuario.Enabled = True
@@ -180,7 +192,7 @@ Public Class FrmAdminUsuarios
             End If
             Return False
         End If
-        If Usuario.EsAdministrador Then Return True
+        If Usuario.EsAdministrador OrElse Usuario.PermisoAdminUsuarios Then Return True
         Try
             If principal IsNot Nothing AndAlso principal.UsuariosToolStripMenuItem IsNot Nothing AndAlso principal.UsuariosToolStripMenuItem.Enabled Then
                 Return True
@@ -201,7 +213,7 @@ Public Class FrmAdminUsuarios
             Dim cod_resp As Integer = 0
             Dim resp As String = ""
 
-            If Not usuario.ValidarIngUser(resp) Then
+            If Not usuario.ValidarIngUser(resp, True, Me) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                 Exit Sub
             End If
@@ -234,7 +246,7 @@ Public Class FrmAdminUsuarios
             Dim cod_resp As Integer = 0
             Dim resp As String = ""
 
-            If Not usuario.ValidarIngUser(resp) Then
+            If Not usuario.ValidarIngUser(resp, False, Me) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                 Exit Sub
             End If
@@ -391,7 +403,6 @@ Public Class FrmAdminUsuarios
 
             Dim rutVal As String = If(row.Cells(0).Value Is Nothing OrElse IsDBNull(row.Cells(0).Value), String.Empty, row.Cells(0).Value.ToString().Trim())
             Dim nomVal As String = If(row.Cells(1).Value Is Nothing OrElse IsDBNull(row.Cells(1).Value), String.Empty, row.Cells(1).Value.ToString().Trim())
-            Dim claveVal As String = If(row.Cells(2).Value Is Nothing OrElse IsDBNull(row.Cells(2).Value), String.Empty, row.Cells(2).Value.ToString().Trim())
             Dim perfilVal As String = If(row.Cells(3).Value Is Nothing OrElse IsDBNull(row.Cells(3).Value), String.Empty, row.Cells(3).Value.ToString().Trim())
             Dim estadoVal As String = If(row.Cells(4).Value Is Nothing OrElse IsDBNull(row.Cells(4).Value), String.Empty, row.Cells(4).Value.ToString().Trim())
 
@@ -399,10 +410,6 @@ Public Class FrmAdminUsuarios
             Try
                 txtRutUsuario.Text = rutVal
                 txtNomUsuario.Text = nomVal
-                txtClave.Text = claveVal
-                If Not Usuario.EsAdministrador Then
-                    txtClave.UseSystemPasswordChar = True
-                End If
                 If Not String.IsNullOrEmpty(perfilVal) Then
                     cmbPerfil1.Text = perfilVal
                 End If
@@ -412,7 +419,10 @@ Public Class FrmAdminUsuarios
                     opcActivoNo.Checked = True
                 End If
                 EstablecerModoEdicion(rutVal, nomVal)
-                If Not Usuario.EsAdministrador AndAlso Usuario.EsPerfilAdministrador(perfilVal) Then
+                Dim esPropioNoAdmin As Boolean = Not Usuario.EsAdministrador AndAlso
+                                                 (String.Equals(rutVal, Usuario.RutUsuarioActual, StringComparison.OrdinalIgnoreCase) OrElse
+                                                  String.Equals(nomVal, Usuario.NombreUsuarioActual, StringComparison.OrdinalIgnoreCase))
+                If (Not Usuario.EsAdministrador AndAlso Usuario.EsPerfilAdministrador(perfilVal)) OrElse esPropioNoAdmin Then
                     btnActUsuario.Enabled = False
                     btnDelUsuario.Enabled = False
                 End If
@@ -453,10 +463,6 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub chkVerClave_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkVerClave.CheckedChanged
-        If Not Usuario.EsAdministrador Then
-            txtClave.UseSystemPasswordChar = True
-            Exit Sub
-        End If
         txtClave.UseSystemPasswordChar = Not chkVerClave.Checked
     End Sub
 
@@ -485,18 +491,10 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub grillaUsuarios_CellFormatting(ByVal sender As Object, ByVal e As DataGridViewCellFormattingEventArgs) Handles grillaUsuarios.CellFormatting
-        ' Enmascarar contraseñas en la grilla principal; solo Administrador autenticado puede revelar con chkVerClave
+        ' Enmascarar siempre las contraseñas en la grilla principal para evitar exposición de credenciales
         If e.ColumnIndex = 2 AndAlso e.Value IsNot Nothing AndAlso Not IsDBNull(e.Value) Then
-            If Not (Usuario.EsAdministrador AndAlso chkVerClave.Checked) Then
-                e.Value = "••••••••"
-                e.FormattingApplied = True
-            End If
-        End If
-    End Sub
-
-    Private Sub chkVerClave_RefreshGrid(ByVal sender As Object, ByVal e As EventArgs) Handles chkVerClave.CheckedChanged
-        If grillaUsuarios IsNot Nothing Then
-            grillaUsuarios.InvalidateColumn(2)
+            e.Value = "••••••••"
+            e.FormattingApplied = True
         End If
     End Sub
 

@@ -2,6 +2,7 @@ Imports System.Runtime.InteropServices
 
 Public Class FrmAcercaDe
     Private ReadOnly _fuentesDinamicas As New List(Of Font)()
+    Private _iconoAcerca As Icon
 
     Private Function CrearFuenteRastreada(ByVal familia As String, ByVal size As Single, ByVal estilo As FontStyle) As Font
         Dim f As New Font(familia, size, estilo)
@@ -13,7 +14,8 @@ Public Class FrmAcercaDe
         Me.DoubleBuffered = True
         Try
             Try
-                Me.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+                _iconoAcerca = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath)
+                If _iconoAcerca IsNot Nothing Then Me.Icon = _iconoAcerca
             Catch
             End Try
 
@@ -61,6 +63,10 @@ Public Class FrmAcercaDe
     End Sub
 
     Private Sub FrmAcercaDe_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _iconoAcerca IsNot Nothing Then
+            _iconoAcerca.Dispose()
+            _iconoAcerca = Nothing
+        End If
         For Each f As Font In _fuentesDinamicas
             If f IsNot Nothing Then f.Dispose()
         Next

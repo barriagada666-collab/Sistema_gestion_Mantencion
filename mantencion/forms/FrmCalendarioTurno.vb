@@ -6,6 +6,11 @@ Public Class FrmCalendarioTurno
     End Sub
 
     Private Sub FrmCalendarioTurno_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoPersonal AndAlso Not principal.PersonalToolStripMenuItem.Enabled) Then
+            MessageBox.Show(Me, "No posee permisos para acceder al calendario de turnos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Dim OT As New OT
@@ -13,6 +18,10 @@ Public Class FrmCalendarioTurno
 
         Try
             Utilitarios.AplicarTemaModerno(Me)
+            grillaPersonalTurno.AllowUserToAddRows = False
+            For Each col As DataGridViewColumn In grillaPersonalTurno.Columns
+                col.SortMode = DataGridViewColumnSortMode.NotSortable
+            Next
             Utilitarios.InicializarRangoPorDefecto(fecha_desde_cal, fecha_hasta_cal)
             Utilitarios.InicializarRangoPorDefecto(fecha_desde, fecha_hasta)
             grpTurnosPersonal.Enabled = False
@@ -65,6 +74,9 @@ Public Class FrmCalendarioTurno
                 fecha = fecha.AddDays(1)
             End While
             formato_grid.grillaCalendario(grillaCalendarioTurno)
+            For Each col As DataGridViewColumn In grillaCalendarioTurno.Columns
+                col.SortMode = DataGridViewColumnSortMode.NotSortable
+            Next
             Dim tieneFechas As Boolean = (grillaCalendarioTurno.ColumnCount > 0)
             grpTurnosPersonal.Enabled = tieneFechas
             grpOperaciones.Enabled = True

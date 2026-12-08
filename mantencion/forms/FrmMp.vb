@@ -44,6 +44,8 @@ Public Class FrmMp
             hrsCiclo.Visible = False
             btnIngMp.Enabled = Usuario.PermisoIngMp
             btnGuardarMp.Enabled = Usuario.PermisoGuardarMp
+            btnNuevoCiclo.Enabled = Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
+            btnGuardarComoNuevoCiclo.Enabled = Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
             btnEliminarCiclo.Enabled = Usuario.PermisoEliminarCicloMp
             btnEliminarMp.Enabled = Usuario.PermisoEliminarMp
             btnCambiarTareas.Visible = Usuario.PermisoCambiarTareasMp
@@ -71,7 +73,11 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnDelFila_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnDelFila.Click
-        Dim ind As Integer = 0
+        If Not Usuario.PermisoGuardarMp AndAlso Not Usuario.PermisoIngMp AndAlso Not Usuario.EsAdministrador Then
+            MsgBox("No tiene permisos para eliminar elementos de mantención preventiva.", MsgBoxStyle.Exclamation, "Seguridad")
+            Exit Sub
+        End If
+        If TabMp.SelectedTab Is Nothing Then Exit Sub
 
         Try
             Select Case TabMp.SelectedTab.Text
@@ -215,100 +221,107 @@ Public Class FrmMp
         End Try
     End Sub
 
+    Private Shared Function EsCeldaMarcadaMp(ByVal valObj As Object) As Boolean
+        If valObj Is Nothing OrElse IsDBNull(valObj) Then Return False
+        Return True.Equals(valObj) OrElse
+               String.Equals(valObj.ToString().Trim(), "True", StringComparison.OrdinalIgnoreCase) OrElse
+               valObj.ToString().Trim() = "1"
+    End Function
+
+    Private Function RecolectarPersonalMp() As List(Of MantPreventiva.MpPersonalItem)
+        Dim lista As New List(Of MantPreventiva.MpPersonalItem)()
+        For i As Integer = 0 To grillaPersonalMp.RowCount - 1
+            Dim row = grillaPersonalMp.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim rutPer As String = Utilitarios.CeldaTexto(row, 0)
+            If Not String.IsNullOrEmpty(rutPer) Then
+                lista.Add(New MantPreventiva.MpPersonalItem() With {.Rut = rutPer})
+            End If
+        Next
+        Return lista
+    End Function
+
+    Private Function RecolectarTareasMp() As List(Of MantPreventiva.MpTareaItem)
+        Dim lista As New List(Of MantPreventiva.MpTareaItem)()
+        For i As Integer = 0 To grillaTareasCicloMp.RowCount - 1
+            Dim row = grillaTareasCicloMp.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim idTar As String = Utilitarios.CeldaTexto(row, 1)
+            Dim idNod As String = Utilitarios.CeldaTexto(row, 2)
+            If String.IsNullOrEmpty(idTar) OrElse String.IsNullOrEmpty(idNod) Then Continue For
+            Dim real As Boolean = EsCeldaMarcadaMp(row.Cells(0).Value)
+            Dim tiempoTxt As String = If(real, Utilitarios.CeldaTexto(row, 5), "0")
+            If String.IsNullOrEmpty(tiempoTxt) Then tiempoTxt = "0"
+            lista.Add(New MantPreventiva.MpTareaItem() With {
+                .Realizada = real,
+                .IdTarea = idTar,
+                .IdNodo = idNod,
+                .Tiempo = tiempoTxt,
+                .Observacion = Utilitarios.CeldaTexto(row, 6)
+            })
+        Next
+        Return lista
+    End Function
+
+    Private Function RecolectarInsumosMp() As List(Of MantPreventiva.MpInsumoItem)
+        Dim lista As New List(Of MantPreventiva.MpInsumoItem)()
+        For i As Integer = 0 To grillaInsumosMp.RowCount - 1
+            Dim row = grillaInsumosMp.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim idIns As String = Utilitarios.CeldaTexto(row, 0)
+            If Not String.IsNullOrEmpty(idIns) Then
+                lista.Add(New MantPreventiva.MpInsumoItem() With {
+                    .IdInsumo = idIns,
+                    .Cantidad = Utilitarios.CeldaTexto(row, 3),
+                    .UnidadMedida = Utilitarios.CeldaTexto(row, 4)
+                })
+            End If
+        Next
+        Return lista
+    End Function
+
     Private Sub btnGuardarMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarMp.Click
-        If Not Usuario.PermisoGuardarMp Then
+        If Not Usuario.PermisoGuardarMp AndAlso Not Usuario.EsAdministrador Then
             MsgBox("No tiene permisos para modificar mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
 
-        grillaTareasCicloMp.EndEdit()
-        grillaPersonalMp.EndEdit()
-        grillaInsumosMp.EndEdit()
+        If grillaTareasCicloMp.IsCurrentCellInEditMode Then grillaTareasCicloMp.EndEdit()
+        If grillaPersonalMp.IsCurrentCellInEditMode Then grillaPersonalMp.EndEdit()
+        If grillaInsumosMp.IsCurrentCellInEditMode Then grillaInsumosMp.EndEdit()
 
         Dim mant_prev As New MantPreventiva
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
-        Dim existe_ciclo_mp As Boolean = False
-        Dim resp2 As String = ""
-        Dim valida As String = ""
 
         Try
-            valida = mant_prev.ValidarMP()
-
-            If valida = "" Then
-                existe_ciclo_mp = mant_prev.BuscarCicloMp(txtIdMant.Text, txtIdCiclo.Text)
-                If existe_ciclo_mp Then
-                    mant_prev.UpdCicloMp(txtIdMant.Text, txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value, txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text, cod_resp, resp)
-                Else
-                    mant_prev.IngCicloMp(txtIdMant.Text, txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value, txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text, cod_resp, resp)
-                End If
-
-                If cod_resp <> 1 Then
-                    If cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                    End If
-                    Exit Sub
-                End If
-
-                If del_index_tareas.Count > 0 Then
-                    Dim codRespDel As Integer = 0
-                    For i = 1 To del_index_tareas.Count
-                        mant_prev.DelTareaCicloMp(txtIdMant.Text, txtIdCiclo.Text, del_index_tareas.Item(i).ToString, codRespDel, resp2)
-                    Next
-                End If
-
-                With grillaTareasCicloMp
-                    If .RowCount > 0 Then
-                        For i = 0 To .Rows.Count - 1
-                            If .Rows(i).IsNewRow Then Continue For
-                            Dim estaRealizada As Boolean = True.Equals(.Rows(i).Cells(0).Value)
-                            Dim obs_tarea As String = If(.Rows(i).Cells(6).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(6).Value), "", .Rows(i).Cells(6).Value.ToString())
-                            Dim tiempo_tarea As String = If(estaRealizada AndAlso .Rows(i).Cells(5).Value IsNot Nothing AndAlso Not IsDBNull(.Rows(i).Cells(5).Value), .Rows(i).Cells(5).Value.ToString(), "0")
-                            mant_prev.UpdTareasCicloMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), tiempo_tarea, obs_tarea)
-                        Next
-                    End If
-                End With
-
-                With grillaPersonalMp
-                    If .RowCount > 0 Then
-                        For i = 0 To .Rows.Count - 1
-                            If .Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = Convert.ToString(.Rows(i).Cells(0).Value)
-                            If Not String.IsNullOrWhiteSpace(rutPer) Then
-                                mant_prev.UpdPersonalCicloMp(txtIdMant.Text, txtIdCiclo.Text, rutPer)
-                            End If
-                        Next
-                    End If
-
-                    Dim resp3 As String = ""
-                    Dim codresp3 As Integer = 0
-                    If del_index_personal.Count > 0 Then
-                        For i = 1 To del_index_personal.Count
-                            mant_prev.DelPersonalCicloMp(txtIdMant.Text, txtIdCiclo.Text, del_index_personal.Item(i).ToString, codresp3, resp3)
-                        Next
-                    End If
-                End With
-
-                With grillaInsumosMp
-                    If .RowCount > 0 Then
-                        For i = 0 To .RowCount - 1
-                            If .Rows(i).IsNewRow Then Continue For
-                            Dim idIns As String = Convert.ToString(.Rows(i).Cells(0).Value)
-                            If Not String.IsNullOrWhiteSpace(idIns) Then
-                                mant_prev.UpdInsumosCicloMp(txtIdMant.Text, txtIdCiclo.Text, idIns, Convert.ToString(.Rows(i).Cells(3).Value), Convert.ToString(.Rows(i).Cells(4).Value))
-                            End If
-                        Next
-                    End If
-                End With
-
-                If cod_resp = 1 Then
-                    MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                    mant_prev.LimpiarFrmMp()
-                ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                    MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                End If
-            Else
+            Dim valida As String = mant_prev.ValidarMP()
+            If Not String.IsNullOrEmpty(valida) Then
                 MsgBox(valida, MsgBoxStyle.Exclamation, "Validación")
+                Exit Sub
+            End If
+
+            Dim existeCiclo As Boolean = mant_prev.BuscarCicloMp(txtIdMant.Text, txtIdCiclo.Text)
+            Dim tareasDel As New List(Of String)()
+            For i As Integer = 1 To del_index_tareas.Count
+                tareasDel.Add(Convert.ToString(del_index_tareas.Item(i)))
+            Next
+            Dim perDel As New List(Of String)()
+            For i As Integer = 1 To del_index_personal.Count
+                perDel.Add(Convert.ToString(del_index_personal.Item(i)))
+            Next
+
+            mant_prev.GuardarCicloMpCompleto(False, existeCiclo, txtIdMant.Text, txtIdCiclo.Text,
+                                             FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
+                                             txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text,
+                                             tareasDel, perDel, RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(),
+                                             cod_resp, resp)
+
+            If cod_resp = 1 Then
+                MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                mant_prev.LimpiarFrmMp()
+            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                MsgBox(resp, MsgBoxStyle.Critical, "Validación")
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Guardar)", True, Me)
@@ -356,92 +369,43 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnIngCicloMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngMp.Click
-        If Not Usuario.PermisoIngMp Then
+        If Not Usuario.PermisoIngMp AndAlso Not Usuario.EsAdministrador Then
             MsgBox("No tiene permisos para ingresar mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
 
-        grillaTareasCicloMp.EndEdit()
-        grillaPersonalMp.EndEdit()
-        grillaInsumosMp.EndEdit()
+        If grillaTareasCicloMp.IsCurrentCellInEditMode Then grillaTareasCicloMp.EndEdit()
+        If grillaPersonalMp.IsCurrentCellInEditMode Then grillaPersonalMp.EndEdit()
+        If grillaInsumosMp.IsCurrentCellInEditMode Then grillaInsumosMp.EndEdit()
 
         Dim mant_prev As New MantPreventiva
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
-        Dim resp_2 As String = ""
-        Dim existe_mp As Boolean = False
-        Dim validarForm As Boolean = False
 
         Try
-            validarForm = mant_prev.ValidarIngresoMp(Me, resp)
-
-            If validarForm Then
-                existe_mp = mant_prev.BuscarMp(txtIdMant.Text)
-                If existe_mp Then
-                    MsgBox("La mantención ya existe; para guardar cambios presione Guardar.", MsgBoxStyle.Information, "Validación")
-                    Exit Sub
-                Else
-                    mant_prev.IngMantPreventiva(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text, cmbEstadoMp.Text, cmbTipoMp.Text, principal.lblUsuario.Text, txtObsMant.Text, cod_resp, resp)
-                    If cod_resp <> 1 Then
-                        If cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                            MsgBox(resp, MsgBoxStyle.Critical, "Error")
-                        End If
-                        Exit Sub
-                    End If
-
-                    Dim codRespCiclo As Integer = 0
-                    mant_prev.IngCicloMp(txtIdMant.Text, txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value, txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text, codRespCiclo, resp_2)
-
-                    If grillaPersonalMp.Rows.Count > 0 Then
-                        With grillaPersonalMp
-                            For i = 0 To .Rows.Count - 1
-                                If .Rows(i).IsNewRow Then Continue For
-                                Dim rutPer As String = Convert.ToString(.Rows(i).Cells(0).Value)
-                                If Not String.IsNullOrWhiteSpace(rutPer) Then
-                                    mant_prev.IngPersonalCicloMp(rutPer, txtIdMant.Text, txtIdCiclo.Text)
-                                End If
-                            Next
-                        End With
-                    End If
-
-                    If grillaTareasCicloMp.Rows.Count > 0 Then
-                        With grillaTareasCicloMp
-                            For i = 0 To .Rows.Count - 1
-                                If .Rows(i).IsNewRow Then Continue For
-                                Dim obs_tarea As String = If(.Rows(i).Cells(6).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(6).Value), "", .Rows(i).Cells(6).Value.ToString())
-                                Dim tiempo_tarea As String = If(.Rows(i).Cells(5).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(5).Value), "0", .Rows(i).Cells(5).Value.ToString())
-
-                                If True.Equals(.Rows(i).Cells(0).Value) Then
-                                    mant_prev.IngTareasCicloMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), tiempo_tarea, obs_tarea)
-                                Else
-                                    mant_prev.IngTareasPendCicloMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), obs_tarea)
-                                End If
-                            Next
-                        End With
-                    End If
-
-                    If grillaInsumosMp.RowCount > 0 Then
-                        For i = 0 To grillaInsumosMp.RowCount - 1
-                            If grillaInsumosMp.Rows(i).IsNewRow Then Continue For
-                            Dim idIns As String = Convert.ToString(grillaInsumosMp.Rows(i).Cells(0).Value)
-                            If Not String.IsNullOrWhiteSpace(idIns) Then
-                                mant_prev.IngInsumosMp(txtIdMant.Text, txtIdCiclo.Text, idIns, Convert.ToString(grillaInsumosMp.Rows(i).Cells(3).Value), Convert.ToString(grillaInsumosMp.Rows(i).Cells(4).Value))
-                            End If
-                        Next
-                    End If
-
-                    If codRespCiclo = 1 Then
-                        MsgBox(resp & Chr(13) & resp_2, MsgBoxStyle.Information, "Validación")
-                        mant_prev.LimpiarFrmMp()
-                    ElseIf codRespCiclo <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp_2) Then
-                        MsgBox(resp_2, MsgBoxStyle.Critical, "Error")
-                    Else
-                        MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                        mant_prev.LimpiarFrmMp()
-                    End If
+            If Not mant_prev.ValidarIngresoMp(Me, resp) Then
+                If Not String.IsNullOrWhiteSpace(resp) Then
+                    MsgBox(resp, MsgBoxStyle.Exclamation, "Validación")
                 End If
-            ElseIf Not String.IsNullOrWhiteSpace(resp) Then
-                MsgBox(resp, MsgBoxStyle.Exclamation, "Validación")
+                Exit Sub
+            End If
+
+            If mant_prev.BuscarMp(txtIdMant.Text) Then
+                MsgBox("La mantención ya existe; para guardar cambios presione Guardar.", MsgBoxStyle.Information, "Validación")
+                Exit Sub
+            End If
+
+            mant_prev.IngMantPreventivaCompleta(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text,
+                                                cmbEstadoMp.Text, cmbTipoMp.Text, principal.lblUsuario.Text, txtObsMant.Text,
+                                                txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
+                                                txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text,
+                                                RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(), cod_resp, resp)
+
+            If cod_resp = 1 Then
+                MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                mant_prev.LimpiarFrmMp()
+            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                MsgBox(resp, MsgBoxStyle.Critical, "Error")
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Ingresar MP)", True, Me)
@@ -511,69 +475,33 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnNewCiclo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarComoNuevoCiclo.Click
-        If Not Usuario.PermisoIngMp AndAlso Not Usuario.PermisoGuardarMp Then
+        If Not Usuario.PermisoIngMp AndAlso Not Usuario.PermisoGuardarMp AndAlso Not Usuario.EsAdministrador Then
             MsgBox("No tiene permisos para guardar nuevos ciclos.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
 
-        grillaTareasCicloMp.EndEdit()
-        grillaPersonalMp.EndEdit()
-        grillaInsumosMp.EndEdit()
+        If grillaTareasCicloMp.IsCurrentCellInEditMode Then grillaTareasCicloMp.EndEdit()
+        If grillaPersonalMp.IsCurrentCellInEditMode Then grillaPersonalMp.EndEdit()
+        If grillaInsumosMp.IsCurrentCellInEditMode Then grillaInsumosMp.EndEdit()
 
         Dim mant_prev As New MantPreventiva
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
-        Dim id_nuevo_ciclo As Integer = 0
-        Dim valida As String = ""
+        Dim valida As String = mant_prev.ValidarMP()
 
-        valida = mant_prev.ValidarMP
-
-        If valida = "" Then
+        If String.IsNullOrEmpty(valida) Then
             Try
-                id_nuevo_ciclo = mant_prev.NuevoIdCicloMp(txtIdMant.Text)
+                Dim id_nuevo_ciclo As Integer = mant_prev.NuevoIdCicloMp(txtIdMant.Text)
                 If id_nuevo_ciclo <= 0 Then
                     MsgBox("No fue posible obtener un identificador para el nuevo ciclo.", MsgBoxStyle.Critical, "Error")
                     Exit Sub
                 End If
 
-                mant_prev.IngCicloMp(txtIdMant.Text, CStr(id_nuevo_ciclo), FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value, txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text, cod_resp, resp)
-
-                If grillaPersonalMp.Rows.Count > 0 Then
-                    With grillaPersonalMp
-                        For i = 0 To .Rows.Count - 1
-                            If .Rows(i).IsNewRow Then Continue For
-                            Dim rutPer As String = Convert.ToString(.Rows(i).Cells(0).Value)
-                            If Not String.IsNullOrWhiteSpace(rutPer) Then
-                                mant_prev.IngPersonalCicloMp(rutPer, txtIdMant.Text, CStr(id_nuevo_ciclo))
-                            End If
-                        Next
-                    End With
-                End If
-
-                If grillaTareasCicloMp.Rows.Count > 0 Then
-                    With grillaTareasCicloMp
-                        For i = 0 To .Rows.Count - 1
-                            If .Rows(i).IsNewRow Then Continue For
-                            Dim obs_tarea As String = If(.Rows(i).Cells(6).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(6).Value), "", .Rows(i).Cells(6).Value.ToString())
-                            Dim tiempo_tarea As String = If(.Rows(i).Cells(5).Value Is Nothing OrElse IsDBNull(.Rows(i).Cells(5).Value), "0", .Rows(i).Cells(5).Value.ToString())
-                            If True.Equals(.Rows(i).Cells(0).Value) Then
-                                mant_prev.IngTareasCicloMp(txtIdMant.Text, CStr(id_nuevo_ciclo), Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), tiempo_tarea, obs_tarea)
-                            Else
-                                mant_prev.IngTareasPendCicloMp(txtIdMant.Text, CStr(id_nuevo_ciclo), Convert.ToString(.Rows(i).Cells(1).Value), Convert.ToString(.Rows(i).Cells(2).Value), obs_tarea)
-                            End If
-                        Next
-                    End With
-                End If
-
-                If grillaInsumosMp.RowCount > 0 Then
-                    For i = 0 To grillaInsumosMp.RowCount - 1
-                        If grillaInsumosMp.Rows(i).IsNewRow Then Continue For
-                        Dim idIns As String = Convert.ToString(grillaInsumosMp.Rows(i).Cells(0).Value)
-                        If Not String.IsNullOrWhiteSpace(idIns) Then
-                            mant_prev.IngInsumosMp(txtIdMant.Text, CStr(id_nuevo_ciclo), idIns, Convert.ToString(grillaInsumosMp.Rows(i).Cells(3).Value), Convert.ToString(grillaInsumosMp.Rows(i).Cells(4).Value))
-                        End If
-                    Next
-                End If
+                mant_prev.GuardarCicloMpCompleto(True, False, txtIdMant.Text, CStr(id_nuevo_ciclo),
+                                                 FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
+                                                 txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text,
+                                                 Nothing, Nothing, RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(),
+                                                 cod_resp, resp)
 
                 If cod_resp = 1 Then
                     MsgBox(resp, MsgBoxStyle.Information, "Validación")
@@ -716,9 +644,9 @@ Public Class FrmMp
     Private Sub AplicarFiltroTareasAdicionales()
         Try
             If filtro_tareas.Table Is Nothing OrElse grillaTareasAdMp.ColumnCount < 6 Then Exit Sub
-            Dim tipo_tarea As String = If(Opc_tareas_ele.Checked, "Electrica", "Mecanica")
+            Dim prefijoTipo As String = If(Opc_tareas_ele.Checked, "El", "Mec")
             Dim textoFiltro As String = Utilitarios.EscaparLike(txtBuscarTarea.Text.Trim())
-            Dim filtroBase As String = String.Format("Tipo_Mantención = '{0}'", tipo_tarea)
+            Dim filtroBase As String = String.Format("Tipo_Mantención LIKE '{0}%'", prefijoTipo)
 
             If Not String.IsNullOrEmpty(textoFiltro) Then
                 Dim colObj As String = If(opc_seccion.Checked, grillaTareasAdMp.Columns(3).Name, grillaTareasAdMp.Columns(4).Name)
@@ -821,20 +749,13 @@ Public Class FrmMp
     End Sub
 
     Private Sub chkSelTodo_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkSelTodo.CheckedChanged
-        If chkSelTodo.Checked Then
-            If grillaTareasCicloMp.RowCount > 0 Then
-                For i = 0 To grillaTareasCicloMp.RowCount - 1
-                    grillaTareasCicloMp.Rows(i).Cells(0).Value = True
-                Next
+        If grillaTareasCicloMp.RowCount = 0 Then Exit Sub
+        Dim marcar As Boolean = chkSelTodo.Checked
+        For i = 0 To grillaTareasCicloMp.RowCount - 1
+            If Not grillaTareasCicloMp.Rows(i).IsNewRow Then
+                grillaTareasCicloMp.Rows(i).Cells(0).Value = marcar
             End If
-        Else
-            If grillaTareasCicloMp.RowCount > 0 Then
-                For i = 0 To grillaTareasCicloMp.RowCount - 1
-                    grillaTareasCicloMp.Rows(i).Cells(0).Value = False
-                    grillaTareasCicloMp.Rows(i).Cells(5).Value = 0
-                Next
-            End If
-        End If
+        Next
     End Sub
 
     Private Sub opc_tareas_mec_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opc_tareas_mec.CheckedChanged
@@ -887,7 +808,7 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnCambiarTareas_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCambiarTareas.Click
-        If Not Usuario.PermisoCambiarTareasMp Then
+        If Not Usuario.PermisoCambiarTareasMp AndAlso Not Usuario.EsAdministrador Then
             MsgBox("No tiene permisos para reasignar tareas de MP.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
@@ -896,21 +817,30 @@ Public Class FrmMp
             Exit Sub
         End If
 
-        grillaTareasCicloMp.EndEdit()
+        If grillaTareasCicloMp.IsCurrentCellInEditMode Then grillaTareasCicloMp.EndEdit()
 
         Try
             Dim mant_prev As New MantPreventiva
-            Dim cod_resp As Integer = -1
-            Dim resp As String = ""
             Dim procesadas As Integer = 0
+            Dim huboError As Boolean = False
+            Dim ultimoError As String = String.Empty
+            Dim ultimoOk As String = String.Empty
 
             With grillaTareasCicloMp
                 If .RowCount > 0 Then
                     For i = 0 To .Rows.Count - 1
                         If .Rows(i).IsNewRow Then Continue For
-                        If True.Equals(.Rows(i).Cells(0).Value) Then
-                            mant_prev.UpdIdNodoTareasMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), id_nodo_select, cod_resp, resp)
+                        If EsCeldaMarcadaMp(.Rows(i).Cells(0).Value) Then
+                            Dim codItem As Integer = -1
+                            Dim respItem As String = String.Empty
+                            mant_prev.UpdIdNodoTareasMp(txtIdMant.Text, txtIdCiclo.Text, Convert.ToString(.Rows(i).Cells(1).Value), id_nodo_select, codItem, respItem)
                             procesadas += 1
+                            If codItem = 1 Then
+                                If Not String.IsNullOrWhiteSpace(respItem) Then ultimoOk = respItem
+                            Else
+                                huboError = True
+                                If Not String.IsNullOrWhiteSpace(respItem) Then ultimoError = respItem
+                            End If
                         End If
                     Next
                 End If
@@ -918,10 +848,10 @@ Public Class FrmMp
 
             If procesadas = 0 Then
                 MsgBox("Debe marcar al menos una tarea para cambiar su ID de nodo.", MsgBoxStyle.Exclamation, "Validación")
-            ElseIf cod_resp = 1 OrElse cod_resp = 0 Then
-                MsgBox(If(String.IsNullOrWhiteSpace(resp), "Tareas actualizadas correctamente.", resp), MsgBoxStyle.Information, "Validación")
-            ElseIf Not String.IsNullOrWhiteSpace(resp) Then
-                MsgBox(resp, MsgBoxStyle.Critical, "Error")
+            ElseIf Not huboError Then
+                MsgBox(If(String.IsNullOrWhiteSpace(ultimoOk), "Tareas actualizadas correctamente.", ultimoOk), MsgBoxStyle.Information, "Validación")
+            Else
+                MsgBox(If(String.IsNullOrWhiteSpace(ultimoError), "No fue posible reasignar todas las tareas seleccionadas.", ultimoError), MsgBoxStyle.Critical, "Error")
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Cambiar Tareas)", True, Me)
@@ -929,11 +859,14 @@ Public Class FrmMp
     End Sub
 
     Private Sub btn_Limpiar_tabla_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_Limpiar_tabla.Click
+        If chkSelTodo IsNot Nothing Then chkSelTodo.Checked = False
         If grillaTareasCicloMp.RowCount > 0 Then
             For i = 0 To grillaTareasCicloMp.RowCount - 1
-                grillaTareasCicloMp.Rows(i).Cells(0).Value = False
-                grillaTareasCicloMp.Rows(i).Cells(5).Value = 0
-                grillaTareasCicloMp.Rows(i).Cells(6).Value = ""
+                If Not grillaTareasCicloMp.Rows(i).IsNewRow Then
+                    grillaTareasCicloMp.Rows(i).Cells(0).Value = False
+                    grillaTareasCicloMp.Rows(i).Cells(5).Value = 0
+                    grillaTareasCicloMp.Rows(i).Cells(6).Value = ""
+                End If
             Next
         End If
     End Sub

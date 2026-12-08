@@ -2,7 +2,16 @@ Public Class FrmBuscarDatosTecnicos
     Public nombre_form As String = String.Empty
     Private ReadOnly _estadoInicialPorId As New Dictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
 
+    Private Shared Function TienePermisoDatosTecnicos() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+    End Function
+
     Private Sub FrmBuscarDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoDatosTecnicos() Then
+            MessageBox.Show(Me, "No posee permisos para consultar o editar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.KeyPreview = True
         Me.SuspendLayout()
@@ -109,6 +118,17 @@ Public Class FrmBuscarDatosTecnicos
 
                     Dim idDato As Object = row.Cells(1).Value
                     Dim descDato As Object = row.Cells(2).Value
+                    Dim existeEnTabla As Boolean = False
+                    For Each rExist As DataRow In dtDestino.Rows
+                        If rExist.RowState <> DataRowState.Deleted AndAlso
+                           String.Equals(Convert.ToString(rExist(0)).Trim(), Convert.ToString(idDato).Trim(), StringComparison.OrdinalIgnoreCase) AndAlso
+                           String.Equals(Convert.ToString(rExist(1)).Trim(), FrmDatosTecnicosNodo.id_nodo_select.Trim(), StringComparison.OrdinalIgnoreCase) Then
+                            existeEnTabla = True
+                            Exit For
+                        End If
+                    Next
+                    If existeEnTabla Then Continue For
+
                     Dim msje As String = ""
                     datos_tecnicos.BuscarDatoTecnicoNodoGrilla(msje, Convert.ToString(idDato), FrmDatosTecnicosNodo.id_nodo_select)
                     If Not String.IsNullOrEmpty(msje) Then Continue For
@@ -174,6 +194,10 @@ Public Class FrmBuscarDatosTecnicos
     End Sub
 
     Private Sub btnCambiarEstado_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCambiarEstado.Click
+        If Not TienePermisoDatosTecnicos() Then
+            MessageBox.Show(Me, "No posee permisos para cambiar estados de datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If grillaDatosTecnicos.IsCurrentCellInEditMode Then
             grillaDatosTecnicos.EndEdit()
         End If

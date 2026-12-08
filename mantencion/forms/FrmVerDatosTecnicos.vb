@@ -17,7 +17,7 @@ Public Class FrmVerDatosTecnicos
                 datos_tecnicos.CrgDatosTecnicosNodo(id_nodo, nivel, DST_DATOS_TECNICOS)
                 If DST_DATOS_TECNICOS.Tables.Count > 0 Then
                     grillaDatosTecnicosAsoc.DataSource = DST_DATOS_TECNICOS.Tables(0)
-                    formato_grid.grillaDatosTecnicos(grillaDatosTecnicosAsoc)
+                    formato_grid.grillaDatosTecnicos(grillaDatosTecnicosAsoc, nivel)
                     Utilitarios.AjustarColumnasGrilla(grillaDatosTecnicosAsoc)
                 End If
             End If

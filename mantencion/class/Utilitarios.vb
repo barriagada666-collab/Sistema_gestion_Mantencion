@@ -292,8 +292,16 @@ Public Class Utilitarios
     ''' Exporta y guarda un libro de Excel directamente a un archivo PDF en Windows 10 y 11.
     ''' Muestra el cuadro de diálogo Guardar como, genera el PDF nativamente (o mediante Microsoft Print to PDF) y ofrece abrirlo.
     ''' </summary>
-    Public Shared Sub ImprimirLibroAPdfWindows(ByVal excelApp As Excel.Application, ByVal workbook As Excel.Workbook, Optional ByVal rutaArchivoDestino As String = "", Optional ByVal prefijoNombre As String = "Informe_Mantencion", Optional ByVal respetarFitExistente As Boolean = False, Optional ByVal silencioso As Boolean = False)
-        If workbook Is Nothing Then Exit Sub
+    Private Shared Sub IntentarEliminarArchivoSeguro(ByVal ruta As String)
+        If String.IsNullOrWhiteSpace(ruta) Then Exit Sub
+        Try
+            If File.Exists(ruta) Then File.Delete(ruta)
+        Catch
+        End Try
+    End Sub
+
+    Public Shared Function ImprimirLibroAPdfWindows(ByVal excelApp As Excel.Application, ByVal workbook As Excel.Workbook, Optional ByVal rutaArchivoDestino As String = "", Optional ByVal prefijoNombre As String = "Informe_Mantencion", Optional ByVal respetarFitExistente As Boolean = False, Optional ByVal silencioso As Boolean = False) As Boolean
+        If workbook Is Nothing Then Return False
 
         Dim rutaPdf As String = rutaArchivoDestino
         If String.IsNullOrEmpty(rutaPdf) Then
@@ -301,55 +309,70 @@ Public Class Utilitarios
         End If
 
         If String.IsNullOrEmpty(rutaPdf) Then
-            Exit Sub
+            Return False
+        End If
+
+        Dim dirDestino As String = Path.GetDirectoryName(rutaPdf)
+        If Not String.IsNullOrWhiteSpace(dirDestino) AndAlso Not Directory.Exists(dirDestino) Then
+            Directory.CreateDirectory(dirDestino)
+        End If
+
+        Dim rutaTemp As String = Path.Combine(
+            If(String.IsNullOrWhiteSpace(dirDestino), Path.GetTempPath(), dirDestino),
+            Path.GetFileNameWithoutExtension(rutaPdf) & ".~tmp_" & Guid.NewGuid().ToString("N").Substring(0, 8) & ".pdf")
+
+        Dim exportadoOk As Boolean = False
+        Try
+            ConfigurarImpresionHorizontalAjustada(workbook, respetarFitExistente)
+
+            ' 1. Exportación directa nativa a PDF de alta velocidad (Excel.XlFixedFormatType.xlTypePDF)
+            Try
+                workbook.ExportAsFixedFormat(Excel.XlFixedFormatType.xlTypePDF, rutaTemp, Excel.XlFixedFormatQuality.xlQualityStandard, True, False, Type.Missing, Type.Missing, False)
+                exportadoOk = File.Exists(rutaTemp) AndAlso New FileInfo(rutaTemp).Length > 0
+            Catch
+                exportadoOk = False
+            End Try
+
+            ' 2. Respaldo mediante impresora nativa "Microsoft Print to PDF" de Windows 10/11 hacia archivo
+            If Not exportadoOk Then
+                IntentarEliminarArchivoSeguro(rutaTemp)
+                Try
+                    Dim impresoraPdf As String = ActivarImpresoraPdfNativa(excelApp)
+                    If Not String.IsNullOrEmpty(impresoraPdf) Then
+                        workbook.PrintOutEx(From:=Type.Missing, [To]:=Type.Missing, Copies:=1, Preview:=False, ActivePrinter:=impresoraPdf, PrintToFile:=True, Collate:=True, PrToFileName:=rutaTemp)
+                        exportadoOk = File.Exists(rutaTemp) AndAlso New FileInfo(rutaTemp).Length > 0
+                    End If
+                Catch ex As Exception
+                    exportadoOk = False
+                    RegistroErrores.RegistrarError(ex, "Imprimir Libro a PDF Windows")
+                End Try
+            End If
+
+            If exportadoOk Then
+                File.Move(rutaTemp, rutaPdf, True)
+            End If
+        Catch ex As Exception
+            exportadoOk = False
+            RegistroErrores.RegistrarError(ex, "Imprimir Libro a PDF Windows")
+        Finally
+            IntentarEliminarArchivoSeguro(rutaTemp)
+        End Try
+
+        If Not exportadoOk Then
+            If Not silencioso Then
+                MessageBox.Show("No fue posible generar el archivo PDF mediante Excel ni la impresora de sistema." & Environment.NewLine & "Compruebe que el destino sea escribible o use la exportación directa a PDF.", "Exportar a PDF", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            End If
+            Return False
         End If
 
         If File.Exists(rutaPdf) Then
-            Try
-                File.Delete(rutaPdf)
-            Catch ex As Exception
-                RegistroErrores.MostrarYRegistrar(ex, "Exportar a PDF")
-                Exit Sub
-            End Try
-        End If
-
-        Dim exportadoOk As Boolean = False
-
-        ConfigurarImpresionHorizontalAjustada(workbook, respetarFitExistente)
-
-        ' 1. Exportación directa nativa a PDF de alta velocidad (Excel.XlFixedFormatType.xlTypePDF)
-        Try
-            workbook.ExportAsFixedFormat(Excel.XlFixedFormatType.xlTypePDF, rutaPdf, Excel.XlFixedFormatQuality.xlQualityStandard, True, False, Type.Missing, Type.Missing, False)
-            exportadoOk = File.Exists(rutaPdf)
-        Catch
-            exportadoOk = False
-        End Try
-
-        ' 2. Respaldo mediante impresora nativa "Microsoft Print to PDF" de Windows 10/11 hacia archivo
-        If Not exportadoOk Then
-            Try
-                Dim impresoraPdf As String = ActivarImpresoraPdfNativa(excelApp)
-                If Not String.IsNullOrEmpty(impresoraPdf) Then
-                    workbook.PrintOutEx(From:=Type.Missing, [To]:=Type.Missing, Copies:=1, Preview:=False, ActivePrinter:=impresoraPdf, PrintToFile:=True, Collate:=True, PrToFileName:=rutaPdf)
-                    exportadoOk = File.Exists(rutaPdf)
-                End If
-            Catch ex As Exception
-                exportadoOk = False
-                RegistroErrores.RegistrarError(ex, "Imprimir Libro a PDF Windows")
-            End Try
-        End If
-
-        If Not exportadoOk Then
-            MessageBox.Show("No fue posible generar el archivo PDF mediante Excel ni la impresora de sistema." & Environment.NewLine & "Compruebe que el destino sea escribible o use la exportación directa a PDF.", "Exportar a PDF", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            Exit Sub
-        End If
-
-        If exportadoOk AndAlso File.Exists(rutaPdf) Then
             If Not silencioso AndAlso MessageBox.Show("Archivo PDF guardado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
                 AbrirDocumento(rutaPdf)
             End If
+            Return True
         End If
-    End Sub
+        Return False
+    End Function
 
     Private Shared ReadOnly _extensionesDocumentoPermitidas As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
         ".pdf", ".xls", ".xlsx", ".csv", ".txt", ".log", ".rtf"
@@ -579,10 +602,19 @@ Public Class Utilitarios
                 End Try
             End If
 
-            Dim doc As New iTextSharp.text.Document(iTextSharp.text.PageSize.LETTER.Rotate(), 14.0F, 14.0F, 20.0F, 20.0F)
+            Dim hayGrillaValida As Boolean = False
+            For Each sec As KeyValuePair(Of String, DataGridView) In secciones
+                If sec.Value IsNot Nothing AndAlso sec.Value.Columns.Count > 0 AndAlso ObtenerColumnasVisiblesOrdenadas(sec.Value).Count > 0 Then
+                    hayGrillaValida = True
+                    Exit For
+                End If
+            Next
+            If Not hayGrillaValida Then Return False
+
             Dim tablasAgregadas As Integer = 0
 
-            Using fs As New FileStream(rutaArchivo, FileMode.Create, FileAccess.Write, FileShare.None)
+            Using doc As New iTextSharp.text.Document(iTextSharp.text.PageSize.LETTER.Rotate(), 14.0F, 14.0F, 20.0F, 20.0F),
+                  fs As New FileStream(rutaArchivo, FileMode.Create, FileAccess.Write, FileShare.None)
                 iTextSharp.text.pdf.PdfWriter.GetInstance(doc, fs)
                 doc.Open()
                 Try
@@ -671,8 +703,13 @@ Public Class Utilitarios
                 End Try
             End Using
 
-            Return tablasAgregadas > 0 AndAlso File.Exists(rutaArchivo)
+            If tablasAgregadas <= 0 Then
+                IntentarEliminarArchivoSeguro(rutaArchivo)
+                Return False
+            End If
+            Return File.Exists(rutaArchivo) AndAlso New FileInfo(rutaArchivo).Length > 0
         Catch ex As Exception
+            IntentarEliminarArchivoSeguro(rutaArchivo)
             RegistroErrores.RegistrarError(ex, "Exportar Grillas a PDF Nativo")
             Return False
         End Try
@@ -835,9 +872,26 @@ Public Class Utilitarios
         If TypeOf valor Is String Then
             Dim s As String = DirectCast(valor, String)
             If s.Length > 0 Then
+                Dim sb As New System.Text.StringBuilder(s.Length)
+                For Each ch As Char In s
+                    Dim code As Integer = AscW(ch)
+                    If code >= &H20 OrElse code = &H9 OrElse code = &HA OrElse code = &HD Then
+                        sb.Append(ch)
+                    End If
+                Next
+                s = sb.ToString()
+            End If
+            If s.Length > 0 Then
                 Dim primero As Char = s(0)
-                If primero = "="c OrElse primero = "+"c OrElse primero = "-"c OrElse primero = "@"c OrElse primero = ChrW(9) OrElse primero = ChrW(13) Then
+                If primero = ChrW(9) OrElse primero = ChrW(10) OrElse primero = ChrW(13) Then
                     Return "'" & s
+                End If
+                Dim trimmed As String = s.TrimStart()
+                If trimmed.Length > 0 Then
+                    Dim pTrim As Char = trimmed(0)
+                    If pTrim = "="c OrElse pTrim = "+"c OrElse pTrim = "-"c OrElse pTrim = "@"c OrElse pTrim = ChrW(9) OrElse pTrim = ChrW(10) OrElse pTrim = ChrW(13) Then
+                        Return "'" & s
+                    End If
                 End If
             End If
             Return s
@@ -875,6 +929,8 @@ Public Class Utilitarios
     ''' Cierra y libera de forma segura los objetos COM de Excel para no dejar procesos EXCEL.EXE en segundo plano.
     ''' </summary>
     Public Shared Sub LiberarExcel(ByRef workbook As Excel.Workbook, ByRef excelApp As Excel.Application)
+        ' Recolectar primero RCWs temporales de celdas/hojas antes de cerrar libro y app
+        OptimizarMemoria()
         Try
             If workbook IsNot Nothing Then
                 Try
@@ -929,6 +985,8 @@ Public Class Utilitarios
         tv.BackColor = Color.White
         tv.ForeColor = ColorTextoPrincipal
         tv.LineColor = ColorSecundario
+        RemoveHandler tv.BeforeExpand, AddressOf Nodo.AlExpandirNodoDiferido
+        AddHandler tv.BeforeExpand, AddressOf Nodo.AlExpandirNodoDiferido
     End Sub
 
     Public Shared Function ExcelCelda(ByVal ws As Excel.Worksheet, ByVal fila As Integer, ByVal col As Integer) As Excel.Range
@@ -968,13 +1026,6 @@ Public Class Utilitarios
         MsgBox(mensajes, MsgBoxStyle.Information, "Programa de mantención")
     End Sub
 
-    Public Sub busca_combo(ByVal cmb As ComboBox)
-        With cmb
-            .AutoCompleteMode = AutoCompleteMode.SuggestAppend
-            .AutoCompleteSource = AutoCompleteSource.ListItems
-        End With
-    End Sub
-
     Public Sub crgComboTurnos(ByRef cmb As ComboBox)
         If cmb Is Nothing Then Exit Sub
         cmb.Items.Clear()
@@ -998,11 +1049,13 @@ Public Class Utilitarios
         "txtUltimoCiclo", "txtDuracionPlan"
     }
 
+    Private Shared ReadOnly _cacheLock As New Object()
     Private Shared ReadOnly _formulariosConTema As New HashSet(Of Form)()
     Private Shared ReadOnly _menuRenderer As New MenuCorporativoRenderer()
     Private Shared ReadOnly _cacheFuentes As New Dictionary(Of String, Font)(StringComparer.Ordinal)
     Private Shared ReadOnly _cacheIconos As New Dictionary(Of String, Bitmap)(StringComparer.Ordinal)
     Private Shared ReadOnly _imagenesOriginales As New Dictionary(Of Button, Image)()
+    Private Shared ReadOnly _imagenesTintadas As New HashSet(Of Image)()
     Private Shared _temaGlobalRegistrado As Boolean = False
 
     Public Shared Sub RegistrarTemaGlobal()
@@ -1041,12 +1094,14 @@ Public Class Utilitarios
         Dim sizePx As Integer = Math.Max(10, Math.Min(32, tam))
         Dim key As String = "farol|" & If(conectado, "1", "0") & "|" & sizePx.ToString()
         Dim cached As Bitmap = Nothing
-        If _cacheIconos.TryGetValue(key, cached) AndAlso cached IsNot Nothing Then
-            Try
-                If cached.Width > 0 Then Return cached
-            Catch
-            End Try
-        End If
+        SyncLock _cacheLock
+            If _cacheIconos.TryGetValue(key, cached) AndAlso cached IsNot Nothing Then
+                Try
+                    If cached.Width > 0 Then Return cached
+                Catch
+                End Try
+            End If
+        End SyncLock
 
         Dim bmp As New Bitmap(sizePx, sizePx, System.Drawing.Imaging.PixelFormat.Format32bppArgb)
         Using g As Graphics = Graphics.FromImage(bmp)
@@ -1077,7 +1132,9 @@ Public Class Utilitarios
             End Using
         End Using
 
-        _cacheIconos(key) = bmp
+        SyncLock _cacheLock
+            _cacheIconos(key) = bmp
+        End SyncLock
         Return bmp
     End Function
 
@@ -1120,9 +1177,11 @@ Public Class Utilitarios
                             targetW.ToString() & "x" & targetH.ToString()
 
         Dim cached As Bitmap = Nothing
-        If _cacheIconos.TryGetValue(key, cached) Then
-            Return cached
-        End If
+        SyncLock _cacheLock
+            If _cacheIconos.TryGetValue(key, cached) Then
+                Return cached
+            End If
+        End SyncLock
 
         Dim bmp As New Bitmap(targetW, targetH, System.Drawing.Imaging.PixelFormat.Format32bppArgb)
         Using g As Graphics = Graphics.FromImage(bmp)
@@ -1134,9 +1193,11 @@ Public Class Utilitarios
             g.DrawImage(img, New Rectangle(0, 0, targetW, targetH))
         End Using
 
-        If _cacheIconos.Count < 128 Then
-            _cacheIconos(key) = bmp
-        End If
+        SyncLock _cacheLock
+            If _cacheIconos.Count < 128 Then
+                _cacheIconos(key) = bmp
+            End If
+        End SyncLock
         Return bmp
     End Function
 
@@ -1145,27 +1206,34 @@ Public Class Utilitarios
         Try
             Dim key As String = "white|" & System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(img).ToString() & "|" & img.Width.ToString() & "x" & img.Height.ToString()
             Dim cached As Bitmap = Nothing
-            If _cacheIconos.TryGetValue(key, cached) Then
-                Return cached
-            End If
+            SyncLock _cacheLock
+                If _cacheIconos.TryGetValue(key, cached) Then
+                    Return cached
+                End If
+            End SyncLock
 
             Dim bmp As New Bitmap(img.Width, img.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb)
-            Using src As New Bitmap(img)
-                For y As Integer = 0 To src.Height - 1
-                    For x As Integer = 0 To src.Width - 1
-                        Dim px As Color = src.GetPixel(x, y)
-                        If px.A > 10 Then
-                            bmp.SetPixel(x, y, Color.FromArgb(px.A, 255, 255, 255))
-                        Else
-                            bmp.SetPixel(x, y, Color.Transparent)
-                        End If
-                    Next
-                Next
+            Dim matrix As New System.Drawing.Imaging.ColorMatrix(New Single()() {
+                New Single() {0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
+                New Single() {0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
+                New Single() {0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
+                New Single() {0.0F, 0.0F, 0.0F, 1.0F, 0.0F},
+                New Single() {1.0F, 1.0F, 1.0F, 0.0F, 1.0F}
+            })
+            Using g As Graphics = Graphics.FromImage(bmp),
+                  ia As New System.Drawing.Imaging.ImageAttributes()
+                ia.SetColorMatrix(matrix, System.Drawing.Imaging.ColorMatrixFlag.Default, System.Drawing.Imaging.ColorAdjustType.Bitmap)
+                g.Clear(Color.Transparent)
+                g.CompositingMode = Drawing2D.CompositingMode.SourceCopy
+                g.DrawImage(img, New Rectangle(0, 0, img.Width, img.Height), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia)
             End Using
 
-            If _cacheIconos.Count < 128 Then
-                _cacheIconos(key) = bmp
-            End If
+            SyncLock _cacheLock
+                _imagenesTintadas.Add(bmp)
+                If _cacheIconos.Count < 128 Then
+                    _cacheIconos(key) = bmp
+                End If
+            End SyncLock
             Return bmp
         Catch
             Return img
@@ -1268,19 +1336,27 @@ Public Class Utilitarios
 
         If EsBotonPrimario(btn) Then
             If btn.Image IsNot Nothing AndAlso Not _imagenesOriginales.ContainsKey(btn) Then
-                _imagenesOriginales(btn) = btn.Image
-                AddHandler btn.Disposed, AddressOf AlDisponerBotonPrimario
+                Dim esTintada As Boolean = False
+                SyncLock _cacheLock
+                    esTintada = _imagenesTintadas.Contains(btn.Image)
+                End SyncLock
+                If Not esTintada Then
+                    _imagenesOriginales(btn) = btn.Image
+                    AddHandler btn.Disposed, AddressOf AlDisponerBotonPrimario
+                End If
             End If
             RemoveHandler btn.EnabledChanged, AddressOf AlCambiarHabilitacionBotonPrimario
             AddHandler btn.EnabledChanged, AddressOf AlCambiarHabilitacionBotonPrimario
             AplicarColoresEstadoBotonPrimario(btn)
             If btn.Font IsNot Nothing AndAlso Not btn.Font.Bold Then
-                Dim key As String = btn.Font.SizeInPoints.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(btn.Font.Style Or FontStyle.Bold).ToString()
+                Dim key As String = btn.Font.FontFamily.Name & "|" & btn.Font.SizeInPoints.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(btn.Font.Style Or FontStyle.Bold).ToString()
                 Dim fBold As Font = Nothing
-                If Not _cacheFuentes.TryGetValue(key, fBold) Then
-                    fBold = New Font(btn.Font.FontFamily, btn.Font.SizeInPoints, btn.Font.Style Or FontStyle.Bold, GraphicsUnit.Point)
-                    _cacheFuentes(key) = fBold
-                End If
+                SyncLock _cacheLock
+                    If Not _cacheFuentes.TryGetValue(key, fBold) Then
+                        fBold = New Font(btn.Font.FontFamily, btn.Font.SizeInPoints, btn.Font.Style Or FontStyle.Bold, GraphicsUnit.Point)
+                        _cacheFuentes(key) = fBold
+                    End If
+                End SyncLock
                 Dim prevFont As Font = btn.Font
                 btn.Font = fBold
                 If btn.PreferredSize.Width > btn.Width Then
@@ -1314,6 +1390,16 @@ Public Class Utilitarios
         If btn Is Nothing OrElse btn.IsDisposed Then Exit Sub
 
         If btn.Image IsNot Nothing Then
+            Dim esTintadaActual As Boolean = False
+            SyncLock _cacheLock
+                esTintadaActual = _imagenesTintadas.Contains(btn.Image)
+            End SyncLock
+            Dim imgBase As Image = btn.Image
+            Dim imgOrig As Image = Nothing
+            If esTintadaActual AndAlso _imagenesOriginales.TryGetValue(btn, imgOrig) AndAlso imgOrig IsNot Nothing Then
+                imgBase = imgOrig
+            End If
+
             Dim tieneTexto As Boolean = Not String.IsNullOrWhiteSpace(btn.Text)
             If tieneTexto Then
                 Dim textoLimpio As String = btn.Text.Trim()
@@ -1321,10 +1407,13 @@ Public Class Utilitarios
                     btn.Text = textoLimpio
                 End If
                 Dim maxIcono As Integer = If(btn.Height >= 30, Math.Min(20, Math.Max(16, btn.Height - 10)), 16)
-                btn.Image = EscalarIconoSiExcede(btn.Image, maxIcono)
-                If _imagenesOriginales.ContainsKey(btn) Then
-                    _imagenesOriginales(btn) = btn.Image
+                Dim imgEscalada As Image = EscalarIconoSiExcede(imgBase, maxIcono)
+                If Not esTintadaActual AndAlso _imagenesOriginales.ContainsKey(btn) Then
+                    _imagenesOriginales(btn) = imgEscalada
+                ElseIf esTintadaActual AndAlso _imagenesOriginales.ContainsKey(btn) Then
+                    _imagenesOriginales(btn) = imgEscalada
                 End If
+                btn.Image = If(esTintadaActual AndAlso EsBotonPrimario(btn) AndAlso btn.Enabled, TintarIconoBlanco(imgEscalada), imgEscalada)
                 btn.ImageAlign = ContentAlignment.MiddleLeft
                 btn.TextAlign = ContentAlignment.MiddleCenter
                 btn.TextImageRelation = TextImageRelation.ImageBeforeText
@@ -1340,7 +1429,11 @@ Public Class Utilitarios
                 End If
             Else
                 Dim maxIcono As Integer = Math.Max(12, Math.Min(btn.ClientSize.Width, btn.ClientSize.Height) - 6)
-                btn.Image = EscalarIconoSiExcede(btn.Image, maxIcono)
+                Dim imgEscalada As Image = EscalarIconoSiExcede(imgBase, maxIcono)
+                If _imagenesOriginales.ContainsKey(btn) Then
+                    _imagenesOriginales(btn) = imgEscalada
+                End If
+                btn.Image = If(esTintadaActual AndAlso EsBotonPrimario(btn) AndAlso btn.Enabled, TintarIconoBlanco(imgEscalada), imgEscalada)
                 btn.ImageAlign = ContentAlignment.MiddleCenter
             End If
         End If
@@ -1371,12 +1464,14 @@ Public Class Utilitarios
                 sizePt = 8.75F
             End If
             Dim st As FontStyle = ctrl.Font.Style
-            Dim key As String = sizePt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(st).ToString()
+            Dim key As String = "Segoe UI|" & sizePt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(st).ToString()
             Dim cached As Font = Nothing
-            If Not _cacheFuentes.TryGetValue(key, cached) Then
-                cached = New Font("Segoe UI", sizePt, st, GraphicsUnit.Point)
-                _cacheFuentes(key) = cached
-            End If
+            SyncLock _cacheLock
+                If Not _cacheFuentes.TryGetValue(key, cached) Then
+                    cached = New Font("Segoe UI", sizePt, st, GraphicsUnit.Point)
+                    _cacheFuentes(key) = cached
+                End If
+            End SyncLock
             ctrl.Font = cached
         End If
     End Sub
@@ -1575,17 +1670,6 @@ Public Class Utilitarios
                 AplicarTemaControlesHijos(ctrl.Controls)
             End If
         Next
-    End Sub
-
-    ' ==========================================================================================
-    '  AUTOAJUSTE DE FORMULARIOS Y DOBLE BUFFER
-    ' ==========================================================================================
-    ''' <summary>
-    ''' Habilita doble buffer y optimización de renderizado en el formulario para maximizaciones y transiciones fluidas.
-    ''' </summary>
-    Public Shared Sub HabilitarAutoAjuste(ByVal frm As Form)
-        If frm Is Nothing OrElse frm.IsDisposed OrElse frm.IsMdiContainer Then Exit Sub
-        HabilitarDobleBuffer(frm)
     End Sub
 
     ' ==========================================================================================
@@ -1801,6 +1885,7 @@ Public Class Utilitarios
     ''' Cierra y libera de manera segura una aplicación de Excel en caso de error para no saturar memoria RAM.
     ''' </summary>
     Public Shared Sub CerrarExcelEnError(ByRef excelApp As Excel.Application, Optional ByRef workbook As Excel.Workbook = Nothing)
+        OptimizarMemoria()
         Try
             If workbook IsNot Nothing Then
                 Try
@@ -1839,6 +1924,15 @@ Public Class Utilitarios
         If String.IsNullOrEmpty(s) Then Return False
         If Integer.TryParse(s, Globalization.NumberStyles.Integer, Globalization.CultureInfo.CurrentCulture, resultado) Then
             Return True
+        End If
+        Dim sepMiles As String = Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberGroupSeparator
+        If Not String.IsNullOrEmpty(sepMiles) AndAlso s.Contains(sepMiles) Then
+            Dim patronMiles As String = If(sepMiles = ".", "^[+-]?\d{1,3}(\.\d{3})+$", "^[+-]?\d{1,3}(,\d{3})+$")
+            If System.Text.RegularExpressions.Regex.IsMatch(s, patronMiles) Then
+                If Integer.TryParse(s.Replace(sepMiles, String.Empty), Globalization.NumberStyles.Integer, Globalization.CultureInfo.InvariantCulture, resultado) Then
+                    Return True
+                End If
+            End If
         End If
         Dim estiloDec As Globalization.NumberStyles = Globalization.NumberStyles.AllowLeadingSign Or Globalization.NumberStyles.AllowDecimalPoint
         Dim dec As Decimal
@@ -1942,7 +2036,7 @@ Public Class Utilitarios
     ''' Devuelve el fin del día (23:59:59) dentro del rango válido de SQL Server DATETIME.
     ''' </summary>
     Public Shared Function SafeSqlDateEnd(ByVal fecha As DateTime) As DateTime
-        Return SafeSqlDateTime(fecha).Date.AddHours(23).AddMinutes(59).AddSeconds(59)
+        Return SafeSqlDateTime(fecha).Date.AddHours(23).AddMinutes(59).AddSeconds(59).AddMilliseconds(997)
     End Function
 
     ''' <summary>
@@ -2146,9 +2240,7 @@ Public Class Utilitarios
             ElseIf dgv.CurrentRow IsNot Nothing AndAlso Not dgv.CurrentRow.IsNewRow Then
                 lista.Add(dgv.CurrentRow)
             End If
-        End If
-
-        If lista.Count = 0 Then
+        Else
             For Each r As DataGridViewRow In dgv.Rows
                 If Not r.IsNewRow Then lista.Add(r)
             Next

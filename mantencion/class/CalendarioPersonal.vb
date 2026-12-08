@@ -1,4 +1,8 @@
 Public Class CalendarioPersonal
+    Private Shared ReadOnly EstiloNoche As New DataGridViewCellStyle() With {.BackColor = Utilitarios.ColorTurnoNocheFondo, .ForeColor = Utilitarios.ColorTurnoNocheTexto}
+    Private Shared ReadOnly EstiloManana As New DataGridViewCellStyle() With {.BackColor = Utilitarios.ColorTurnoMananaFondo, .ForeColor = Utilitarios.ColorTurnoMananaTexto}
+    Private Shared ReadOnly EstiloTarde As New DataGridViewCellStyle() With {.BackColor = Utilitarios.ColorTurnoTardeFondo, .ForeColor = Utilitarios.ColorTurnoTardeTexto}
+
     Public Sub agregarPersonalCalendario(ByVal personal As String, ByVal fecha_desde_turno As DateTime, ByVal fecha_hasta_turno As DateTime, ByVal turno As String)
         Dim fIni As DateTime = fecha_desde_turno.Date
         Dim fFin As DateTime = fecha_hasta_turno.Date
@@ -12,6 +16,20 @@ Public Class CalendarioPersonal
 
         With FrmCalendarioTurno
             If .grillaPersonalTurno.Columns.Count < 4 OrElse .grillaCalendarioTurno.ColumnCount = 0 Then Exit Sub
+
+            Dim minCal As DateTime = DateTime.MaxValue
+            Dim maxCal As DateTime = DateTime.MinValue
+            For i As Integer = 0 To .grillaCalendarioTurno.ColumnCount - 1
+                Dim fCol As DateTime
+                If DateTime.TryParseExact(.grillaCalendarioTurno.Columns(i).Name, "yyyyMMdd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fCol) Then
+                    If fCol.Date < minCal Then minCal = fCol.Date
+                    If fCol.Date > maxCal Then maxCal = fCol.Date
+                End If
+            Next
+            If minCal <= maxCal AndAlso (fFin < minCal OrElse fIni > maxCal) Then
+                MessageBox.Show("El rango seleccionado (" & fIni.ToString("dd-MM-yyyy") & " a " & fFin.ToString("dd-MM-yyyy") & ") no se superpone con ninguna columna del calendario generado.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Exit Sub
+            End If
 
             Dim idxPers As Integer = .grillaPersonalTurno.Rows.Add()
             .grillaPersonalTurno.Rows(idxPers).Cells(0).Value = personal
@@ -27,16 +45,13 @@ Public Class CalendarioPersonal
                     If DateTime.TryParseExact(.Columns(i).Name, "yyyyMMdd", Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaCol) Then
                         If fechaCol.Date >= fIni AndAlso fechaCol.Date <= fFin Then
                             If esNoche Then
-                                .Rows(idxCal).Cells(i).Style.BackColor = Utilitarios.ColorTurnoNocheFondo
-                                .Rows(idxCal).Cells(i).Style.ForeColor = Utilitarios.ColorTurnoNocheTexto
+                                .Rows(idxCal).Cells(i).Style = EstiloNoche
                                 .Rows(idxCal).Cells(i).Value = "N"
                             ElseIf esManana Then
-                                .Rows(idxCal).Cells(i).Style.BackColor = Utilitarios.ColorTurnoMananaFondo
-                                .Rows(idxCal).Cells(i).Style.ForeColor = Utilitarios.ColorTurnoMananaTexto
+                                .Rows(idxCal).Cells(i).Style = EstiloManana
                                 .Rows(idxCal).Cells(i).Value = "M"
                             ElseIf esTarde Then
-                                .Rows(idxCal).Cells(i).Style.BackColor = Utilitarios.ColorTurnoTardeFondo
-                                .Rows(idxCal).Cells(i).Style.ForeColor = Utilitarios.ColorTurnoTardeTexto
+                                .Rows(idxCal).Cells(i).Style = EstiloTarde
                                 .Rows(idxCal).Cells(i).Value = "T"
                             End If
                         End If

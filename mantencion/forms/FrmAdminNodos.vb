@@ -34,26 +34,53 @@ Public Class FrmAdminNodos
         End If
     End Sub
 
-    Private Sub FrmAdminNodos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
-        Me.DoubleBuffered = True
-        Me.SuspendLayout()
-        Try
-            Dim nd As New Nodo
-            Dim nodoRaiz As New TreeNode
+    Private Shared Function TienePermisoNodos() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoNodos OrElse principal.NodosToolStripMenuItem.Enabled)
+    End Function
 
-            GrpInfoNuevoNodo.Enabled = False
-            chkModPadre.Enabled = False
-            ds_arbol = nd.CRG_NODOS_DST()
-            If ds_arbol IsNot Nothing AndAlso ds_arbol.Tables.Count > 0 AndAlso ds_arbol.Tables(0).Columns.Contains("idnodo") Then
-                ds_arbol.Tables(0).PrimaryKey = New DataColumn() {ds_arbol.Tables(0).Columns("idnodo")}
-            End If
-            arbol4.BeginUpdate()
+    Private Sub RecargarArbolYDatos(Optional ByVal idSeleccionar As String = "")
+        Dim nd As New Nodo
+        Dim nodoRaiz As New TreeNode
+        ds_arbol = nd.CRG_NODOS_DST()
+        If ds_arbol IsNot Nothing AndAlso ds_arbol.Tables.Count > 0 AndAlso ds_arbol.Tables(0).Columns.Contains("idnodo") Then
+            ds_arbol.Tables(0).PrimaryKey = New DataColumn() {ds_arbol.Tables(0).Columns("idnodo")}
+        End If
+        arbol4.BeginUpdate()
+        Try
             arbol4.Nodes.Clear()
             nodoRaiz.Name = "1"
             nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO_TODOS(nodoRaiz)
             arbol4.Nodes.Add(nodoRaiz)
+            If Not String.IsNullOrWhiteSpace(idSeleccionar) Then
+                Nodo.SeleccionarNodoPorId(arbol4, idSeleccionar, id_nodo_select)
+            End If
+        Finally
             arbol4.EndUpdate()
+        End Try
+    End Sub
+
+    Private Shared Function EsNodoDescendienteOIgual(ByVal nodoOrigen As TreeNode, ByVal idPosibleDestino As String) As Boolean
+        If nodoOrigen Is Nothing Then Return False
+        If String.Equals(nodoOrigen.Name, idPosibleDestino, StringComparison.OrdinalIgnoreCase) Then Return True
+        For Each hijo As TreeNode In nodoOrigen.Nodes
+            If EsNodoDescendienteOIgual(hijo, idPosibleDestino) Then Return True
+        Next
+        Return False
+    End Function
+
+    Private Sub FrmAdminNodos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoNodos() Then
+            MessageBox.Show(Me, "No posee permisos para administrar nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
+        Me.DoubleBuffered = True
+        Me.SuspendLayout()
+        Try
+            GrpInfoNuevoNodo.Enabled = False
+            chkModPadre.Enabled = False
+            RecargarArbolYDatos()
             Utilitarios.AplicarTemaModerno(Me)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Administración de Nodos (Carga Inicial)", True, Me)
@@ -63,10 +90,17 @@ Public Class FrmAdminNodos
     End Sub
 
     Private Sub btnNuevoNodo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnNuevoNodo.Click
+        If Not TienePermisoNodos() Then
+            MessageBox.Show(Me, "No posee permisos para crear nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(txtIDNodoSel.Text) Then
             MessageBox.Show(Me, "Debe seleccionar un nodo padre para crear un nuevo nodo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             arbol4.Focus()
         Else
+            If chkModPadre.Checked Then
+                chkModPadre.Checked = False
+            End If
             If Not GrpInfoNuevoNodo.Enabled Then
                 GrpInfoNuevoNodo.Enabled = True
                 If cmbGrupoNodo.Items.Count > 0 Then cmbGrupoNodo.SelectedIndex = 0
@@ -112,7 +146,7 @@ Public Class FrmAdminNodos
     End Sub
 
     Private Sub btnGuardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardar.Click
-        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not principal.NodosToolStripMenuItem.Enabled) Then
+        If Not TienePermisoNodos() Then
             MessageBox.Show(Me, "No posee permisos para crear o modificar nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -126,12 +160,14 @@ Public Class FrmAdminNodos
                 If String.IsNullOrEmpty(resp_ing_nodo) Then
                     Dim existe_nodo As String = nodo.BuscarNodo(txtIDNuevoNodo.Text.Trim())
                     If String.IsNullOrEmpty(existe_nodo) Then
+                        Dim idCreado As String = txtIDNuevoNodo.Text.Trim()
                         Dim estado_nodo As Boolean = opcNuevoNodoAct.Checked
                         Dim aplica_mant As Boolean = opcAplicaMantSi.Checked
-                        nodo.IngNodo(txtIDNuevoNodo.Text.Trim(), txtIDNodoSel.Text.Trim(), txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
+                        nodo.IngNodo(idCreado, txtIDNodoSel.Text.Trim(), txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
 
                         If cod_resp = 1 Then
                             FrmResumenes.InvalidarCacheJerarquia()
+                            RecargarArbolYDatos(idCreado)
                             MessageBox.Show(Me, resp, "Nodos", MessageBoxButtons.OK, MessageBoxIcon.Information)
                             nodo.LimpiarFormNodos()
                         ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -148,12 +184,21 @@ Public Class FrmAdminNodos
                     MessageBox.Show(Me, "Debe seleccionar el nuevo nodo padre en el árbol antes de guardar el traslado.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                     Exit Sub
                 End If
+                Dim idMovido As String = txtIDNuevoNodo.Text.Trim()
+                Dim idNuevoPadre As String = txtIDNodoSel.Text.Trim()
+                Dim nodoMovido As TreeNode = Nodo.MaterializarNodoPorId(arbol4, idMovido, 2)
+                If Nodo.EsDescendienteOIgualEnCache(idMovido, idNuevoPadre, 2) OrElse EsNodoDescendienteOIgual(nodoMovido, idNuevoPadre) Then
+                    MessageBox.Show(Me, "No puede mover un nodo dentro de sí mismo ni dentro de uno de sus descendientes.", "Validación de Jerarquía", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    Exit Sub
+                End If
+
                 Dim estado_nodo As Boolean = opcNuevoNodoAct.Checked
                 Dim aplica_mant As Boolean = opcAplicaMantSi.Checked
-                nodo.UpdNodo(txtIDNuevoNodo.Text.Trim(), txtIDNodoSel.Text.Trim(), txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
+                nodo.UpdNodo(idMovido, idNuevoPadre, txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
 
                 If cod_resp = 1 Then
                     FrmResumenes.InvalidarCacheJerarquia()
+                    RecargarArbolYDatos(idMovido)
                     MessageBox.Show(Me, resp, "Nodos", MessageBoxButtons.OK, MessageBoxIcon.Information)
                     nodo.LimpiarFormNodos()
                 ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
@@ -162,12 +207,14 @@ Public Class FrmAdminNodos
             Else
                 Dim resp_act_nodo As String = nodo.ValidarActualizacionNodo()
                 If String.IsNullOrEmpty(resp_act_nodo) Then
+                    Dim idEdit As String = txtIDNodoSel.Text.Trim()
                     Dim estado_nodo As Boolean = opcActivado.Checked
                     Dim aplica_mant As Boolean = opcAplicaMantSi2.Checked
-                    nodo.UpdNodo(txtIDNodoSel.Text.Trim(), id_nodo_padre, txtDescNodoSel.Text.Trim(), nivel_nodo_padre.ToString(), estado_nodo, txtCodRmes.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion2.Value, txtPrioridad2.Text.Trim(), txtCodSap2.Text.Trim(), aplica_mant, cmbGrupoNodo2.Text, cod_resp, resp)
+                    nodo.UpdNodo(idEdit, id_nodo_padre, txtDescNodoSel.Text.Trim(), nivel_nodo_padre.ToString(), estado_nodo, txtCodRmes.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion2.Value, txtPrioridad2.Text.Trim(), txtCodSap2.Text.Trim(), aplica_mant, cmbGrupoNodo2.Text, cod_resp, resp)
 
                     If cod_resp = 1 Then
                         FrmResumenes.InvalidarCacheJerarquia()
+                        RecargarArbolYDatos(idEdit)
                         MessageBox.Show(Me, resp, "Nodos", MessageBoxButtons.OK, MessageBoxIcon.Information)
                         nodo.LimpiarFormNodos()
                     ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then

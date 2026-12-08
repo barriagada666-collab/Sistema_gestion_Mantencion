@@ -9,6 +9,10 @@ Public Class DatosTecnicos
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para ingresar datos técnicos."
+            Exit Sub
+        End If
         Dim idDato As Integer = 0
         If Not ParsearIdSeguro(id_dato_tecnico, idDato) Then
             resp = "El ID del dato técnico debe ser numérico."
@@ -128,6 +132,10 @@ Public Class DatosTecnicos
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para actualizar datos técnicos."
+            Exit Sub
+        End If
         Dim idDato As Integer = 0
         If Not ParsearIdSeguro(id_dato_tecnico, idDato) Then
             resp = "El ID del dato técnico debe ser numérico."
@@ -201,33 +209,14 @@ Public Class DatosTecnicos
         End Try
     End Sub
 
-    Public Sub crgCmbDatosTecnicos(ByRef combo As ComboBox)
-        If combo Is Nothing Then Exit Sub
-        Dim conexion As New Conexion
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using DA As New SqlDataAdapter("CRG_CMB_DATOS_TECNICOS", cnx)
-                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                    Using DS As New DataSet
-                        DA.Fill(DS)
-                        If DS.Tables.Count > 0 Then
-                            combo.DisplayMember = "desc_dato_tecnico"
-                            combo.ValueMember = "id_dato_tecnico"
-                            combo.DataSource = DS.Tables(0).Copy()
-                        End If
-                    End Using
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Combo Datos Técnicos")
-        End Try
-    End Sub
-
     Public Sub IngDatoTecnicoNodo(ByVal id_dato_tecnico As String, ByVal id_nodo As String, ByVal valor As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para asociar datos técnicos."
+            Exit Sub
+        End If
         Dim idDato As Integer = 0
         Dim idNodo As Integer = 0
         If Not ParsearIdSeguro(id_dato_tecnico, idDato) OrElse Not ParsearIdSeguro(id_nodo, idNodo) Then
@@ -264,6 +253,10 @@ Public Class DatosTecnicos
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para actualizar datos técnicos."
+            Exit Sub
+        End If
         Dim idDato As Integer = 0
         Dim idNodo As Integer = 0
         If Not ParsearIdSeguro(id_dato_tecnico, idDato) OrElse Not ParsearIdSeguro(id_nodo, idNodo) Then
@@ -296,20 +289,35 @@ Public Class DatosTecnicos
         End Try
     End Sub
 
-    Public Sub ValidarIngDatosTecnicosNodo(ByRef msje As String)
+    Public Sub ValidarIngDatosTecnicosNodo(ByRef msje As String, Optional ByVal frm As FrmDatosTecnicosNodo = Nothing)
         msje = String.Empty
-        With FrmDatosTecnicosNodo
+        Dim f = If(frm, FrmDatosTecnicosNodo)
+        With f
             Dim colValor As Integer = If(.nivel >= 3, 4, If(.nivel = 2, 5, 6))
-            If .grillaDatosTecnicosNodo.Columns.Count <= colValor Then Exit Sub
-            For i As Integer = 0 To .grillaDatosTecnicosNodo.RowCount - 1
-                Dim row = .grillaDatosTecnicosNodo.Rows(i)
-                If row.IsNewRow Then Continue For
-                Dim vObj As Object = row.Cells(colValor).Value
-                Dim valStr As String = If(vObj Is Nothing OrElse IsDBNull(vObj), String.Empty, vObj.ToString().Trim())
-                If String.IsNullOrEmpty(valStr) Then
-                    msje &= "Debe ingresar un valor para el dato técnico, Fila: " & (i + 1) & Environment.NewLine
-                End If
-            Next
+            If .DST_DATOS_TECNICOS_NODO IsNot Nothing AndAlso .DST_DATOS_TECNICOS_NODO.Tables.Count > 0 Then
+                Dim dt As DataTable = .DST_DATOS_TECNICOS_NODO.Tables(0)
+                If dt.Columns.Count <= colValor Then Exit Sub
+                For i As Integer = 0 To dt.Rows.Count - 1
+                    Dim dr As DataRow = dt.Rows(i)
+                    If dr.RowState = DataRowState.Deleted Then Continue For
+                    Dim vObj As Object = dr(colValor)
+                    Dim valStr As String = If(vObj Is Nothing OrElse IsDBNull(vObj), String.Empty, vObj.ToString().Trim())
+                    If String.IsNullOrEmpty(valStr) Then
+                        msje &= "Debe ingresar un valor para el dato técnico, Fila: " & (i + 1) & Environment.NewLine
+                    End If
+                Next
+            Else
+                If .grillaDatosTecnicosNodo.Columns.Count <= colValor Then Exit Sub
+                For i As Integer = 0 To .grillaDatosTecnicosNodo.RowCount - 1
+                    Dim row = .grillaDatosTecnicosNodo.Rows(i)
+                    If row.IsNewRow Then Continue For
+                    Dim vObj As Object = row.Cells(colValor).Value
+                    Dim valStr As String = If(vObj Is Nothing OrElse IsDBNull(vObj), String.Empty, vObj.ToString().Trim())
+                    If String.IsNullOrEmpty(valStr) Then
+                        msje &= "Debe ingresar un valor para el dato técnico, Fila: " & (i + 1) & Environment.NewLine
+                    End If
+                Next
+            End If
         End With
     End Sub
 
@@ -333,12 +341,13 @@ Public Class DatosTecnicos
         End With
     End Sub
 
-    Public Sub LimpiarFrmDatosTecnicosNodo()
-        With FrmDatosTecnicosNodo
+    Public Sub LimpiarFrmDatosTecnicosNodo(Optional ByVal frm As FrmDatosTecnicosNodo = Nothing)
+        Dim f = If(frm, FrmDatosTecnicosNodo)
+        With f
             Try
+                Dim formato_grid As New FormatoGrillas
+                .nivel = 3
                 If .DST_DATOS_TECNICOS_NODO.Tables.Count > 0 Then
-                    Dim formato_grid As New FormatoGrillas
-                    .nivel = 3
                     .DST_DATOS_TECNICOS_NODO.Tables.Clear()
                     .filtro_datos_tecnicos = New DataView()
                     .grillaDatosTecnicosNodo.DataSource = Nothing
@@ -349,16 +358,21 @@ Public Class DatosTecnicos
                     .grillaDatosTecnicosNodo.Columns.Add("desc_dato_tecnico", "Descripción Dato Técnico")
                     .grillaDatosTecnicosNodo.Columns.Add("valor_dato_tecnico", "Valor")
                     .grillaDatosTecnicosNodo.Columns.Add("grupo_dato_tecnico", "Grupo")
-                    formato_grid.grillaDatosTecnicos(.grillaDatosTecnicosNodo)
-                    .id_nodo_select = ""
-                    .form_limpio = True
+                    formato_grid.grillaDatosTecnicos(.grillaDatosTecnicosNodo, .nivel)
                 Else
                     .grillaDatosTecnicosNodo.Rows.Clear()
                 End If
 
+                Nodo.LimpiarResaltadoNodos(.arbol9.Nodes)
+                .arbol9.SelectedNode = Nothing
+                .id_nodo_select = String.Empty
+                .nodo_anterior = String.Empty
+                .nodo_anterior2 = String.Empty
+                .form_limpio = True
                 .LimpiarColaEliminaciones()
                 .lblGrillaDatosTecnicos.Text = "Datos Técnicos Asociados"
                 .grpFiltroDatosTecnicos.Enabled = False
+                .txtFiltroDescDatoTecnico.Clear()
             Catch ex As Exception
                 RegistroErrores.MostrarYRegistrar(ex, "Limpiar Formulario Datos Técnicos Nodo")
             End Try
@@ -369,6 +383,10 @@ Public Class DatosTecnicos
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para eliminar datos técnicos."
+            Exit Sub
+        End If
         Dim idDato As Integer = 0
         Dim idNodo As Integer = 0
         If Not ParsearIdSeguro(id_dato_tecnico, idDato) OrElse Not ParsearIdSeguro(id_nodo, idNodo) Then

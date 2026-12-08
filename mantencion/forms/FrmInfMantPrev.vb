@@ -210,28 +210,27 @@ Public Class FrmInfMantPrev
 
         Dim mant_prev As New MantPreventiva
         Dim formato_grid As New FormatoGrillas
-        Dim DST As New DataSet
         grillaDetalleCicloMp.SuspendLayout()
         Try
-            If opcFechas.Checked Then
-                mant_prev.InfCicloMpPorRango(idMpStr, f_ini_inf_mp.Value, f_fin_inf_mp.Value, DST)
-                If DST.Tables.Count = 0 OrElse DST.Tables(0).Rows.Count = 0 Then
-                    DST.Clear()
-                    DST.Tables.Clear()
+            Using DST As New DataSet()
+                If opcFechas.Checked Then
+                    mant_prev.InfCicloMpPorRango(idMpStr, f_ini_inf_mp.Value, f_fin_inf_mp.Value, DST)
+                Else
                     mant_prev.InfCicloMp(idMpStr, DST)
                 End If
-            Else
-                mant_prev.InfCicloMp(idMpStr, DST)
-            End If
-            Utilitarios.QuitarColumnaSeleccionGantt(grillaDetalleCicloMp)
-            If DST.Tables.Count > 0 Then
-                grillaDetalleCicloMp.DataSource = DST.Tables(0)
-                formato_grid.grillasMp(grillaDetalleCicloMp)
-                Utilitarios.AjustarColumnasGrilla(grillaDetalleCicloMp)
-                Utilitarios.AsegurarColumnaSeleccionGantt(grillaDetalleCicloMp)
-            Else
-                grillaDetalleCicloMp.DataSource = Nothing
-            End If
+                Utilitarios.QuitarColumnaSeleccionGantt(grillaDetalleCicloMp)
+                If DST.Tables.Count > 0 AndAlso DST.Tables(0).Rows.Count > 0 Then
+                    Dim dtCiclo As DataTable = DST.Tables(0)
+                    DST.Tables.Remove(dtCiclo)
+                    grillaDetalleCicloMp.DataSource = dtCiclo
+                    formato_grid.grillasMp(grillaDetalleCicloMp)
+                    Utilitarios.AjustarColumnasGrilla(grillaDetalleCicloMp)
+                    Utilitarios.AsegurarColumnaSeleccionGantt(grillaDetalleCicloMp)
+                Else
+                    grillaDetalleCicloMp.DataSource = Nothing
+                    LimpiarDetalleCiclo()
+                End If
+            End Using
             btnGantt.Enabled = (grillaDetalleCicloMp.RowCount > 0)
         Finally
             grillaDetalleCicloMp.ResumeLayout(False)
@@ -499,6 +498,8 @@ Public Class FrmInfMantPrev
             LimpiarGrillasResultados()
             id_nodo_select = String.Empty
             nombre_nodo_select = String.Empty
+            Arbol2.SelectedNode = Nothing
+            Nodo.LimpiarResaltadoNodos(Arbol2.Nodes)
             txtBuscarNodo.Clear()
             Utilitarios.InicializarRangoPorDefecto(f_ini_inf_mp, f_fin_inf_mp)
         Finally

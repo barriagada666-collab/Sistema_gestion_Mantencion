@@ -40,7 +40,7 @@ Partial Class FrmDatosTecnicosNodo
         Me.ToolTip3 = New System.Windows.Forms.ToolTip(Me.components)
         Me.ToolTip4 = New System.Windows.Forms.ToolTip(Me.components)
         Me.Panel2 = New System.Windows.Forms.Panel
-        Me.btnExpotarExcel = New System.Windows.Forms.Button
+        Me.btnExportarExcel = New System.Windows.Forms.Button
         Me.Label3 = New System.Windows.Forms.Label
         Me.btnAgrDatosTecnicos = New System.Windows.Forms.Button
         Me.ToolTip5 = New System.Windows.Forms.ToolTip(Me.components)
@@ -180,7 +180,7 @@ Partial Class FrmDatosTecnicosNodo
         '
         Me.Panel2.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.Panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
-        Me.Panel2.Controls.Add(Me.btnExpotarExcel)
+        Me.Panel2.Controls.Add(Me.btnExportarExcel)
         Me.Panel2.Controls.Add(Me.btnGuardarDatos)
         Me.Panel2.Controls.Add(Me.btnSalirDatos)
         Me.Panel2.Controls.Add(Me.btnBuscarDatoTecnico)
@@ -190,15 +190,15 @@ Partial Class FrmDatosTecnicosNodo
         Me.Panel2.Size = New System.Drawing.Size(184, 49)
         Me.Panel2.TabIndex = 6
         '
-        'btnExpotarExcel
+        'btnExportarExcel
         '
-        Me.btnExpotarExcel.Image = Global.mantencion.My.Resources.Resources.icono_excel1
-        Me.btnExpotarExcel.Location = New System.Drawing.Point(144, 15)
-        Me.btnExpotarExcel.Name = "btnExpotarExcel"
-        Me.btnExpotarExcel.Size = New System.Drawing.Size(29, 29)
-        Me.btnExpotarExcel.TabIndex = 12
-        Me.ToolTip7.SetToolTip(Me.btnExpotarExcel, "Exportar a Excel")
-        Me.btnExpotarExcel.UseVisualStyleBackColor = True
+        Me.btnExportarExcel.Image = Global.mantencion.My.Resources.Resources.icono_excel1
+        Me.btnExportarExcel.Location = New System.Drawing.Point(144, 15)
+        Me.btnExportarExcel.Name = "btnExportarExcel"
+        Me.btnExportarExcel.Size = New System.Drawing.Size(29, 29)
+        Me.btnExportarExcel.TabIndex = 12
+        Me.ToolTip7.SetToolTip(Me.btnExportarExcel, "Exportar a Excel")
+        Me.btnExportarExcel.UseVisualStyleBackColor = True
         '
         'Label3
         '
@@ -365,7 +365,7 @@ Partial Class FrmDatosTecnicosNodo
     Friend WithEvents grpFiltroDatosTecnicos As System.Windows.Forms.Panel
     Friend WithEvents Label1 As System.Windows.Forms.Label
     Friend WithEvents Label2 As System.Windows.Forms.Label
-    Friend WithEvents btnExpotarExcel As System.Windows.Forms.Button
+    Friend WithEvents btnExportarExcel As System.Windows.Forms.Button
     Friend WithEvents ToolTip7 As System.Windows.Forms.ToolTip
     Friend WithEvents Label4 As System.Windows.Forms.Label
     Friend WithEvents cmbGrupoDatoTecnico As System.Windows.Forms.ComboBox

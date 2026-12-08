@@ -64,49 +64,44 @@ Public Class frm_OT
         End Try
     End Sub
 
-    Private Sub GuardarGrillasHijasOt(ByVal otSvc As OT, ByVal esNuevo As Boolean)
-        If grillaPersonalOt.RowCount > 0 Then
-            For i = 0 To grillaPersonalOt.RowCount - 1
-                If grillaPersonalOt.Rows(i).IsNewRow Then Continue For
-                Dim rutPer As String = CeldaStr(grillaPersonalOt.Rows(i), 0)
-                If Not String.IsNullOrEmpty(rutPer) Then
-                    If esNuevo Then
-                        otSvc.IngPersonalOt(rutPer, txtNot.Text, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                    Else
-                        otSvc.UpdPersonalOt(txtNot.Text, rutPer, CeldaStr(grillaPersonalOt.Rows(i), 2))
-                    End If
-                End If
-            Next
-        End If
+    Private Function RecolectarPersonalOt() As List(Of OT.OtPersonalItem)
+        Dim lista As New List(Of OT.OtPersonalItem)()
+        For i As Integer = 0 To grillaPersonalOt.RowCount - 1
+            Dim row = grillaPersonalOt.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim rutPer As String = CeldaStr(row, 0)
+            If Not String.IsNullOrEmpty(rutPer) Then
+                lista.Add(New OT.OtPersonalItem() With {.Rut = rutPer, .Observacion = CeldaStr(row, 2)})
+            End If
+        Next
+        Return lista
+    End Function
 
-        If grillaInsumosOt.RowCount > 0 Then
-            For i = 0 To grillaInsumosOt.RowCount - 1
-                If grillaInsumosOt.Rows(i).IsNewRow Then Continue For
-                Dim codIns As String = CeldaStr(grillaInsumosOt.Rows(i), 0)
-                If Not String.IsNullOrEmpty(codIns) Then
-                    If esNuevo Then
-                        otSvc.IngInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                    Else
-                        otSvc.UpdInsumosOt(txtNot.Text, codIns, CeldaStr(grillaInsumosOt.Rows(i), 3), CeldaStr(grillaInsumosOt.Rows(i), 4))
-                    End If
-                End If
-            Next
-        End If
+    Private Function RecolectarInsumosOt() As List(Of OT.OtInsumoItem)
+        Dim lista As New List(Of OT.OtInsumoItem)()
+        For i As Integer = 0 To grillaInsumosOt.RowCount - 1
+            Dim row = grillaInsumosOt.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim codIns As String = CeldaStr(row, 0)
+            If Not String.IsNullOrEmpty(codIns) Then
+                lista.Add(New OT.OtInsumoItem() With {.IdInsumo = codIns, .Cantidad = CeldaStr(row, 3), .UnidadMedida = CeldaStr(row, 4)})
+            End If
+        Next
+        Return lista
+    End Function
 
-        If grillaOtExternas.RowCount > 0 Then
-            For i = 0 To grillaOtExternas.RowCount - 1
-                If grillaOtExternas.Rows(i).IsNewRow Then Continue For
-                Dim codExt As String = CeldaStr(grillaOtExternas.Rows(i), 0)
-                If Not String.IsNullOrEmpty(codExt) Then
-                    If esNuevo Then
-                        otSvc.IngOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                    Else
-                        otSvc.UpdOtExterna(txtNot.Text, codExt, CeldaStr(grillaOtExternas.Rows(i), 1))
-                    End If
-                End If
-            Next
-        End If
-    End Sub
+    Private Function RecolectarExternasOt() As List(Of OT.OtExternaItem)
+        Dim lista As New List(Of OT.OtExternaItem)()
+        For i As Integer = 0 To grillaOtExternas.RowCount - 1
+            Dim row = grillaOtExternas.Rows(i)
+            If row.IsNewRow Then Continue For
+            Dim codExt As String = CeldaStr(row, 0)
+            If Not String.IsNullOrEmpty(codExt) Then
+                lista.Add(New OT.OtExternaItem() With {.NumOtExterna = codExt, .Observacion = CeldaStr(row, 1)})
+            End If
+        Next
+        Return lista
+    End Function
 
     Private Sub CargarGrillasHijasOt(ByVal otSvc As OT)
         Dim formato_grid As New FormatoGrillas
@@ -153,114 +148,72 @@ Public Class frm_OT
             MessageBox.Show(Me, "No posee permisos para ingresar o modificar órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
-        Dim cod_resp As Integer = 0
-        Dim resp As String = ""
-        Dim existe_ot As String = ""
-        Dim OT As New OT
-        Dim respuesta As String = ""
-        Dim resp_ot_abierta As String = ""
-        Dim estado_ot As String = ""
-        Dim mant_interna As Boolean = chkOtMpInterna.Checked
 
-        If chkOtCierre.Checked Then
-            respuesta = OT.validarOtCerrada
-            If respuesta = "" Then
-                existe_ot = OT.BuscarNumOt(txtNot.Text)
-                If existe_ot = "" Then
-                    If Not Usuario.PermisoIngresarOt Then
-                        MessageBox.Show(Me, "No posee permisos para ingresar nuevas órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                        Exit Sub
-                    End If
+        Try
+            If grillaPersonalOt.IsCurrentCellInEditMode Then grillaPersonalOt.EndEdit()
+            If grillaInsumosOt.IsCurrentCellInEditMode Then grillaInsumosOt.EndEdit()
+            If grillaOtExternas.IsCurrentCellInEditMode Then grillaOtExternas.EndEdit()
 
-                    If cmbEstadoOt.Text = "CERRADA" Then
-                        estado_ot = "cerrada"
-                    ElseIf cmbEstadoOt.Text = "NULA" Then
-                        estado_ot = "nula"
-                    Else
-                        MsgBox("Debe seleccionar el estado 'CERRADA' o 'NULA'. Si no desea cerrar la OT presione Limpiar.", MsgBoxStyle.Exclamation, "Validación")
-                        Exit Sub
-                    End If
+            Dim cod_resp As Integer = 0
+            Dim resp As String = ""
+            Dim OT As New OT
+            Dim esCerrada As Boolean = chkOtCierre.Checked
+            Dim msgValid As String = If(esCerrada, OT.validarOtCerrada(), OT.validarOtAbierta())
 
-                    OT.IngOtCerrada(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value, txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, estado_ot, mant_interna, cod_resp, resp)
-                    If cod_resp = 1 Then
-                        GuardarGrillasHijasOt(OT, True)
-                        MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                        OT.LimpiarFrmOt()
-                    ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                    End If
-                Else
-                    If Not Usuario.PermisoModificarOt Then
-                        MessageBox.Show(Me, "No posee permisos para modificar órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                        Exit Sub
-                    End If
-
-                    If cmbEstadoOt.Text = "CERRADA" Then
-                        estado_ot = "cerrada"
-                    ElseIf cmbEstadoOt.Text = "NULA" Then
-                        If Not Usuario.PermisoAnularOt AndAlso Not Usuario.EsAdministrador Then
-                            MessageBox.Show(Me, "No posee permisos para anular órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                            Exit Sub
-                        End If
-                        If MsgBox("¿Está seguro de anular la OT " & txtNot.Text.Trim() & "?", MsgBoxStyle.YesNo, "Anular Orden de Trabajo") = MsgBoxResult.Yes Then
-                            estado_ot = "nula"
-                        Else
-                            Exit Sub
-                        End If
-                    Else
-                        MsgBox("Opción inválida: debe seleccionar el estado 'CERRADA' o 'NULA'.", MsgBoxStyle.Exclamation, "Validación")
-                        Exit Sub
-                    End If
-
-                    OT.UpdOtCerrada(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value, txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, estado_ot, mant_interna, cod_resp, resp)
-                    If cod_resp = 1 Then
-                        GuardarGrillasHijasOt(OT, False)
-                        MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                        OT.LimpiarFrmOt()
-                    ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                    End If
-                End If
-            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(respuesta) Then
-                MsgBox(respuesta, MsgBoxStyle.Exclamation, "Validación")
+            If Not String.IsNullOrEmpty(msgValid) Then
+                MsgBox(msgValid, MsgBoxStyle.Exclamation, "Validación")
+                Exit Sub
             End If
-        Else
-            resp_ot_abierta = OT.validarOtAbierta
-            If resp_ot_abierta = "" Then
-                existe_ot = OT.BuscarNumOt(txtNot.Text)
-                If existe_ot = "" Then
-                    If Not Usuario.PermisoIngresarOt Then
-                        MessageBox.Show(Me, "No posee permisos para ingresar nuevas órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                        Exit Sub
-                    End If
 
-                    OT.IngOtAbierta(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, txtDescTrab.Text, mant_interna, cod_resp, resp)
-                    If cod_resp = 1 Then
-                        GuardarGrillasHijasOt(OT, True)
-                        MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                        OT.LimpiarFrmOt()
-                    ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                    End If
-                Else
-                    If Not Usuario.PermisoModificarOt Then
-                        MessageBox.Show(Me, "No posee permisos para modificar órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                        Exit Sub
-                    End If
+            Dim existe_ot As String = OT.BuscarNumOt(txtNot.Text)
+            Dim esNuevo As Boolean = String.IsNullOrEmpty(existe_ot)
 
-                    OT.UpdOtAbierta(txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla), dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtSolicitadoPor.Text, txtRecibidoPor.Text, ValorComboStr(cmb_Tipo_trab), principal.lblUsuario.Text, mant_interna, txtDescTrab.Text, cod_resp, resp)
-                    If cod_resp = 1 Then
-                        GuardarGrillasHijasOt(OT, False)
-                        MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                        OT.LimpiarFrmOt()
-                    ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                        MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                    End If
-                End If
-            Else
-                MsgBox(resp_ot_abierta, MsgBoxStyle.Exclamation, "Validación")
+            If esNuevo AndAlso Not Usuario.PermisoIngresarOt Then
+                MessageBox.Show(Me, "No posee permisos para ingresar nuevas órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Exit Sub
             End If
-        End If
+            If Not esNuevo AndAlso Not Usuario.PermisoModificarOt Then
+                MessageBox.Show(Me, "No posee permisos para modificar órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Exit Sub
+            End If
+
+            Dim estado_ot As String = "abierta"
+            If esCerrada Then
+                If cmbEstadoOt.Text = "CERRADA" Then
+                    estado_ot = "cerrada"
+                ElseIf cmbEstadoOt.Text = "NULA" Then
+                    If Not Usuario.PermisoAnularOt AndAlso Not Usuario.EsAdministrador Then
+                        MessageBox.Show(Me, "No posee permisos para anular órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                        Exit Sub
+                    End If
+                    If MsgBox("¿Está seguro de anular la OT " & txtNot.Text.Trim() & "?", MsgBoxStyle.YesNo Or MsgBoxStyle.Question, "Anular Orden de Trabajo") <> MsgBoxResult.Yes Then
+                        Exit Sub
+                    End If
+                    estado_ot = "nula"
+                Else
+                    MsgBox("Opción inválida: debe seleccionar el estado 'CERRADA' o 'NULA'.", MsgBoxStyle.Exclamation, "Validación")
+                    Exit Sub
+                End If
+            End If
+
+            Dim mant_interna As Boolean = chkOtMpInterna.Checked
+            OT.GuardarOtCompleta(esNuevo, esCerrada, txtNot.Text, id_nodo_ot_select, ValorComboStr(cmbSintoma), ValorComboStr(cmbFalla),
+                                 dt_fecha_rec.Value, dt_hr_rec.Value, dt_fecha_ini.Value, dt_hr_ini.Value,
+                                 dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value,
+                                 txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text,
+                                 txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab),
+                                 principal.lblUsuario.Text, estado_ot, mant_interna,
+                                 RecolectarPersonalOt(), RecolectarInsumosOt(), RecolectarExternasOt(), cod_resp, resp)
+
+            If cod_resp = 1 Then
+                MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                OT.LimpiarFrmOt()
+            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                MsgBox(resp, MsgBoxStyle.Critical, "Validación")
+            End If
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Guardar Orden de Trabajo", True, Me)
+        End Try
     End Sub
 
     Private Sub dt_hr_rec_ValueChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles dt_hr_rec.ValueChanged
@@ -283,7 +236,8 @@ Public Class frm_OT
     Private Sub CalcularDuracionOt()
         Dim f_inicio As DateTime = dt_fecha_ini.Value.Date.Add(New TimeSpan(dt_hr_ini.Value.Hour, dt_hr_ini.Value.Minute, 0))
         Dim f_termino As DateTime = dt_fecha_ter.Value.Date.Add(New TimeSpan(dt_hr_ter.Value.Hour, dt_hr_ter.Value.Minute, 0))
-        txtDuracionOt.Text = FormatNumber(DateDiff(DateInterval.Minute, f_inicio, f_termino) / 60, 1)
+        Dim horas As Double = Math.Max(0.0R, (f_termino - f_inicio).TotalHours)
+        txtDuracionOt.Text = horas.ToString("0.0")
     End Sub
 
     Private Sub text_not_KeyPress(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyPressEventArgs) Handles txtNot.KeyPress
@@ -404,7 +358,9 @@ Public Class frm_OT
                     Return False
                 End If
                 If MsgBox(resp_num_ot & Environment.NewLine & "¿Desea modificarla?", MsgBoxStyle.YesNo, "Validación") <> MsgBoxResult.Yes Then
-                    ot_cargada_actual = numOtActual
+                    txtNot.Clear()
+                    ot_cargada_actual = ""
+                    txtNot.Focus()
                     Return False
                 End If
             End If
@@ -545,45 +501,42 @@ Public Class frm_OT
     End Sub
 
     Private Sub btnDelFilaOt_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnDelFilaOt.Click
+        If Not Usuario.PermisoGuardarOt AndAlso Not Usuario.PermisoEliminarOt Then
+            MessageBox.Show(Me, "No posee permisos para eliminar elementos de órdenes de trabajo.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim OT As New OT
+        Dim otPersistida As Boolean = Not String.IsNullOrWhiteSpace(ot_cargada_actual) AndAlso
+                                      String.Equals(ot_cargada_actual.Trim(), txtNot.Text.Trim(), StringComparison.OrdinalIgnoreCase)
 
         Try
             If TabOt.SelectedTab Is Nothing Then Exit Sub
             Select Case TabOt.SelectedTab.Text
                 Case "Personal"
-                    If DSPOT.Tables.Count > 0 Then
-                        With grillaPersonalOt
-                            If .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then Exit Sub
-                            Dim rutPer As String = CeldaStr(.CurrentRow, 0)
-                            If String.IsNullOrEmpty(rutPer) Then
-                                .Rows.Remove(.CurrentRow)
-                                Exit Sub
-                            End If
-
-                            If MsgBox("¿Está seguro que desea eliminar el personal: " & CeldaStr(.CurrentRow, 1) & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
-                                Dim cod_resp As Integer = 0
-                                Dim resp As String = ""
-                                OT.DelPersonalOt(txtNot.Text, rutPer, cod_resp, resp)
-
-                                If cod_resp = 1 Then
-                                    MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                                    .Rows.Remove(.CurrentRow)
-                                    Exit Sub
-                                ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                                    MsgBox(resp, MsgBoxStyle.Exclamation, "Validación")
-                                    Exit Sub
-                                End If
-                            End If
-                        End With
-                    Else
-                        With grillaPersonalOt
-                            If .RowCount = 0 OrElse .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then
-                                MsgBox("No hay una fila válida seleccionada para eliminar.", MsgBoxStyle.Exclamation, "Validación")
-                                Exit Sub
-                            End If
+                    With grillaPersonalOt
+                        If .RowCount = 0 OrElse .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then
+                            MsgBox("No hay una fila válida seleccionada para eliminar.", MsgBoxStyle.Exclamation, "Validación")
+                            Exit Sub
+                        End If
+                        Dim rutPer As String = CeldaStr(.CurrentRow, 0)
+                        If Not otPersistida OrElse String.IsNullOrEmpty(rutPer) OrElse DSPOT.Tables.Count = 0 Then
                             .Rows.Remove(.CurrentRow)
-                        End With
-                    End If
+                            Exit Sub
+                        End If
+
+                        If MsgBox("¿Está seguro que desea eliminar el personal: " & CeldaStr(.CurrentRow, 1) & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
+                            Dim cod_resp As Integer = 0
+                            Dim resp As String = ""
+                            OT.DelPersonalOt(txtNot.Text, rutPer, cod_resp, resp)
+
+                            If cod_resp = 1 OrElse cod_resp = 0 Then
+                                If Not String.IsNullOrWhiteSpace(resp) Then MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                                .Rows.Remove(.CurrentRow)
+                            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                                MsgBox(resp, MsgBoxStyle.Exclamation, "Validación")
+                            End If
+                        End If
+                    End With
 
                 Case "Insumos, Repuestos"
                     With grillaInsumosOt
@@ -592,56 +545,59 @@ Public Class frm_OT
                             Exit Sub
                         End If
                         Dim codIns As String = CeldaStr(.CurrentRow, 0)
-                        If String.IsNullOrEmpty(codIns) OrElse String.IsNullOrEmpty(CeldaStr(.CurrentRow, 3)) OrElse String.IsNullOrEmpty(CeldaStr(.CurrentRow, 4)) Then
+                        Dim existeEnDs As Boolean = False
+                        If DSIOT.Tables.Count > 0 Then
+                            For Each dr As DataRow In DSIOT.Tables(0).Rows
+                                If String.Equals(Convert.ToString(dr(0)).Trim(), codIns, StringComparison.OrdinalIgnoreCase) Then
+                                    existeEnDs = True
+                                    Exit For
+                                End If
+                            Next
+                        End If
+
+                        If Not otPersistida OrElse String.IsNullOrEmpty(codIns) OrElse Not existeEnDs Then
                             .Rows.Remove(.CurrentRow)
                             Exit Sub
-                        Else
-                            If MsgBox("¿Está seguro de eliminar el insumo seleccionado?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
-                                Dim cod_resp As Integer = 0
-                                Dim resp As String = ""
-                                OT.DelInsumoOt(txtNot.Text, codIns, cod_resp, resp)
+                        End If
 
-                                If cod_resp = 1 Then
-                                    MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                                    .Rows.Remove(.CurrentRow)
-                                ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                                    MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                                End If
+                        If MsgBox("¿Está seguro de eliminar el insumo seleccionado?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
+                            Dim cod_resp As Integer = 0
+                            Dim resp As String = ""
+                            OT.DelInsumoOt(txtNot.Text, codIns, cod_resp, resp)
+
+                            If cod_resp = 1 Then
+                                MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                                .Rows.Remove(.CurrentRow)
+                            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                                MsgBox(resp, MsgBoxStyle.Critical, "Validación")
                             End If
                         End If
                     End With
 
                 Case "OT Externas"
-                    If DSOEXOT.Tables.Count > 0 Then
-                        With grillaOtExternas
-                            If .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then Exit Sub
-                            Dim codExt As String = CeldaStr(.CurrentRow, 0)
-                            If String.IsNullOrEmpty(codExt) Then
-                                .Rows.Remove(.CurrentRow)
-                                Exit Sub
-                            End If
-
-                            If MsgBox("¿Está seguro de eliminar la orden externa: " & codExt & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
-                                Dim cod_resp As Integer = 0
-                                Dim resp As String = ""
-                                OT.DelOtExterna(txtNot.Text, codExt, cod_resp, resp)
-                                If cod_resp = 1 Then
-                                    MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                                    .Rows.Remove(.CurrentRow)
-                                ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
-                                    MsgBox(resp, MsgBoxStyle.Critical, "Validación")
-                                End If
-                            End If
-                        End With
-                    Else
-                        With grillaOtExternas
-                            If .RowCount = 0 OrElse .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then
-                                MsgBox("No hay una fila válida seleccionada para eliminar.", MsgBoxStyle.Exclamation, "Validación")
-                                Exit Sub
-                            End If
+                    With grillaOtExternas
+                        If .RowCount = 0 OrElse .CurrentRow Is Nothing OrElse .CurrentRow.IsNewRow Then
+                            MsgBox("No hay una fila válida seleccionada para eliminar.", MsgBoxStyle.Exclamation, "Validación")
+                            Exit Sub
+                        End If
+                        Dim codExt As String = CeldaStr(.CurrentRow, 0)
+                        If Not otPersistida OrElse String.IsNullOrEmpty(codExt) OrElse DSOEXOT.Tables.Count = 0 Then
                             .Rows.Remove(.CurrentRow)
-                        End With
-                    End If
+                            Exit Sub
+                        End If
+
+                        If MsgBox("¿Está seguro de eliminar la orden externa: " & codExt & "?", MsgBoxStyle.YesNo, "Validación") = MsgBoxResult.Yes Then
+                            Dim cod_resp As Integer = 0
+                            Dim resp As String = ""
+                            OT.DelOtExterna(txtNot.Text, codExt, cod_resp, resp)
+                            If cod_resp = 1 OrElse cod_resp = 0 Then
+                                If Not String.IsNullOrWhiteSpace(resp) Then MsgBox(resp, MsgBoxStyle.Information, "Validación")
+                                .Rows.Remove(.CurrentRow)
+                            ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+                                MsgBox(resp, MsgBoxStyle.Critical, "Validación")
+                            End If
+                        End If
+                    End With
             End Select
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Eliminar Fila OT)", True, Me)

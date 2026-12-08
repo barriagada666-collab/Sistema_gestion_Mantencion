@@ -6,29 +6,231 @@ Imports System.Windows.Forms
 
 Public Class Nodo
 
+    Private NotInheritable Class ModoArbolTag
+        Public ReadOnly Modo As Integer
+        Public Sub New(ByVal modo As Integer)
+            Me.Modo = modo
+        End Sub
+    End Class
+
+    Public Const NODO_CARGA_PENDIENTE_KEY As String = "__LAZY_LOAD__"
+    Private Const PROFUNDIDAD_INICIAL_LAZY As Integer = 2
+
     Private Shared ReadOnly _cacheLock As New Object()
     Private Shared _cacheRaizActivos As TreeNode = Nothing
     Private Shared _cacheRaizTodos As TreeNode = Nothing
     Private Shared _cacheRaizMantSi As TreeNode = Nothing
-    Private Shared _cacheAutocompletado As AutoCompleteStringCollection = Nothing
+    Private Shared _dicRaizActivos As Dictionary(Of String, TreeNode) = Nothing
+    Private Shared _dicRaizTodos As Dictionary(Of String, TreeNode) = Nothing
+    Private Shared _dicRaizMantSi As Dictionary(Of String, TreeNode) = Nothing
+    Private Shared ReadOnly _modoPorRaiz As New System.Runtime.CompilerServices.ConditionalWeakTable(Of TreeNode, ModoArbolTag)()
 
     Public Shared Sub InvalidarCacheNodos()
         SyncLock _cacheLock
             _cacheRaizActivos = Nothing
             _cacheRaizTodos = Nothing
             _cacheRaizMantSi = Nothing
-            _cacheAutocompletado = Nothing
+            _dicRaizActivos = Nothing
+            _dicRaizTodos = Nothing
+            _dicRaizMantSi = Nothing
         End SyncLock
     End Sub
 
-    Private Shared Sub CopiarHijos(ByVal origen As TreeNode, ByVal destino As TreeNode)
+    Private Shared Function ConstruirIndiceNodos(ByVal raiz As TreeNode) As Dictionary(Of String, TreeNode)
+        Dim dic As New Dictionary(Of String, TreeNode)(StringComparer.OrdinalIgnoreCase)
+        If raiz Is Nothing Then Return dic
+        Dim pila As New Stack(Of TreeNode)()
+        pila.Push(raiz)
+        While pila.Count > 0
+            Dim actual As TreeNode = pila.Pop()
+            If Not String.IsNullOrEmpty(actual.Name) AndAlso actual.Name <> NODO_CARGA_PENDIENTE_KEY AndAlso Not dic.ContainsKey(actual.Name) Then
+                dic(actual.Name) = actual
+            End If
+            For i As Integer = actual.Nodes.Count - 1 To 0 Step -1
+                pila.Push(actual.Nodes(i))
+            Next
+        End While
+        Return dic
+    End Function
+
+    Private Shared Sub GuardarCacheArbol(ByVal modo As Integer, ByVal raizCompleta As TreeNode)
+        If raizCompleta Is Nothing OrElse raizCompleta.Nodes.Count = 0 Then Exit Sub
+        Dim clon As TreeNode = DirectCast(raizCompleta.Clone(), TreeNode)
+        Dim dic As Dictionary(Of String, TreeNode) = ConstruirIndiceNodos(clon)
+        SyncLock _cacheLock
+            Select Case modo
+                Case 2
+                    _cacheRaizTodos = clon
+                    _dicRaizTodos = dic
+                Case 3
+                    _cacheRaizMantSi = clon
+                    _dicRaizMantSi = dic
+                Case Else
+                    _cacheRaizActivos = clon
+                    _dicRaizActivos = dic
+            End Select
+        End SyncLock
+    End Sub
+
+    Private Shared Function ObtenerRaizCache(ByVal modo As Integer) As TreeNode
+        SyncLock _cacheLock
+            Select Case modo
+                Case 2 : Return _cacheRaizTodos
+                Case 3 : Return _cacheRaizMantSi
+                Case Else : Return _cacheRaizActivos
+            End Select
+        End SyncLock
+    End Function
+
+    Private Shared Function ObtenerNodoCachePorId(ByVal idNodo As String, ByVal modo As Integer) As TreeNode
+        If String.IsNullOrEmpty(idNodo) Then Return Nothing
+        SyncLock _cacheLock
+            Dim dic As Dictionary(Of String, TreeNode) = Nothing
+            Select Case modo
+                Case 2 : dic = _dicRaizTodos
+                Case 3 : dic = _dicRaizMantSi
+                Case Else : dic = _dicRaizActivos
+            End Select
+            If dic Is Nothing Then Return Nothing
+            Dim encontrado As TreeNode = Nothing
+            dic.TryGetValue(idNodo, encontrado)
+            Return encontrado
+        End SyncLock
+    End Function
+
+    Private Shared Sub RegistrarModoRaiz(ByVal nodoRaiz As TreeNode, ByVal modo As Integer)
+        If nodoRaiz Is Nothing Then Exit Sub
+        _modoPorRaiz.Remove(nodoRaiz)
+        _modoPorRaiz.Add(nodoRaiz, New ModoArbolTag(modo))
+    End Sub
+
+    Private Shared Sub CopiarHijosDiferido(ByVal origen As TreeNode, ByVal destino As TreeNode, ByVal modo As Integer, ByVal profundidad As Integer)
+        If origen Is Nothing OrElse destino Is Nothing Then Exit Sub
+        If destino.Name = "1" Then RegistrarModoRaiz(destino, modo)
         destino.Nodes.Clear()
+        If origen.Nodes.Count = 0 Then Exit Sub
+
+        If profundidad <= 0 Then
+            destino.Nodes.Add(New TreeNode(String.Empty) With {.Name = NODO_CARGA_PENDIENTE_KEY, .Tag = modo})
+            Exit Sub
+        End If
+
         Dim listaHijos As New List(Of TreeNode)(origen.Nodes.Count)
         For Each hijo As TreeNode In origen.Nodes
-            listaHijos.Add(DirectCast(hijo.Clone(), TreeNode))
+            Dim clon As New TreeNode(hijo.Text) With {.Name = hijo.Name}
+            If profundidad > 1 Then
+                CopiarHijosDiferido(hijo, clon, modo, profundidad - 1)
+            ElseIf hijo.Nodes.Count > 0 Then
+                clon.Nodes.Add(New TreeNode(String.Empty) With {.Name = NODO_CARGA_PENDIENTE_KEY, .Tag = modo})
+            End If
+            listaHijos.Add(clon)
         Next
         destino.Nodes.AddRange(listaHijos.ToArray())
     End Sub
+
+    Public Shared Sub AlExpandirNodoDiferido(ByVal sender As Object, ByVal e As TreeViewCancelEventArgs)
+        If e Is Nothing OrElse e.Node Is Nothing Then Exit Sub
+        MaterializarHijosSiPendiente(TryCast(sender, TreeView), e.Node)
+    End Sub
+
+    Private Shared Sub MaterializarHijosSiPendiente(ByVal arbol As TreeView, ByVal nodo As TreeNode)
+        If nodo Is Nothing OrElse nodo.Nodes.Count <> 1 Then Exit Sub
+        Dim placeholder As TreeNode = nodo.Nodes(0)
+        If placeholder.Name <> NODO_CARGA_PENDIENTE_KEY Then Exit Sub
+
+        Dim modo As Integer = 1
+        If TypeOf placeholder.Tag Is Integer Then
+            modo = CInt(placeholder.Tag)
+        End If
+
+        Dim origenReal As TreeNode = ObtenerNodoCachePorId(nodo.Name, modo)
+        If arbol IsNot Nothing Then arbol.BeginUpdate()
+        Try
+            If origenReal IsNot Nothing Then
+                CopiarHijosDiferido(origenReal, nodo, modo, PROFUNDIDAD_INICIAL_LAZY)
+                If arbol IsNot Nothing AndAlso arbol.CheckBoxes AndAlso nodo.Checked Then
+                    For Each h As TreeNode In nodo.Nodes
+                        If h.Name <> NODO_CARGA_PENDIENTE_KEY Then h.Checked = True
+                    Next
+                End If
+            Else
+                nodo.Nodes.Clear()
+            End If
+        Finally
+            If arbol IsNot Nothing Then arbol.EndUpdate()
+        End Try
+    End Sub
+
+    Private Shared Function ResolverModoDeArbol(ByVal arbol As TreeView, ByVal modoFallback As Integer) As Integer
+        If arbol IsNot Nothing AndAlso arbol.Nodes.Count > 0 Then
+            Dim tagModo As ModoArbolTag = Nothing
+            If _modoPorRaiz.TryGetValue(arbol.Nodes(0), tagModo) AndAlso tagModo IsNot Nothing Then
+                Return tagModo.Modo
+            End If
+        End If
+        If modoFallback = 3 Then Return 3
+        If modoFallback = 2 Then Return 2
+        Return 1
+    End Function
+
+    Public Shared Function MaterializarNodoPorId(ByVal arbol As TreeView, ByVal idNodo As String, Optional ByVal modoHint As Integer = 0) As TreeNode
+        If arbol Is Nothing OrElse String.IsNullOrEmpty(idNodo) Then Return Nothing
+        Utilitarios.ConfigurarTreeViewModerno(arbol)
+
+        Dim encontrados() As TreeNode = arbol.Nodes.Find(idNodo, True)
+        If encontrados IsNot Nothing AndAlso encontrados.Length > 0 Then
+            Return encontrados(0)
+        End If
+
+        Dim modo As Integer = ResolverModoDeArbol(arbol, modoHint)
+        Dim objetivoCache As TreeNode = ObtenerNodoCachePorId(idNodo, modo)
+        If objetivoCache Is Nothing Then Return Nothing
+
+        Dim ruta As New Stack(Of String)()
+        Dim cursor As TreeNode = objetivoCache
+        While cursor IsNot Nothing AndAlso cursor.Parent IsNot Nothing
+            ruta.Push(cursor.Name)
+            cursor = cursor.Parent
+        End While
+
+        If arbol.Nodes.Count = 0 Then Return Nothing
+        Dim actual As TreeNode = arbol.Nodes(0)
+        If ruta.Count > 0 AndAlso String.Equals(actual.Name, ruta.Peek(), StringComparison.OrdinalIgnoreCase) Then
+            ruta.Pop()
+        End If
+
+        While ruta.Count > 0 AndAlso actual IsNot Nothing
+            MaterializarHijosSiPendiente(arbol, actual)
+            Dim buscadoId As String = ruta.Pop()
+            Dim siguiente As TreeNode = Nothing
+            For Each h As TreeNode In actual.Nodes
+                If String.Equals(h.Name, buscadoId, StringComparison.OrdinalIgnoreCase) Then
+                    siguiente = h
+                    Exit For
+                End If
+            Next
+            actual = siguiente
+        End While
+
+        Return actual
+    End Function
+
+    Public Shared Function EsDescendienteOIgualEnCache(ByVal idAncestro As String, ByVal idPosibleDestino As String, Optional ByVal modo As Integer = 2) As Boolean
+        If String.IsNullOrWhiteSpace(idAncestro) OrElse String.IsNullOrWhiteSpace(idPosibleDestino) Then Return False
+        If String.Equals(idAncestro.Trim(), idPosibleDestino.Trim(), StringComparison.OrdinalIgnoreCase) Then Return True
+        Dim origen As TreeNode = ObtenerNodoCachePorId(idAncestro.Trim(), modo)
+        If origen Is Nothing Then Return False
+        Dim pila As New Stack(Of TreeNode)()
+        pila.Push(origen)
+        While pila.Count > 0
+            Dim cur As TreeNode = pila.Pop()
+            If String.Equals(cur.Name, idPosibleDestino.Trim(), StringComparison.OrdinalIgnoreCase) Then Return True
+            For Each h As TreeNode In cur.Nodes
+                pila.Push(h)
+            Next
+        End While
+        Return False
+    End Function
 
     ''' <summary>
     ''' Precalienta en segundo plano las cachés principales del árbol de nodos y personal para acelerar la apertura de formularios MDI.
@@ -58,15 +260,8 @@ Public Class Nodo
             If Not CargarArbolEnUnViaje(nodo, cnx, modo, visitados) Then
                 CargarHijosConConexion(nodo, cnx, modo, visitados)
             End If
-            If nodo.Name = "1" Then
-                Dim clon As TreeNode = DirectCast(nodo.Clone(), TreeNode)
-                SyncLock _cacheLock
-                    If soloMantSi Then
-                        _cacheRaizMantSi = clon
-                    Else
-                        _cacheRaizActivos = clon
-                    End If
-                End SyncLock
+            If nodo.Name = "1" AndAlso nodo.Nodes.Count > 0 Then
+                GuardarCacheArbol(modo, nodo)
             End If
         End Using
     End Sub
@@ -90,34 +285,42 @@ Public Class Nodo
         Return ds_result
     End Function
 
-    Public Sub CRG_NODO_HIJO(ByRef nodo As TreeNode)
+    Private Sub CargarArbolPorModo(ByVal nodo As TreeNode, ByVal modo As Integer, ByVal contextoError As String)
         If nodo Is Nothing Then Exit Sub
 
-        SyncLock _cacheLock
-            If nodo.Name = "1" AndAlso _cacheRaizActivos IsNot Nothing Then
-                CopiarHijos(_cacheRaizActivos, nodo)
-                Exit Sub
-            End If
-        End SyncLock
+        Dim cacheRoot As TreeNode = If(nodo.Name = "1", ObtenerRaizCache(modo), Nothing)
+        If cacheRoot IsNot Nothing Then
+            CopiarHijosDiferido(cacheRoot, nodo, modo, PROFUNDIDAD_INICIAL_LAZY)
+            Exit Sub
+        End If
 
         Dim conexion As New Conexion
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
                 Dim visitados As New HashSet(Of Integer)()
-                If Not CargarArbolEnUnViaje(nodo, cnx, 1, visitados) Then
-                    CargarHijosConConexion(nodo, cnx, 1, visitados)
-                End If
                 If nodo.Name = "1" Then
-                    Dim clon As TreeNode = DirectCast(nodo.Clone(), TreeNode)
-                    SyncLock _cacheLock
-                        _cacheRaizActivos = clon
-                    End SyncLock
+                    Dim raizCompleta As New TreeNode(nodo.Text) With {.Name = "1"}
+                    If Not CargarArbolEnUnViaje(raizCompleta, cnx, modo, visitados) Then
+                        CargarHijosConConexion(raizCompleta, cnx, modo, visitados)
+                    End If
+                    If raizCompleta.Nodes.Count > 0 Then
+                        GuardarCacheArbol(modo, raizCompleta)
+                        CopiarHijosDiferido(raizCompleta, nodo, modo, PROFUNDIDAD_INICIAL_LAZY)
+                    End If
+                Else
+                    If Not CargarArbolEnUnViaje(nodo, cnx, modo, visitados) Then
+                        CargarHijosConConexion(nodo, cnx, modo, visitados)
+                    End If
                 End If
             End Using
         Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Hijos de Nodo")
+            RegistroErrores.MostrarYRegistrar(ex, contextoError)
         End Try
+    End Sub
+
+    Public Sub CRG_NODO_HIJO(ByRef nodo As TreeNode)
+        CargarArbolPorModo(nodo, 1, "Cargar Hijos de Nodo")
     End Sub
 
     Private Function CargarArbolEnUnViaje(ByVal nodoRaiz As TreeNode, ByVal cnx As SqlConnection, ByVal modo As Integer, ByVal visitados As HashSet(Of Integer)) As Boolean
@@ -233,20 +436,6 @@ Public Class Nodo
         End Try
     End Sub
 
-    Public Sub CRG_NODO_HIJO_2(ByRef nodo As TreeNode)
-        If nodo Is Nothing Then Exit Sub
-        Dim idNodo As Integer = 0
-        If Not Integer.TryParse(If(nodo.Name, String.Empty).Trim(), idNodo) Then Exit Sub
-        Dim dst As DataSet = CRG_NODO(idNodo)
-        If dst Is Nothing OrElse Not dst.Tables.Contains("nodo") Then Exit Sub
-        For i As Integer = 0 To dst.Tables("nodo").Rows.Count - 1
-            Dim nodo1 As New TreeNode()
-            nodo1.Text = dst.Tables("nodo").Rows(i)("desc_nodo").ToString()
-            nodo1.Name = dst.Tables("nodo").Rows(i)("idnodo").ToString()
-            nodo.Nodes.Add(nodo1)
-        Next
-    End Sub
-
     Public Function CRG_NODOS_DST() As DataSet
         Dim ds_result As New DataSet
         Dim conexion As New Conexion
@@ -286,79 +475,11 @@ Public Class Nodo
     End Function
 
     Public Sub CRG_NODO_HIJO_TODOS(ByRef nodo As TreeNode)
-        If nodo Is Nothing Then Exit Sub
-
-        SyncLock _cacheLock
-            If nodo.Name = "1" AndAlso _cacheRaizTodos IsNot Nothing Then
-                CopiarHijos(_cacheRaizTodos, nodo)
-                Exit Sub
-            End If
-        End SyncLock
-
-        Dim conexion As New Conexion
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Dim visitados As New HashSet(Of Integer)()
-                If Not CargarArbolEnUnViaje(nodo, cnx, 2, visitados) Then
-                    CargarHijosConConexion(nodo, cnx, 2, visitados)
-                End If
-                If nodo.Name = "1" Then
-                    Dim clon As TreeNode = DirectCast(nodo.Clone(), TreeNode)
-                    SyncLock _cacheLock
-                        _cacheRaizTodos = clon
-                    End SyncLock
-                End If
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Hijos Todos los Nodos")
-        End Try
+        CargarArbolPorModo(nodo, 2, "Cargar Hijos Todos los Nodos")
     End Sub
 
     Public Sub CRG_NODO_MANT_SI(ByRef nodo As TreeNode)
-        If nodo Is Nothing Then Exit Sub
-
-        SyncLock _cacheLock
-            If nodo.Name = "1" AndAlso _cacheRaizMantSi IsNot Nothing Then
-                CopiarHijos(_cacheRaizMantSi, nodo)
-                Exit Sub
-            End If
-        End SyncLock
-
-        Dim conexion As New Conexion
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Dim visitados As New HashSet(Of Integer)()
-                If Not CargarArbolEnUnViaje(nodo, cnx, 3, visitados) Then
-                    CargarHijosConConexion(nodo, cnx, 3, visitados)
-                End If
-                If nodo.Name = "1" Then
-                    Dim clon As TreeNode = DirectCast(nodo.Clone(), TreeNode)
-                    SyncLock _cacheLock
-                        _cacheRaizMantSi = clon
-                    End SyncLock
-                End If
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Hijos con Mantención")
-        End Try
-    End Sub
-
-    Public Sub CrgArbol(ByRef DS As DataSet)
-        Dim conexion As New Conexion
-
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using DA As New SqlDataAdapter("CRG_ARBOL_COMPLETO", cnx)
-                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                    DA.Fill(DS)
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Arbol")
-        End Try
+        CargarArbolPorModo(nodo, 3, "Cargar Hijos con Mantención")
     End Sub
 
     Public Sub CRG_TAREAS_NODO(ByVal id_nodo_padre As String, ByVal tipo_mp As String, ByRef DS As DataSet)
@@ -381,30 +502,6 @@ Public Class Nodo
             RegistroErrores.MostrarYRegistrar(ex, "Cr Tarea Nodo")
         End Try
     End Sub
-
-    Public Function BuscarIdNodo(ByVal desc_nodo As String) As String
-        Dim conexion As New Conexion
-        Dim id_nodo As String = ""
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using com As New SqlCommand("BUSCAR_NODO_X_NOMBRE", cnx)
-                    com.CommandType = CommandType.StoredProcedure
-                    com.Parameters.AddWithValue("@nombre_nodo", If(desc_nodo, String.Empty))
-
-                    Using DR As SqlDataReader = com.ExecuteReader
-                        If DR.Read() AndAlso Not IsDBNull(DR(0)) Then
-                            id_nodo = DR(0).ToString()
-                        End If
-                    End Using
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Buscar ID Nodo")
-        End Try
-
-        Return id_nodo
-    End Function
 
     Public Function NUEVO_ID_NODO() As String
         Dim conexion As New Conexion
@@ -429,9 +526,13 @@ Public Class Nodo
     End Function
 
     Public Sub IngNodo(ByVal id_nodo As String, ByVal nodo_padre As String, ByVal desc_nodo As String, ByVal nivel As String, ByVal estado_nodo As Boolean, ByVal cod_rmes As String, ByVal sesion As String, ByVal fecha_instalacion As DateTime, ByVal prioridad As String, ByVal cod_sap As String, ByVal aplica_mant As Boolean, ByVal grupo As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoNodos) Then
+            resp = "No posee permisos para ingresar nodos."
+            Exit Sub
+        End If
+        Dim conexion As New Conexion
         Dim idNodoInt, nodoPadreInt, nivelInt, prioInt As Integer
         If Not Integer.TryParse(If(id_nodo, String.Empty).Trim(), idNodoInt) OrElse
            Not Integer.TryParse(If(nodo_padre, String.Empty).Trim(), nodoPadreInt) OrElse
@@ -452,18 +553,18 @@ Public Class Nodo
 
                     com.Parameters.AddWithValue("@id_nodo", idNodoInt)
                     com.Parameters.AddWithValue("@nodo_padre", nodoPadreInt)
-                    com.Parameters.AddWithValue("@desc_nodo", If(desc_nodo, String.Empty))
+                    com.Parameters.AddWithValue("@desc_nodo", If(desc_nodo, String.Empty).Trim())
                     com.Parameters.AddWithValue("@nivel", nivelInt)
                     com.Parameters.AddWithValue("@estado_nodo", estado_nodo)
-                    com.Parameters.AddWithValue("@cod_rmes", If(cod_rmes, String.Empty))
-                    com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty))
+                    com.Parameters.AddWithValue("@cod_rmes", If(cod_rmes, String.Empty).Trim())
+                    com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
                     com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
                     Utilitarios.AgregarParametroFecha(com, "@fecha_instalacion", fecha_instalacion)
                     Utilitarios.AgregarParametroFecha(com, "@fecha_creacion", DateTime.Today)
                     com.Parameters.AddWithValue("@prioridad", prioInt)
-                    com.Parameters.AddWithValue("@codigo_sap", If(cod_sap, String.Empty))
+                    com.Parameters.AddWithValue("@codigo_sap", If(cod_sap, String.Empty).Trim())
                     com.Parameters.AddWithValue("@aplica_mantencion", aplica_mant)
-                    com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty))
+                    com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty).Trim())
 
                     Using DR As SqlDataReader = com.ExecuteReader
                         If DR.Read() Then
@@ -537,9 +638,13 @@ Public Class Nodo
     End Function
 
     Public Sub UpdNodo(ByVal id_nodo As String, ByVal nodo_padre As String, ByVal desc_nodo As String, ByVal nivel As String, ByVal estado_nodo As Boolean, ByVal cod_rmes As String, ByVal sesion As String, ByVal fecha_instalacion As DateTime, ByVal prioridad As String, ByVal cod_sap As String, ByVal aplica_mant As Boolean, ByVal grupo As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoNodos) Then
+            resp = "No posee permisos para actualizar nodos."
+            Exit Sub
+        End If
+        Dim conexion As New Conexion
         Dim idNodoInt, nodoPadreInt, nivelInt, prioInt As Integer
         If Not Integer.TryParse(If(id_nodo, String.Empty).Trim(), idNodoInt) OrElse
            Not Integer.TryParse(If(nodo_padre, String.Empty).Trim(), nodoPadreInt) OrElse
@@ -627,50 +732,6 @@ Public Class Nodo
         Return respuesta
     End Function
 
-    Public Sub AutocompletadoArbol(ByRef txt_desc_nodo As TextBox)
-        If txt_desc_nodo Is Nothing Then Exit Sub
-
-        Dim fuente As AutoCompleteStringCollection = Nothing
-        SyncLock _cacheLock
-            fuente = _cacheAutocompletado
-        End SyncLock
-
-        If fuente Is Nothing Then
-            Dim conexion As New Conexion
-            Dim datos As New AutoCompleteStringCollection
-
-            Try
-                Using cnx As New SqlConnection
-                    conexion.Conectar(cnx)
-                    Using com As New SqlCommand("AUTOCOMPLETAR_ARBOL", cnx)
-                        com.CommandType = CommandType.StoredProcedure
-
-                        Using DR As SqlDataReader = com.ExecuteReader
-                            While DR.Read
-                                datos.Add(DR(0).ToString)
-                            End While
-                        End Using
-                    End Using
-                End Using
-                SyncLock _cacheLock
-                    If _cacheAutocompletado Is Nothing Then
-                        _cacheAutocompletado = datos
-                    End If
-                    fuente = _cacheAutocompletado
-                End SyncLock
-            Catch ex As Exception
-                RegistroErrores.MostrarYRegistrar(ex, "Autocompletado Arbol")
-                Exit Sub
-            End Try
-        End If
-
-        With txt_desc_nodo
-            .AutoCompleteMode = AutoCompleteMode.SuggestAppend
-            .AutoCompleteSource = AutoCompleteSource.CustomSource
-            .AutoCompleteCustomSource = fuente
-        End With
-    End Sub
-
     Public Function NuevoIdTareaNodo() As Integer
         Dim conexion As New Conexion
         Dim id_tarea As Integer = 0
@@ -696,9 +757,13 @@ Public Class Nodo
     End Function
 
     Public Sub IngTareaNodo(ByVal id_tarea As String, ByVal id_nodo As String, ByVal desc_tarea As String, ByVal tipo_mantencion As String, ByVal orden_despliegue As Integer, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoTareasMaquinas AndAlso Not Usuario.PermisoCambiarIdModTareas) Then
+            resp = "No posee permisos para guardar tareas de máquinas o módulos."
+            Exit Sub
+        End If
+        Dim conexion As New Conexion
         Dim idTareaInt, idNodoInt As Integer
         If Not Integer.TryParse(If(id_tarea, String.Empty).Trim(), idTareaInt) OrElse
            Not Integer.TryParse(If(id_nodo, String.Empty).Trim(), idNodoInt) Then
@@ -737,9 +802,13 @@ Public Class Nodo
     End Sub
 
     Public Sub DelTareaNodo(ByVal id_tarea As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
-        Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoTareasMaquinas) Then
+            resp = "No posee permisos para eliminar tareas de máquinas o módulos."
+            Exit Sub
+        End If
+        Dim conexion As New Conexion
         Dim idTareaInt As Integer
         If Not Integer.TryParse(If(id_tarea, String.Empty).Trim(), idTareaInt) Then
             cod_resp = -1
@@ -775,6 +844,7 @@ Public Class Nodo
     Public Shared Sub LimpiarResaltadoNodos(ByVal nodos As TreeNodeCollection)
         If nodos Is Nothing Then Exit Sub
         For Each n As TreeNode In nodos
+            If n.Name = NODO_CARGA_PENDIENTE_KEY Then Continue For
             If n.BackColor <> Color.Empty Then
                 n.BackColor = Color.Empty
             End If
@@ -789,9 +859,8 @@ Public Class Nodo
 
     Public Shared Sub SeleccionarNodoPorId(ByVal arbol As TreeView, ByVal idNodo As String, ByRef idNodoSelect As String)
         If arbol Is Nothing OrElse String.IsNullOrEmpty(idNodo) Then Exit Sub
-        Dim nodo_finded() As TreeNode = arbol.Nodes.Find(idNodo, True)
-        If nodo_finded IsNot Nothing AndAlso nodo_finded.Length > 0 Then
-            Dim objetivo As TreeNode = nodo_finded(0)
+        Dim objetivo As TreeNode = MaterializarNodoPorId(arbol, idNodo)
+        If objetivo IsNot Nothing Then
             LimpiarResaltadoNodos(arbol.Nodes)
             objetivo.EnsureVisible()
             arbol.SelectedNode = objetivo
@@ -821,6 +890,7 @@ Public Class Nodo
         Dim opts As Globalization.CompareOptions = Globalization.CompareOptions.IgnoreCase Or Globalization.CompareOptions.IgnoreNonSpace
 
         For Each n As TreeNode In nodos
+            If n.Name = NODO_CARGA_PENDIENTE_KEY Then Continue For
             If n.Name <> "1" Then
                 Dim idx As Integer = comp.IndexOf(n.Text, termino, opts)
                 If idx = 0 Then
@@ -841,13 +911,17 @@ Public Class Nodo
     ''' </summary>
     Public Sub BuscarYSeleccionarNodoArbol(ByVal arbol As TreeView, ByVal txtBuscar As TextBox, ByVal e As KeyEventArgs, ByRef idNodoSelect As String, ByRef nodoAnterior As String, Optional ByVal opcionSql As Integer = 2)
         If arbol Is Nothing OrElse txtBuscar Is Nothing Then Exit Sub
+        Utilitarios.ConfigurarTreeViewModerno(arbol)
 
         If e IsNot Nothing Then
             If e.KeyCode <> Keys.Enter AndAlso e.KeyCode <> Keys.Down AndAlso e.KeyCode <> Keys.Escape Then
                 Exit Sub
             End If
             If e.KeyCode = Keys.Escape Then
-                txtBuscar.Clear()
+                If txtBuscar.TextLength > 0 Then
+                    txtBuscar.Clear()
+                    Exit Sub
+                End If
             End If
         End If
 
@@ -856,8 +930,9 @@ Public Class Nodo
             txtBuscar.BackColor = Color.White
             txtBuscar.ForeColor = Utilitarios.ColorTextoPrincipal
             LimpiarResaltadoNodos(arbol.Nodes)
-            arbol.SelectedNode = Nothing
-            idNodoSelect = ""
+            If arbol.SelectedNode IsNot Nothing Then
+                arbol.SelectedNode.BackColor = Utilitarios.ColorSeleccion
+            End If
             nodoAnterior = ""
             arbol.Invalidate()
             Exit Sub
@@ -865,7 +940,14 @@ Public Class Nodo
 
         Dim prefijos As New List(Of TreeNode)()
         Dim contenidos As New List(Of TreeNode)()
-        BuscarNodosCoincidentes(arbol.Nodes, termino, prefijos, contenidos)
+        Dim modo As Integer = ResolverModoDeArbol(arbol, opcionSql)
+        Dim cacheRoot As TreeNode = ObtenerRaizCache(modo)
+
+        If cacheRoot IsNot Nothing Then
+            BuscarNodosCoincidentes(cacheRoot.Nodes, termino, prefijos, contenidos)
+        Else
+            BuscarNodosCoincidentes(arbol.Nodes, termino, prefijos, contenidos)
+        End If
 
         Dim coincidencias As New List(Of TreeNode)(prefijos.Count + contenidos.Count)
         coincidencias.AddRange(prefijos)
@@ -875,65 +957,56 @@ Public Class Nodo
         If coincidencias.Count = 0 Then
             Dim idSql As String = BuscarIdNodoLike(termino & "%", opcionSql)
             If Not String.IsNullOrEmpty(idSql) Then
-                Dim encontrados() As TreeNode = arbol.Nodes.Find(idSql, True)
-                If encontrados.Length > 0 Then
-                    coincidencias.AddRange(encontrados)
+                If cacheRoot IsNot Nothing Then
+                    Dim nc As TreeNode = ObtenerNodoCachePorId(idSql, modo)
+                    If nc IsNot Nothing Then coincidencias.Add(nc)
+                End If
+                If coincidencias.Count = 0 Then
+                    Dim mat As TreeNode = MaterializarNodoPorId(arbol, idSql, modo)
+                    If mat IsNot Nothing Then coincidencias.Add(mat)
                 End If
             End If
         End If
 
         If coincidencias.Count > 0 Then
-            ' Fondo turquesa suave corporativo indicando coincidencia encontrada
             txtBuscar.BackColor = Utilitarios.ColorFondoFoco
             txtBuscar.ForeColor = Utilitarios.ColorTextoPrincipal
-            Dim elegido As TreeNode = coincidencias(0)
+            Dim elegidoRef As TreeNode = coincidencias(0)
 
             If e IsNot Nothing AndAlso (e.KeyCode = Keys.Enter OrElse e.KeyCode = Keys.Down) AndAlso arbol.SelectedNode IsNot Nothing Then
-                Dim idxActual As Integer = coincidencias.IndexOf(arbol.SelectedNode)
+                Dim selId As String = arbol.SelectedNode.Name
+                Dim idxActual As Integer = coincidencias.FindIndex(Function(c) String.Equals(c.Name, selId, StringComparison.OrdinalIgnoreCase))
                 If idxActual >= 0 Then
-                    elegido = coincidencias((idxActual + 1) Mod coincidencias.Count)
+                    elegidoRef = coincidencias((idxActual + 1) Mod coincidencias.Count)
                 End If
             End If
 
-            ' Limpiar resaltados anteriores
-            LimpiarResaltadoNodos(arbol.Nodes)
+            arbol.BeginUpdate()
+            Dim elegido As TreeNode = Nothing
+            Try
+                LimpiarResaltadoNodos(arbol.Nodes)
+                Dim maxMaterializar As Integer = Math.Min(30, coincidencias.Count)
+                For i As Integer = 0 To maxMaterializar - 1
+                    Dim cNode As TreeNode = If(cacheRoot IsNot Nothing, MaterializarNodoPorId(arbol, coincidencias(i).Name, modo), coincidencias(i))
+                    If cNode IsNot Nothing Then
+                        cNode.BackColor = Utilitarios.ColorBotonHover
+                        cNode.ForeColor = Utilitarios.ColorPrimario
+                    End If
+                Next
 
-            ' 1. Resaltar TODAS las ramas/nodos coincidentes con el tono turquesa suave de la paleta
-            For Each cNode As TreeNode In coincidencias
-                cNode.BackColor = Utilitarios.ColorBotonHover
-                cNode.ForeColor = Utilitarios.ColorPrimario
-            Next
-
-            ' 2. Destacar prominentemente el nodo ACTIVO seleccionado con el color principal de la paleta
-            elegido.EnsureVisible()
-            arbol.SelectedNode = elegido
-            elegido.BackColor = Utilitarios.ColorPrimario
-            elegido.ForeColor = Color.White
-            idNodoSelect = elegido.Name
-            nodoAnterior = elegido.Name
-
-            ' Asegurar selección robusta mediante BeginInvoke cuando el árbol tiene foco o procesa eventos de mouse
-            If arbol.IsHandleCreated Then
-                Dim targetNode As TreeNode = elegido
-                Dim todasCoincidencias As New List(Of TreeNode)(coincidencias)
-                Dim aplicar As MethodInvoker = Sub()
-                                                   If Not arbol.IsDisposed AndAlso targetNode IsNot Nothing AndAlso targetNode.TreeView Is arbol Then
-                                                       LimpiarResaltadoNodos(arbol.Nodes)
-                                                       For Each cNode As TreeNode In todasCoincidencias
-                                                           If cNode.TreeView Is arbol Then
-                                                               cNode.BackColor = Utilitarios.ColorBotonHover
-                                                               cNode.ForeColor = Utilitarios.ColorPrimario
-                                                           End If
-                                                       Next
-                                                       targetNode.EnsureVisible()
-                                                       arbol.SelectedNode = targetNode
-                                                       targetNode.BackColor = Utilitarios.ColorPrimario
-                                                       targetNode.ForeColor = Color.White
-                                                       arbol.Invalidate()
-                                                   End If
-                                               End Sub
-                arbol.BeginInvoke(aplicar)
-            End If
+                elegido = If(cacheRoot IsNot Nothing, MaterializarNodoPorId(arbol, elegidoRef.Name, modo), elegidoRef)
+                If elegido IsNot Nothing Then
+                    elegido.EnsureVisible()
+                    arbol.SelectedNode = elegido
+                    elegido.BackColor = Utilitarios.ColorPrimario
+                    elegido.ForeColor = Color.White
+                    idNodoSelect = elegido.Name
+                    nodoAnterior = elegido.Name
+                End If
+            Finally
+                arbol.EndUpdate()
+            End Try
+            arbol.Invalidate()
         Else
             LimpiarResaltadoNodos(arbol.Nodes)
             txtBuscar.BackColor = Utilitarios.ColorErrorInput

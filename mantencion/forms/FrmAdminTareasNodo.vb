@@ -10,7 +10,16 @@ Public Class FrmAdminTareasNodo
         Return cell.Value.ToString().Trim()
     End Function
 
+    Private Shared Function TienePermisoTareasNodo() As Boolean
+        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoTareasMaquinas OrElse principal.TareasMaquinasToolStripMenuItem.Enabled)
+    End Function
+
     Private Sub FrmAdminTareasNodo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoTareasNodo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar tareas de máquinas o módulos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
@@ -26,7 +35,7 @@ Public Class FrmAdminTareasNodo
             arbol6.Nodes.Add(nodoRaiz)
             arbol6.EndUpdate()
             MP.CrgCmbTipoMp(cmbTipoMP)
-            btnCambiarIDMod.Visible = Usuario.PermisoCambiarIdModTareas
+            btnCambiarIDMod.Visible = Usuario.EsAdministrador OrElse Usuario.PermisoCambiarIdModTareas
             Utilitarios.AplicarTemaModerno(Me)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Tareas de Nodos/Máquinas (Carga Inicial)", True, Me)
@@ -44,9 +53,16 @@ Public Class FrmAdminTareasNodo
     End Sub
 
     Private Sub btnNuevaTarea_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnNuevaTarea.Click
+        If Not TienePermisoTareasNodo() Then
+            MessageBox.Show(Me, "No posee permisos para crear tareas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Try
             Dim nodo As New Nodo
             txtIdTarea.Text = nodo.NuevoIdTareaNodo.ToString()
+            If String.IsNullOrWhiteSpace(txtIdModulo.Text) AndAlso arbol6.SelectedNode IsNot Nothing Then
+                txtIdModulo.Text = arbol6.SelectedNode.Name
+            End If
             txtDescTarea.ResetText()
             txtOrdenDespliegue.ResetText()
             If cmbTipoMP.Items.Count > 0 Then cmbTipoMP.SelectedIndex = 0
@@ -57,6 +73,10 @@ Public Class FrmAdminTareasNodo
     End Sub
 
     Private Sub btnGuardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardar.Click
+        If Not TienePermisoTareasNodo() Then
+            MessageBox.Show(Me, "No posee permisos para guardar tareas de máquinas o módulos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim ordenDespliegue As Integer = 0
         If String.IsNullOrWhiteSpace(txtIdTarea.Text) OrElse String.IsNullOrWhiteSpace(txtDescTarea.Text) OrElse String.IsNullOrWhiteSpace(txtOrdenDespliegue.Text) Then
             MessageBox.Show(Me, "Debe generar el código de la tarea e ingresar su descripción.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
@@ -84,7 +104,8 @@ Public Class FrmAdminTareasNodo
                 grillaTareasNodo.DataSource = Nothing
                 grillaTareasNodo.Columns.Clear()
                 DST_TN.Tables.Clear()
-                nodo.CRG_TAREAS_NODO(id_nodo_select, cmbTipoMP.Text, DST_TN)
+                Dim nodoFiltro As String = If(String.IsNullOrWhiteSpace(id_nodo_select), txtIdModulo.Text.Trim(), id_nodo_select)
+                nodo.CRG_TAREAS_NODO(nodoFiltro, cmbTipoMP.Text, DST_TN)
                 If DST_TN.Tables.Count > 0 Then
                     grillaTareasNodo.DataSource = DST_TN.Tables(0)
                     formato_grid.grillasTareasNodo(grillaTareasNodo)
@@ -92,8 +113,8 @@ Public Class FrmAdminTareasNodo
                 End If
                 txtIdTarea.ResetText()
                 txtDescTarea.ResetText()
-                txtIdModulo.ResetText()
                 txtOrdenDespliegue.ResetText()
+                txtIdModulo.Text = If(arbol6.SelectedNode IsNot Nothing, arbol6.SelectedNode.Name, id_nodo_select)
                 form_limpio = True
             ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -129,6 +150,10 @@ Public Class FrmAdminTareasNodo
     End Sub
 
     Private Sub btnElimTarea_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnElimTarea.Click
+        If Not TienePermisoTareasNodo() Then
+            MessageBox.Show(Me, "No posee permisos para eliminar tareas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(txtIdTarea.Text) Then
             MessageBox.Show(Me, "Debe seleccionar una tarea antes de eliminar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub
@@ -160,6 +185,8 @@ Public Class FrmAdminTareasNodo
                 End If
                 txtIdTarea.ResetText()
                 txtDescTarea.ResetText()
+                txtOrdenDespliegue.ResetText()
+                txtIdModulo.Text = If(arbol6.SelectedNode IsNot Nothing, arbol6.SelectedNode.Name, id_nodo_select)
                 form_limpio = True
             ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -274,6 +301,16 @@ Public Class FrmAdminTareasNodo
             If actualizadas = 0 AndAlso Not huboError Then
                 MessageBox.Show(Me, "Seleccione al menos una tarea marcando su casilla antes de aplicar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             ElseIf Not huboError Then
+                Dim formato_grid As New FormatoGrillas
+                grillaTareasNodo.DataSource = Nothing
+                grillaTareasNodo.Columns.Clear()
+                DST_TN.Tables.Clear()
+                nodo.CRG_TAREAS_NODO(id_nodo_select, cmbTipoMP.Text, DST_TN)
+                If DST_TN.Tables.Count > 0 Then
+                    grillaTareasNodo.DataSource = DST_TN.Tables(0)
+                    formato_grid.grillasTareasNodo(grillaTareasNodo)
+                    Utilitarios.AjustarColumnasGrilla(grillaTareasNodo)
+                End If
                 MessageBox.Show(Me, ultimoMsg, "Tareas Nodo", MessageBoxButtons.OK, MessageBoxIcon.Information)
             ElseIf Not String.IsNullOrWhiteSpace(ultimoMsg) Then
                 MessageBox.Show(Me, ultimoMsg, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning)
