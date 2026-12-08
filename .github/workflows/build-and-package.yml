@@ -122,7 +122,7 @@ jobs:
 
       - name: 6B. Compuerta de Pruebas Automatizadas (xUnit Offline Gate)
         run: |
-          dotnet test mantencion.sln -c Release --no-build --filter "Category!=RequiresSqlServer" --nologo --logger "console;verbosity=detailed"
+          dotnet test mantencion.sln -c Release --no-build --filter "Category!=RequiresSqlServer" --nologo --blame-hang --blame-hang-timeout 60s --logger "console;verbosity=detailed"
 
       - name: 7. Publicar Aplicación Autocontenida (Self-Contained win-x64)
         run: |

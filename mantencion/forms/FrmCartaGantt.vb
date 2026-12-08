@@ -22,6 +22,7 @@ Public Class FrmCartaGantt
     Private _sincronizandoScroll As Boolean = False
     Private _sincronizandoSeleccion As Boolean = False
     Private _cargandoControles As Boolean = False
+    Private _consultarTareasEnBd As Boolean = True
     Private _escalaDiaPx As Integer = 56
     Private _idNodoContexto As Integer = 1
     Private _fechaBaseDesde As DateTime = DateTime.Today
@@ -236,9 +237,10 @@ Public Class FrmCartaGantt
         End Try
     End Sub
 
-    Public Sub EstablecerDatosGantt(ByVal registros As List(Of RegistroCicloGantt), Optional ByVal idNodoContexto As Integer = 1)
+    Public Sub EstablecerDatosGantt(ByVal registros As List(Of RegistroCicloGantt), Optional ByVal idNodoContexto As Integer = 1, Optional ByVal consultarTareasEnBd As Boolean = True)
         _todosLosCiclos = If(registros IsNot Nothing, registros, New List(Of RegistroCicloGantt)())
         If idNodoContexto > 0 Then _idNodoContexto = idNodoContexto
+        _consultarTareasEnBd = consultarTareasEnBd
         LimpiarCacheTareas()
 
         _cargandoControles = True
@@ -588,7 +590,7 @@ Public Class FrmCartaGantt
                                                    reg.FechaInicio, reg.FechaTermino, reg.Duracion)
         lblDetalleObsCompleta.Text = "Observación: " & If(String.IsNullOrWhiteSpace(reg.Observacion), "(Sin observación registrada)", reg.Observacion)
 
-        If reg.IdMant <= 0 OrElse reg.IdCiclo <= 0 Then
+        If Not _consultarTareasEnBd OrElse reg.IdMant <= 0 OrElse reg.IdCiclo <= 0 Then
             dgvTareasCicloDetalle.DataSource = Nothing
             Exit Sub
         End If

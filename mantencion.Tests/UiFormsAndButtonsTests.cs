@@ -232,7 +232,7 @@ namespace mantencion.Tests
                 using var gForm = new mantencion.FrmCartaGantt();
                 gForm.StartPosition = FormStartPosition.Manual;
                 gForm.Location = new Point(-4000, -4000);
-                gForm.EstablecerDatosGantt(regs, 2558);
+                gForm.EstablecerDatosGantt(regs, 2558, consultarTareasEnBd: false);
                 gForm.Show();
                 Application.DoEvents();
 
