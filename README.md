@@ -85,7 +85,7 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 | Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.89 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe) |
+| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.91 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe) |
 | 📦 **Paquete Portable Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip) |
 | 🛠️ **Compilación Debug (Símbolos `.pdb`)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` | [⬇️ **Descargar Debug (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip) |
 
@@ -94,9 +94,9 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `46,022,877 bytes` | `85D62DB821AEA302799933213FCAB1DE524AD53F26C081EBE810F25E208FDB51` |
-| `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,830,886 bytes` | `6FC5AD99F03D91BF1DF042B767AE090B68462F32E7FCE531527E7F069050EBA6` |
-| `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `38,660,688 bytes` | `BABF7367FCDAA571BB6C576DE7F084AD1FEE07D68E2F11C0DE7A6AA7EE6B4DCE` |
+| `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `46,040,916 bytes` | `F4E37D2EE0A86F33C1B7108C72DA57B48251AEAF5047C222B9DEB1AE7BAE9B6C` |
+| `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,830,800 bytes` | `BE0BE86D70B006980A8123CA258204CB13C9F07572B79A83C0F1673B0644EA84` |
+| `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `38,660,409 bytes` | `2D1E7A36919677AE656874781FFDA928571C0B2BF87B7D4F1366566E7A6EBBD9` |
 
 También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.5`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5).
 

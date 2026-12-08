@@ -43,9 +43,9 @@ El proyecto compila en **Debug y Release sin errores ni advertencias de código*
 
 | Modalidad | Archivo | Tamaño | SHA-256 | Requisitos |
 | :--- | :--- | :---: | :--- | :--- |
-| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.89 MB` (`46,022,877 bytes`) | `85D62DB821AEA302799933213FCAB1DE524AD53F26C081EBE810F25E208FDB51` | Ninguno (`.NET 11` embebido) |
-| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` (`61,830,886 bytes`) | `6FC5AD99F03D91BF1DF042B767AE090B68462F32E7FCE531527E7F069050EBA6` | Ninguno (`.NET 11` embebido) |
-| **Compilación Debug (Símbolos PDB)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` (`38,660,688 bytes`) | `BABF7367FCDAA571BB6C576DE7F084AD1FEE07D68E2F11C0DE7A6AA7EE6B4DCE` | `.NET 11` Desktop Runtime x64 |
+| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.91 MB` (`46,040,916 bytes`) | `F4E37D2EE0A86F33C1B7108C72DA57B48251AEAF5047C222B9DEB1AE7BAE9B6C` | Ninguno (`.NET 11` embebido) |
+| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` (`61,830,800 bytes`) | `BE0BE86D70B006980A8123CA258204CB13C9F07572B79A83C0F1673B0644EA84` | Ninguno (`.NET 11` embebido) |
+| **Compilación Debug (Símbolos PDB)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` (`38,660,409 bytes`) | `2D1E7A36919677AE656874781FFDA928571C0B2BF87B7D4F1366566E7A6EBBD9` | `.NET 11` Desktop Runtime x64 |
 
 Verificación rápida en PowerShell:
 ```powershell
