@@ -73,7 +73,7 @@ LZMANumBlockThreads=4
 
 ; Directorio y nombre de salida del instalador
 OutputDir=Instalador
-OutputBaseFilename=Instalador_Sistema_Mantencion_v{#MyAppVersion}
+OutputBaseFilename=Sistema_Mantencion_v{#MyAppVersion}_SETUP_ZERO_DEPENDENCIES
 
 ; Permisos de ejecución (permite instalar en C:\Temp sin exigir privilegios de administrador)
 PrivilegesRequired=lowest

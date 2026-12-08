@@ -1,7 +1,7 @@
 # Arquitectura y Documentación Técnica
 
 **Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (División de Mantención Industrial)  
-**Plataforma:** Microsoft **.NET 11** (Windows Desktop WinForms, distribución autocontenida `x64` Zero-Dependency para Windows 10 y Windows 11) + **Inno Setup 7** + **Paquete Portable (`.zip`)**.
+**Plataforma:** Microsoft **.NET 11** (Windows Desktop WinForms, distribución autocontenida `x64` Zero-Dependency para Windows 10 y Windows 11) + **Inno Setup 7** + **Paquete Portable Zero-Dependency (`.zip`)** + **Compilación Debug con `.pdb` (`.zip`)**.
 
 ---
 
@@ -36,7 +36,7 @@ flowchart TD
 - **Autenticación y Sesión:** Validación de credenciales corporativas y registro de estado de sesión en memoria, limpiado por completo al cerrar sesión.
 - **Protección de Credenciales (DPAPI Aislado y TLS):** Las configuraciones de conexión personalizadas se almacenan cifradas mediante **Windows DPAPI** (`ProtectedData`, alcance por usuario actual) en archivo dedicado (`conexion_servidor.dpapi.cfg`) para evitar conflictos con ejecuciones heredadas, preservando explícitamente los parámetros TLS sin degradación silenciosa.
 - **Permisos Granulares (`21` permisos) y Guardas Fail-Closed:** Control independiente por módulo y operación crítica con validación de perfil **Administrador** y permisos específicos tanto en navegación como directamente dentro de los eventos críticos de formulario (conectividad, usuarios/perfiles, personal, auditoría, órdenes de trabajo y mantenciones preventivas), denegando acceso por defecto (`fail-closed`) si no existe sesión autenticada.
-- **Compilación Estricta sin Supresiones:** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con **0 errores y 0 advertencias reales**, libre de `BinaryFormatter` y paquetes obsoletos.
+- **Compilación Estricta sin Supresiones y Pruebas `xUnit` (`mantencion.Tests`):** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con `-p:NoWarn=""` logrando **0 errores y 0 advertencias** (manteniendo únicamente `NoWarn="NU1701"` justificado a nivel de paquete en `MicrosoftOfficeCore 15.0.0` requerido por Excel Interop en `.NET 11`). El proyecto **`mantencion.Tests`** ejecuta pruebas unitarias, de seguridad fail-closed, DPAPI, CLI e UI/UX offline en CI y pruebas de integración SQL en entorno local.
 
 ### 2.3 Control Centralizado de Versionado y Modo Portable
 - El número de versión corporativo (`YYYY.M.P`) se mantiene en una única fuente (`VERSION.txt` en la raíz del repositorio).

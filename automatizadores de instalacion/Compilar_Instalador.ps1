@@ -1,8 +1,9 @@
 ﻿<#
 .SYNOPSIS
-    Script automatizado para compilar la solución (.NET 11) y generar únicamente:
-      1. Instalador Windows Zero-Dependency (.exe) con Inno Setup 7
-      2. Paquete Portable Zero-Dependency (.zip) listo para descomprimir y ejecutar
+    Script automatizado para compilar, validar pruebas (.NET 11) y generar 3 distribuciones:
+      1. Paquete Debug con símbolos PDB (.zip)
+      2. Paquete Portable Zero-Dependency (.zip)
+      3. Instalador Windows Zero-Dependency (.exe) con Inno Setup 7
     Sistema de Gestión Departamento Mantención — Cambiaso Hnos. S.A.C.
 #>
 
@@ -10,7 +11,8 @@
 param(
     [string]$NuevaVersion,
     [switch]$IncrementarPatch,
-    [switch]$IncrementarMinor
+    [switch]$IncrementarMinor,
+    [switch]$RunLiveDbTests
 )
 
 $ErrorActionPreference = "Stop"
@@ -84,14 +86,26 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 foreach ($cfg in @("Debug", "Release")) {
-    & $dotnetExe build $slnPath -c $cfg --no-restore --no-incremental --nologo -v m
+    & $dotnetExe build $slnPath -c $cfg --no-restore --no-incremental --nologo -p:NoWarn="" -v m
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] La compilación ($cfg) falló con código $LASTEXITCODE." -ForegroundColor Red
         exit $LASTEXITCODE
     }
 }
 
-Write-Host "[2/5] Publicando y depurando aplicación autocontenida (Self-Contained win-x64)..." -ForegroundColor Yellow
+# 1B. Compuerta de Pruebas Automatizadas (bloquea empaquetado si falla cualquier prueba)
+Write-Host "[2/6] Ejecutando suite de pruebas automatizadas (.NET 11 xUnit)..." -ForegroundColor Yellow
+if ($RunLiveDbTests) {
+    & $dotnetExe test $slnPath -c Release --no-build --nologo --logger "console;verbosity=normal"
+} else {
+    & $dotnetExe test $slnPath -c Release --no-build --filter "Category!=RequiresSqlServer" --nologo --logger "console;verbosity=normal"
+}
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERROR] Fallaron pruebas automatizadas (código $LASTEXITCODE). Empaquetado abortado." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
+
+Write-Host "[3/6] Publicando y depurando aplicación autocontenida (Self-Contained win-x64)..." -ForegroundColor Yellow
 
 if (Test-Path $publishDir) {
     Remove-Item $publishDir -Recurse -Force
@@ -172,8 +186,10 @@ $installerDir = Join-Path $rootDir "Instalador"
 if (-not (Test-Path $installerDir)) {
     New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
 }
+# Limpiar paquetes antiguos en Instalador conservando únicamente README.md
+Get-ChildItem -Path $installerDir -File | Where-Object { $_.Name -ne "README.md" } | Remove-Item -Force -ErrorAction SilentlyContinue
 
-Write-Host "[3/5] Compilando Instalador Windows con Inno Setup 7 ($iscc)..." -ForegroundColor Yellow
+Write-Host "[4/6] Compilando Instalador Windows Zero-Dependency con Inno Setup 7 ($iscc)..." -ForegroundColor Yellow
 $issScript = Join-Path $rootDir "Setup_Mantencion.iss"
 & $iscc $issScript
 if ($LASTEXITCODE -ne 0) {
@@ -181,9 +197,53 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-# 4. Generar Paquete Portable Zero-Dependency (.zip)
-Write-Host "[4/5] Generando Paquete Portable Zero-Dependency (.zip)..." -ForegroundColor Yellow
-$portableZipName = "Sistema_Mantencion_${tagVersion}_Portable_x64.zip"
+# 5. Generar Paquete Portable Zero-Dependency y Paquete Debug (.zip)
+Write-Host "[5/6] Generando Paquete Portable Zero-Dependency y Paquete Debug (.zip)..." -ForegroundColor Yellow
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+
+$debugZipName = "Sistema_Mantencion_${tagVersion}_DEBUG.zip"
+$debugZipPath = Join-Path $installerDir $debugZipName
+$debugStaging = Join-Path $rootDir "debug-staging"
+$debugFolder = Join-Path $debugStaging "Sistema_Mantencion_${tagVersion}_DEBUG"
+if (Test-Path $debugStaging) { Remove-Item $debugStaging -Recurse -Force }
+if (Test-Path $debugZipPath) { Remove-Item $debugZipPath -Force }
+New-Item -ItemType Directory -Path $debugFolder -Force | Out-Null
+
+$mainDebugDir = Join-Path $rootDir "mantencion\bin\Debug\net11.0-windows"
+$cfgDebugDir = Join-Path $rootDir "ConfigurarServidor\bin\Debug\net11.0-windows"
+Copy-Item -Path (Join-Path $mainDebugDir "*") -Destination $debugFolder -Recurse -Force
+Copy-Item -Path (Join-Path $cfgDebugDir "*") -Destination $debugFolder -Recurse -Force
+$dbgRuntimes = Join-Path $debugFolder "runtimes"
+if (Test-Path $dbgRuntimes) {
+    Get-ChildItem -Path $dbgRuntimes -Directory | Where-Object { $_.Name -notin @("win", "win-x64") } | Remove-Item -Recurse -Force
+}
+foreach ($locale in @("cs", "de", "en", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant")) {
+    $locDir = Join-Path $debugFolder $locale
+    if (Test-Path $locDir) { Remove-Item $locDir -Recurse -Force }
+}
+$tplDebugDst = Join-Path $debugFolder "plantillas"
+if (-not (Test-Path $tplDebugDst)) { New-Item -ItemType Directory -Path $tplDebugDst -Force | Out-Null }
+Copy-Item -Path (Join-Path $rootDir "mantencion\plantillas\*.xls") -Destination $tplDebugDst -Force
+Copy-Item -Path (Join-Path $rootDir "mantencion\icons\app_icon.ico") -Destination $debugFolder -Force
+$leemeDebug = @"
+Sistema de Gestión Departamento Mantención — $tagVersion (Compilación DEBUG con símbolos .PDB)
+Cambiaso Hnos. S.A.C. — División de Mantención Industrial
+
+CONTENIDO Y USO DE DIAGNÓSTICO:
+1. Incluye ejecutables, bibliotecas ensambladas Debug, símbolos de depuración (*.pdb), plantillas Excel y Configurar Servidor SQL.exe.
+2. Requiere Microsoft .NET 11 Desktop Runtime (x64) instalado en el equipo de diagnóstico/desarrollo.
+3. Para uso en equipos de usuario final sin dependencias previas utilice el Instalador SETUP o el Paquete PORTABLE_ZERO_DEPENDENCIES.
+"@
+Set-Content -Path (Join-Path $debugFolder "LEEME_DEBUG.txt") -Value $leemeDebug -Encoding UTF8
+[System.IO.Compression.ZipFile]::CreateFromDirectory(
+    $debugStaging,
+    $debugZipPath,
+    [System.IO.Compression.CompressionLevel]::SmallestSize,
+    $false
+)
+Remove-Item $debugStaging -Recurse -Force
+
+$portableZipName = "Sistema_Mantencion_${tagVersion}_PORTABLE_ZERO_DEPENDENCIES.zip"
 $portableZipPath = Join-Path $installerDir $portableZipName
 $stagingRoot = Join-Path $rootDir "portable-staging"
 $portableFolder = Join-Path $stagingRoot "Sistema_Mantencion_${tagVersion}_Portable"
@@ -214,7 +274,6 @@ USO RÁPIDO (ZERO-DEPENDENCY):
 "@
 Set-Content -Path (Join-Path $portableFolder "LEEME_PORTABLE.txt") -Value $leemePortable -Encoding UTF8
 
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(
     $stagingRoot,
     $portableZipPath,
@@ -223,8 +282,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 )
 Remove-Item $stagingRoot -Recurse -Force
 
-# 5. Verificación final y checksums SHA-256 (Instalador + Portable)
-$outputExe = Join-Path $installerDir "Instalador_Sistema_Mantencion_$tagVersion.exe"
+# 6. Verificación final y checksums SHA-256 (Debug + Portable + Setup)
+$outputExe = Join-Path $installerDir "Sistema_Mantencion_${tagVersion}_SETUP_ZERO_DEPENDENCIES.exe"
 if (-not (Test-Path $outputExe)) {
     Write-Host "[ERROR] No se encontró el archivo instalador: $outputExe" -ForegroundColor Red
     exit 1
@@ -233,6 +292,14 @@ if (-not (Test-Path $portableZipPath)) {
     Write-Host "[ERROR] No se encontró el paquete portable: $portableZipPath" -ForegroundColor Red
     exit 1
 }
+if (-not (Test-Path $debugZipPath)) {
+    Write-Host "[ERROR] No se encontró el paquete debug: $debugZipPath" -ForegroundColor Red
+    exit 1
+}
+
+$dbgItem = Get-Item $debugZipPath
+$dbgHash = (Get-FileHash $debugZipPath -Algorithm SHA256).Hash
+$dbgSizeMb = [Math]::Round($dbgItem.Length / 1MB, 2)
 
 $exeItem = Get-Item $outputExe
 $exeHash = (Get-FileHash $outputExe -Algorithm SHA256).Hash
@@ -249,23 +316,30 @@ Fecha Generación: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
 Algoritmo: SHA-256
 
-[Instalador Windows]
-Archivo: $($exeItem.Name)
-Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
-Hash: $exeHash
+[Compilación Debug]
+Archivo: $($dbgItem.Name)
+Tamaño: $dbgSizeMb MB ($($dbgItem.Length) bytes)
+Hash: $dbgHash
 
-[Paquete Portable]
+[Paquete Portable Zero-Dependency]
 Archivo: $($zipItem.Name)
 Tamaño: $zipSizeMb MB ($($zipItem.Length) bytes)
 Hash: $zipHash
+
+[Instalador Windows Zero-Dependency]
+Archivo: $($exeItem.Name)
+Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
+Hash: $exeHash
 "@
 Set-Content -Path $checksumsPath -Value $info -Encoding UTF8
 
 Write-Host ""
-Write-Host "[5/5] Instalador y Paquete Portable generados exitosamente!" -ForegroundColor Green
+Write-Host "[6/6] Las 3 distribuciones fueron generadas y validadas exitosamente!" -ForegroundColor Green
 Write-Host "       Versión    : $tagVersion ($fileVersion)" -ForegroundColor White
-Write-Host "       Instalador : $($exeItem.Name) ($exeSizeMb MB · $($exeItem.Length) bytes)" -ForegroundColor White
-Write-Host "       SHA-256    : $exeHash" -ForegroundColor Yellow
+Write-Host "       Debug ZIP  : $($dbgItem.Name) ($dbgSizeMb MB · $($dbgItem.Length) bytes)" -ForegroundColor White
+Write-Host "       SHA-256    : $dbgHash" -ForegroundColor Yellow
 Write-Host "       Portable   : $($zipItem.Name) ($zipSizeMb MB · $($zipItem.Length) bytes)" -ForegroundColor White
 Write-Host "       SHA-256    : $zipHash" -ForegroundColor Yellow
+Write-Host "       Instalador : $($exeItem.Name) ($exeSizeMb MB · $($exeItem.Length) bytes)" -ForegroundColor White
+Write-Host "       SHA-256    : $exeHash" -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan

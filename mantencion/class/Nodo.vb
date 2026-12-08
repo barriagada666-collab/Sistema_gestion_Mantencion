@@ -266,25 +266,6 @@ Public Class Nodo
         End Using
     End Sub
 
-    Public Function CRG_NODO(ByVal id_nodo As Integer) As DataSet
-        Dim ds_result As New DataSet
-        Dim conexion As New Conexion
-
-        Try
-            Using cnx As New SqlConnection
-                conexion.Conectar(cnx)
-                Using da As New SqlDataAdapter("CRG_NODOS_ACTIVOS", cnx)
-                    da.SelectCommand.CommandType = CommandType.StoredProcedure
-                    da.SelectCommand.Parameters.AddWithValue("@nodo_padre", id_nodo)
-                    da.Fill(ds_result, "nodo")
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Cargar Nodo")
-        End Try
-        Return ds_result
-    End Function
-
     Private Sub CargarArbolPorModo(ByVal nodo As TreeNode, ByVal modo As Integer, ByVal contextoError As String)
         If nodo Is Nothing Then Exit Sub
 

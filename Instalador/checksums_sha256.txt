@@ -1,14 +1,19 @@
 Versión: 2026.3.5
-Fecha Generación: 2026-12-07 21:48:12
+Fecha Generación: 2026-12-08 15:04:52
 Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
 Algoritmo: SHA-256
 
-[Instalador Windows]
-Archivo: Instalador_Sistema_Mantencion_v2026.3.5.exe
-Tamaño: 43.9 MB (46031725 bytes)
-Hash: E068BB3E2A499CD3987DE17986D4691C06183E6B2EB9DFB4A60FBB38105FE0AD
+[Compilación Debug]
+Archivo: Sistema_Mantencion_v2026.3.5_DEBUG.zip
+Tamaño: 36.87 MB (38660688 bytes)
+Hash: BABF7367FCDAA571BB6C576DE7F084AD1FEE07D68E2F11C0DE7A6AA7EE6B4DCE
 
-[Paquete Portable]
-Archivo: Sistema_Mantencion_v2026.3.5_Portable_x64.zip
-Tamaño: 58.97 MB (61834066 bytes)
-Hash: 2C8961CA53B30029752E97D149513097283A6964964F4A30111EF48ECBF46992
+[Paquete Portable Zero-Dependency]
+Archivo: Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip
+Tamaño: 58.97 MB (61830886 bytes)
+Hash: 6FC5AD99F03D91BF1DF042B767AE090B68462F32E7FCE531527E7F069050EBA6
+
+[Instalador Windows Zero-Dependency]
+Archivo: Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe
+Tamaño: 43.89 MB (46022877 bytes)
+Hash: 85D62DB821AEA302799933213FCAB1DE524AD53F26C081EBE810F25E208FDB51

@@ -162,13 +162,6 @@ Public Class Utilitarios
     End Sub
 
     ''' <summary>
-    ''' Alias compatible que inicializa un par de DateTimePicker en [Hoy - 1 día .. Hoy].
-    ''' </summary>
-    Public Shared Sub InicializarRangoMesActual(ByVal dtpDesde As DateTimePicker, ByVal dtpHasta As DateTimePicker)
-        InicializarRangoPorDefecto(dtpDesde, dtpHasta)
-    End Sub
-
-    ''' <summary>
     ''' Verifica que la fecha Desde sea menor o igual que la fecha Hasta.
     ''' </summary>
     Public Shared Function ValidarRangoFechas(ByVal dtpDesde As DateTimePicker, ByVal dtpHasta As DateTimePicker, Optional ByVal mostrarAviso As Boolean = True) As Boolean
@@ -1349,14 +1342,7 @@ Public Class Utilitarios
             AddHandler btn.EnabledChanged, AddressOf AlCambiarHabilitacionBotonPrimario
             AplicarColoresEstadoBotonPrimario(btn)
             If btn.Font IsNot Nothing AndAlso Not btn.Font.Bold Then
-                Dim key As String = btn.Font.FontFamily.Name & "|" & btn.Font.SizeInPoints.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(btn.Font.Style Or FontStyle.Bold).ToString()
-                Dim fBold As Font = Nothing
-                SyncLock _cacheLock
-                    If Not _cacheFuentes.TryGetValue(key, fBold) Then
-                        fBold = New Font(btn.Font.FontFamily, btn.Font.SizeInPoints, btn.Font.Style Or FontStyle.Bold, GraphicsUnit.Point)
-                        _cacheFuentes(key) = fBold
-                    End If
-                End SyncLock
+                Dim fBold As Font = ObtenerFuenteCache(btn.Font.FontFamily.Name, btn.Font.SizeInPoints, btn.Font.Style Or FontStyle.Bold)
                 Dim prevFont As Font = btn.Font
                 btn.Font = fBold
                 If btn.PreferredSize.Width > btn.Width Then
@@ -1445,6 +1431,22 @@ Public Class Utilitarios
         End If
     End Sub
 
+    ''' <summary>
+    ''' Obtiene o registra en caché una instancia compartida de fuente para evitar fugas GDI+ por asignaciones repetidas.
+    ''' </summary>
+    Public Shared Function ObtenerFuenteCache(ByVal familia As String, ByVal sizePt As Single, Optional ByVal style As FontStyle = FontStyle.Regular) As Font
+        Dim fam As String = If(String.IsNullOrWhiteSpace(familia), "Segoe UI", familia.Trim())
+        Dim key As String = fam & "|" & sizePt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(style).ToString()
+        Dim cached As Font = Nothing
+        SyncLock _cacheLock
+            If Not _cacheFuentes.TryGetValue(key, cached) Then
+                cached = New Font(fam, sizePt, style, GraphicsUnit.Point)
+                _cacheFuentes(key) = cached
+            End If
+        End SyncLock
+        Return cached
+    End Function
+
     Private Shared Sub UnificarFuenteCorporativa(ByVal ctrl As Control)
         If ctrl Is Nothing OrElse ctrl.Font Is Nothing Then Exit Sub
         Dim fam As String = ctrl.Font.FontFamily.Name
@@ -1463,16 +1465,7 @@ Public Class Utilitarios
             ElseIf fam.Equals("Calibri", StringComparison.OrdinalIgnoreCase) AndAlso sizePt >= 9.0F AndAlso sizePt < 10.5F Then
                 sizePt = 8.75F
             End If
-            Dim st As FontStyle = ctrl.Font.Style
-            Dim key As String = "Segoe UI|" & sizePt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) & "|" & CInt(st).ToString()
-            Dim cached As Font = Nothing
-            SyncLock _cacheLock
-                If Not _cacheFuentes.TryGetValue(key, cached) Then
-                    cached = New Font("Segoe UI", sizePt, st, GraphicsUnit.Point)
-                    _cacheFuentes(key) = cached
-                End If
-            End SyncLock
-            ctrl.Font = cached
+            ctrl.Font = ObtenerFuenteCache("Segoe UI", sizePt, ctrl.Font.Style)
         End If
     End Sub
 
@@ -1870,7 +1863,7 @@ Public Class Utilitarios
     ''' <summary>
     ''' Libera de forma segura un objeto COM de Excel para evitar procesos huérfanos EXCEL.EXE en segundo plano.
     ''' </summary>
-    Public Shared Sub LiberarObjetoCom(ByRef obj As Object)
+    Public Shared Sub LiberarObjetoCom(Of T As Class)(ByRef obj As T)
         Try
             If obj IsNot Nothing AndAlso Marshal.IsComObject(obj) Then
                 Marshal.FinalReleaseComObject(obj)

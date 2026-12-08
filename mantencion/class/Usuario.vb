@@ -63,6 +63,13 @@ Public Class Usuario
         Return String.Equals(perfil.Trim(), "Administrador", StringComparison.OrdinalIgnoreCase)
     End Function
 
+    ''' <summary>
+    ''' Evalúa de forma centralizada y fail-closed si la sesión autenticada posee acceso al módulo solicitado.
+    ''' </summary>
+    Public Shared Function TienePermisoModulo(ByVal permisoDirecto As Boolean) As Boolean
+        Return UsuarioAutenticado AndAlso (EsAdministrador OrElse permisoDirecto)
+    End Function
+
     Public Sub buscarUsuario(ByVal usuario As String, ByVal pass As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
         cod_resp = 0

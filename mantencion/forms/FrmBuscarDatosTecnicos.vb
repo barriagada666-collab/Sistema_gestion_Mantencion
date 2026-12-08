@@ -3,7 +3,7 @@ Public Class FrmBuscarDatosTecnicos
     Private ReadOnly _estadoInicialPorId As New Dictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
 
     Private Shared Function TienePermisoDatosTecnicos() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
 
     Private Sub FrmBuscarDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load

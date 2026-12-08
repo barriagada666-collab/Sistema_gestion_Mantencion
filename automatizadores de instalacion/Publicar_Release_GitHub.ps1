@@ -47,12 +47,27 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
     exit 1
 }
 
-$installerPath = Join-Path $rootDir "Instalador\Instalador_Sistema_Mantencion_$TagName.exe"
-$portablePath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_Portable_x64.zip"
-if (-not (Test-Path $installerPath) -or -not (Test-Path $portablePath)) {
-    Write-Host "[INFO] Generando instalador y paquete portable primero..." -ForegroundColor Yellow
+$debugPath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_DEBUG.zip"
+$installerPath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_SETUP_ZERO_DEPENDENCIES.exe"
+$portablePath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_PORTABLE_ZERO_DEPENDENCIES.zip"
+if (-not (Test-Path $debugPath) -or -not (Test-Path $installerPath) -or -not (Test-Path $portablePath)) {
+    Write-Host "[INFO] Generando las 3 distribuciones oficiales primero (incluye compuerta de pruebas)..." -ForegroundColor Yellow
     & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $scriptDir "Compilar_Instalador.ps1")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} else {
+    Write-Host "[INFO] Ejecutando compuerta obligatoria de pruebas automatizadas antes de publicar..." -ForegroundColor Yellow
+    $dotnetCmd = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
+    if (-not (Test-Path $dotnetCmd)) { $dotnetCmd = "dotnet" }
+    & $dotnetCmd test (Join-Path $rootDir "mantencion.sln") -c Release --filter "Category!=RequiresSqlServer" --nologo
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERROR] Compuerta de pruebas falló (código $LASTEXITCODE). Publicación abortada." -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
 }
+
+$dbgItem = Get-Item $debugPath
+$dbgHash = (Get-FileHash $debugPath -Algorithm SHA256).Hash
+$dbgSizeMb = [Math]::Round($dbgItem.Length / 1MB, 2)
 
 $exeItem = Get-Item $installerPath
 $exeHash = (Get-FileHash $installerPath -Algorithm SHA256).Hash
@@ -69,15 +84,20 @@ Fecha Generación: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
 Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
 Algoritmo: SHA-256
 
-[Instalador Windows]
-Archivo: $($exeItem.Name)
-Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
-Hash: $exeHash
+[Compilación Debug]
+Archivo: $($dbgItem.Name)
+Tamaño: $dbgSizeMb MB ($($dbgItem.Length) bytes)
+Hash: $dbgHash
 
-[Paquete Portable]
+[Paquete Portable Zero-Dependency]
 Archivo: $($zipItem.Name)
 Tamaño: $zipSizeMb MB ($($zipItem.Length) bytes)
 Hash: $zipHash
+
+[Instalador Windows Zero-Dependency]
+Archivo: $($exeItem.Name)
+Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
+Hash: $exeHash
 "@
 Set-Content -Path $checksumsPath -Value $checksumInfo -Encoding UTF8
 
@@ -110,9 +130,15 @@ $releaseBody = @"
 ### Descarga Oficial (Windows 64 bits) & Verificación SHA-256
 | Formato | Archivo | Tamaño | SHA-256 |
 | :--- | :--- | :---: | :--- |
-| **Instalador Windows (`x64`)** | ``$($exeItem.Name)`` | $exeSizeMb MB | ``$exeHash`` |
-| **Paquete Portable (`x64`)** | ``$($zipItem.Name)`` | $zipSizeMb MB | ``$zipHash`` |
+| **Compilación Debug (PDB)** | ``$($dbgItem.Name)`` | $dbgSizeMb MB | ``$dbgHash`` |
+| **Paquete Portable Zero-Dep (`x64`)** | ``$($zipItem.Name)`` | $zipSizeMb MB | ``$zipHash`` |
+| **Instalador Setup Zero-Dep (`x64`)** | ``$($exeItem.Name)`` | $exeSizeMb MB | ``$exeHash`` |
 "@
+
+$notesPath = Join-Path $rootDir "RELEASE_NOTES.md"
+if (Test-Path $notesPath) {
+    $releaseBody = (Get-Content -Path $notesPath -Raw) + "`r`n`r`n---`r`n" + $releaseBody
+}
 
 if ($null -eq $release) {
     $createData = @{
@@ -134,7 +160,7 @@ if ($null -eq $release) {
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/$($release.id)" -Headers $headers -Method Patch -Body $bodyBytes -ContentType "application/json; charset=utf-8"
 }
 
-$assetNames = @($exeItem.Name, $zipItem.Name, "checksums_sha256.txt")
+$assetNames = @($dbgItem.Name, $exeItem.Name, $zipItem.Name, "checksums_sha256.txt", "RELEASE_NOTES.md")
 if ($release.assets) {
     foreach ($asset in $release.assets) {
         if ($assetNames -contains $asset.name) {
@@ -143,11 +169,16 @@ if ($release.assets) {
     }
 }
 
-foreach ($uploadSpec in @(
+$uploads = @(
+    @{ Path = $debugPath; Name = $dbgItem.Name; Type = "application/zip" },
+    @{ Path = $portablePath; Name = $zipItem.Name; Type = "application/zip" },
     @{ Path = $installerPath; Name = $exeItem.Name; Type = "application/octet-stream" },
-    @{ Path = $portablePath;  Name = $zipItem.Name; Type = "application/zip" },
     @{ Path = $checksumsPath; Name = "checksums_sha256.txt"; Type = "text/plain" }
-)) {
+)
+if (Test-Path $notesPath) {
+    $uploads += @{ Path = $notesPath; Name = "RELEASE_NOTES.md"; Type = "text/markdown" }
+}
+foreach ($uploadSpec in $uploads) {
     $uUri = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$($uploadSpec.Name)"
     $uHdr = @{
         "Authorization" = "Bearer $Token"

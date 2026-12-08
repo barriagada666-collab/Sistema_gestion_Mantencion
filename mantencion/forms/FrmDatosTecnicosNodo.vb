@@ -19,7 +19,7 @@ Public Class FrmDatosTecnicosNodo
     End Function
 
     Private Shared Function TienePermisoDatosTecnicosNodo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
 
     Private Sub FrmDatosTecnicosNodo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
@@ -309,5 +309,17 @@ Public Class FrmDatosTecnicosNodo
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Combo Grupo Dato Técnico)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmDatosTecnicosNodo_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
+        If filtro_datos_tecnicos IsNot Nothing Then
+            filtro_datos_tecnicos.Dispose()
+        End If
+        If DST_DATOS_TECNICOS_NODO IsNot Nothing Then
+            DST_DATOS_TECNICOS_NODO.Dispose()
+        End If
+        If DST_NODOS IsNot Nothing Then
+            DST_NODOS.Dispose()
+        End If
     End Sub
 End Class

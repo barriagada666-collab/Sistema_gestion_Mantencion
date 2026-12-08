@@ -1,7 +1,7 @@
 Public Class FrmDatosTecnicos
 
     Private Shared Function TienePermisoDatosTecnicos() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
 
     Private Sub FrmDatosTecnicos_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load

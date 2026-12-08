@@ -14,8 +14,9 @@
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
 <p align="center">
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Instalador_Sistema_Mantencion_v2026.3.5.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.5-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_Portable_x64.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.5-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.5-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.5-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip"><img src="https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.5-334155?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Paquete Debug" /></a>
 </p>
 
 </div>
@@ -36,7 +37,7 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 - **Gestión Integral de Personal (CRUD Completo y Lotes):** Padrón completo (activos e inactivos) en pantalla única con búsqueda en vivo, filtros combinables por **Estado**, **Planta**, **Sección** y **Cargo**, CRUD completo (compatible con dígito verificador `K`), **gestión masiva por lotes con checkboxes (`Sel.`)** y exportación selectiva a **Excel** y **PDF**.
 - **Activos, Fichas Técnicas y Turnos:** Árbol jerárquico acelerado en un recorrido, especificaciones técnicas, catálogos operativos y calendario de turnos.
 - **Informes y Exportación Nativa:** Selectores inicializados por defecto al rango **ayer – hoy**, reportes de OT, resúmenes KPI e informes preventivos con exportación directa a **Excel** y **PDF horizontal completo**.
-- **Seguridad, Trazabilidad y Control de Versiones:** Protección aislada de conexión mediante cifrado **Windows DPAPI** (`.dpapi.cfg`), control granular **fail-closed** de **21 permisos** por perfil, bitácora de auditoría operativa, configuración de red restringida a administradores durante la sesión, ventana **Acerca de** con fecha/hora exacta de instalación y compilación estricta (`0 errores, 0 advertencias`).
+- **Seguridad, Trazabilidad y Calidad Verificada:** Protección aislada de conexión mediante cifrado **Windows DPAPI** (`.dpapi.cfg`), control granular **fail-closed** centralizado (`Usuario.TienePermisoModulo`) en las **21** facultades por perfil y en la capa de servicios (`Personal`, `OT`, `MantPreventiva`, catálogos, usuarios), bitácora de auditoría operativa, compilación estricta (`0 errores, 0 advertencias` con `-p:NoWarn=""`), suite de pruebas automatizadas **`mantencion.Tests`** (`xUnit`) integrada en CI/CD y ventana **Acerca de** con fecha/hora exacta de instalación.
 
 ---
 
@@ -80,22 +81,24 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 ## 📦 Descarga Oficial (`v2026.3.5` · `.NET 11` + `Inno Setup 7`)
 
-> **100% Zero-Dependency:** Incluye el runtime `.NET 11` completo. No requiere instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office.
+> **100% Zero-Dependency (Setup y Portable):** Incluyen el runtime `.NET 11` completo. No requieren instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office. Se incluye además un paquete **DEBUG** con símbolos `.pdb` para diagnóstico técnico.
 
 | Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Windows (`64 bits`)** | `Instalador_Sistema_Mantencion_v2026.3.5.exe` | `43.90 MB` | [⬇️ **Descargar Instalador (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Instalador_Sistema_Mantencion_v2026.3.5.exe) |
-| 📦 **Paquete Portable (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_Portable_x64.zip` | `58.97 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_Portable_x64.zip) |
+| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.89 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe) |
+| 📦 **Paquete Portable Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip) |
+| 🛠️ **Compilación Debug (Símbolos `.pdb`)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` | [⬇️ **Descargar Debug (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip) |
 
 <details>
 <summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Instalador_Sistema_Mantencion_v2026.3.5.exe` | `46,031,725 bytes` | `E068BB3E2A499CD3987DE17986D4691C06183E6B2EB9DFB4A60FBB38105FE0AD` |
-| `Sistema_Mantencion_v2026.3.5_Portable_x64.zip` | `61,834,066 bytes` | `2C8961CA53B30029752E97D149513097283A6964964F4A30111EF48ECBF46992` |
+| `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `46,022,877 bytes` | `85D62DB821AEA302799933213FCAB1DE524AD53F26C081EBE810F25E208FDB51` |
+| `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,830,886 bytes` | `6FC5AD99F03D91BF1DF042B767AE090B68462F32E7FCE531527E7F069050EBA6` |
+| `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `38,660,688 bytes` | `BABF7367FCDAA571BB6C576DE7F084AD1FEE07D68E2F11C0DE7A6AA7EE6B4DCE` |
 
-También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt) y en el [Release `v2026.3.5`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5).
+También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.5`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5).
 
 </details>
 
@@ -108,11 +111,11 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - **Red:** Acceso a la red corporativa para conectarse al servicio de datos de la organización.
 
 ### Instalación Estándar (Inno Setup 7)
-1. Descargue y ejecute `Instalador_Sistema_Mantencion_v2026.3.5.exe`.
+1. Descargue y ejecute `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Siga el asistente en español (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` e incluye `Configurar Servidor SQL.exe` en la carpeta de instalación y Menú Inicio).
 
 ### Uso del Paquete Portable (Sin Instalación)
-1. Descargue y descomprima `Sistema_Mantencion_v2026.3.5_Portable_x64.zip` en una carpeta escribible.
+1. Descargue y descomprima `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` en una carpeta escribible.
 2. Ejecute `Sistema de Gestion Mantencion.exe` (o `Configurar Servidor SQL.exe` para cambiar el servidor/BD; acepta también `--produccion`, `--pruebas` u `--original`). Toda la configuración y logs se almacenan en la carpeta portable.
 
 ---
@@ -134,7 +137,8 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - 📘 [Manual Funcional del Usuario](docs/MANUAL_FUNCIONAL.md)
 - 🛠️ [Guía de Compilación, Versionado y Pruebas](docs/GUIA_COMPILACION.md)
 - 🚀 [Guía de Despliegue e Instalación](docs/GUIA_DESPLIEGUE.md)
-- 📦 [Paquetes Oficiales (Instalador y Portable)](Instalador/README.md)
+- 📦 [Paquetes Oficiales (Setup, Portable y Debug)](Instalador/README.md)
+- 📋 [Notas de Versión (`v2026.3.5`)](RELEASE_NOTES.md)
 
 ---
 

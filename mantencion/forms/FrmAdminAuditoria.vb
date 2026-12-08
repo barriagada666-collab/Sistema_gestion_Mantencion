@@ -44,14 +44,7 @@ Public Class FrmAdminAuditoria
             End If
             Return False
         End If
-        If Usuario.EsAdministrador Then Return True
-        Try
-            If principal IsNot Nothing AndAlso principal.AuditoriaToolStripMenuItem IsNot Nothing AndAlso principal.AuditoriaToolStripMenuItem.Enabled Then
-                Return True
-            End If
-        Catch
-            Return False
-        End Try
+        If Usuario.TienePermisoModulo(Usuario.PermisoAuditoria) Then Return True
         If owner IsNot Nothing Then
             MessageBox.Show(owner, "No posee permisos para consultar la auditoría de operaciones.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If

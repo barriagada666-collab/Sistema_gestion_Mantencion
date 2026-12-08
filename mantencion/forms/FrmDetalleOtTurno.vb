@@ -9,34 +9,8 @@ Public Class FrmDetalleOtTurno
     Public estado As String = ""
     Public nodo_padre As String = ""
     Private Sub FrmDetalleOtTurno_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
-        Dim OT As New OT
-        Dim formato_grid As New FormatoGrillas
-        Dim DST_OT_TURNO As New DataSet
-
         Me.DoubleBuffered = True
-        Me.KeyPreview = True
-        Me.SuspendLayout()
-        Try
-            Me.Cursor = Cursors.WaitCursor
-            grillaOtDetalleTurno.SuspendLayout()
-            Utilitarios.AplicarTemaModerno(Me)
-            OT.ConfigurarMenuContextualOt(grillaOtDetalleTurno, Me, True)
-            If opcion > 0 Then
-                OT.CrgDetalleResumenOt(personal, fecha_inicio, fecha_termino, opcion, tipo_falla, turno, fecha, estado, nodo_padre, DST_OT_TURNO)
-            End If
-            If DST_OT_TURNO.Tables.Count > 0 Then
-                grillaOtDetalleTurno.DataSource = DST_OT_TURNO.Tables(0)
-                formato_grid.grillasOT(grillaOtDetalleTurno)
-                Utilitarios.AjustarColumnasGrilla(grillaOtDetalleTurno)
-            End If
-            Label1.Text = "OT Recibidas En : " & turno
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Detalle OT por Turno", True, Me)
-        Finally
-            grillaOtDetalleTurno.ResumeLayout(False)
-            Me.Cursor = Cursors.Default
-            Me.ResumeLayout(True)
-        End Try
+        OT.CargarDetalleResumenEnGrilla(Me, grillaOtDetalleTurno, Label1, "OT Recibidas En : " & turno, "Detalle OT por Turno", personal, fecha_inicio, fecha_termino, opcion, tipo_falla, turno, fecha, estado, nodo_padre)
     End Sub
 
     Private Sub FrmDetalleOtTurno_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown

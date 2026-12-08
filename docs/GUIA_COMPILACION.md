@@ -45,11 +45,17 @@ Este comando sincroniza automáticamente:
 # Restaurar dependencias
 dotnet restore mantencion.sln --nologo
 
-# Compilar Debug sin compilación incremental (objetivo: 0 errores, 0 advertencias)
-dotnet build mantencion.sln -c Debug --no-restore --no-incremental --nologo
+# Compilar Debug sin compilación incremental ni supresiones (objetivo: 0 errores, 0 advertencias)
+dotnet build mantencion.sln -c Debug --no-restore --no-incremental --nologo -p:NoWarn=""
 
-# Compilar Release sin compilación incremental (objetivo: 0 errores, 0 advertencias)
-dotnet build mantencion.sln -c Release --no-restore --no-incremental --nologo
+# Compilar Release sin compilación incremental ni supresiones (objetivo: 0 errores, 0 advertencias)
+dotnet build mantencion.sln -c Release --no-restore --no-incremental --nologo -p:NoWarn=""
+
+# Ejecutar compuerta de pruebas offline (equivalente a GitHub Actions CI)
+dotnet test mantencion.sln -c Release --no-build --filter "Category!=RequiresSqlServer" --nologo
+
+# Ejecutar suite completa incluyendo integración SQL Server corporativa
+dotnet test mantencion.sln -c Release --no-build --nologo
 ```
 
 La compilación lee automáticamente `VERSION.txt` y estampa `ProductVersion` y `FileVersion` en el binario resultante sin supresiones de advertencias ni dependencias heredadas.
@@ -64,11 +70,12 @@ La compilación lee automáticamente `VERSION.txt` y estampa `ProductVersion` y 
 
 El script ejecuta automáticamente:
 1. Detección del SDK **.NET 11** y sincronización de versión + 4 gráficas HiDPI desde `VERSION.txt`.
-2. Compilación limpia en **Debug** y **Release** (`0` errores, `0` advertencias), incluyendo la aplicación principal y el configurador `Configurar Servidor SQL.exe`.
-3. Publicación autocontenida **Zero-Dependency `win-x64`** compartiendo runtime `.NET 11` y depuración de binarios/idiomas no requeridos en todos los manifiestos `*.deps.json`.
-4. Compilación con **Inno Setup 7** (`0` advertencias) de `Instalador\Instalador_Sistema_Mantencion_v<VERSION>.exe`.
-5. Empaquetado del **Paquete Portable Zero-Dependency** `Instalador\Sistema_Mantencion_v<VERSION>_Portable_x64.zip` (incluyendo marcador `portable.mode`, `LEEME_PORTABLE.txt` y las 7 plantillas Excel).
-6. Generación del archivo de verificación `Instalador\checksums_sha256.txt` con hashes SHA-256 para ambos archivos.
+2. Compilación limpia en **Debug** y **Release** con `-p:NoWarn=""` (`0` errores, `0` advertencias), incluyendo la aplicación principal, `Configurar Servidor SQL.exe` y `mantencion.Tests`.
+3. Ejecución bloqueante de la suite **xUnit (`mantencion.Tests`)** (soporta `-RunLiveDbTests` para incluir integración SQL Server corporativa); aborta el empaquetado ante cualquier fallo.
+4. Publicación autocontenida **Zero-Dependency `win-x64`** compartiendo runtime `.NET 11` y depuración de binarios/idiomas no requeridos en todos los manifiestos `*.deps.json`.
+5. Compilación con **Inno Setup 7** (`0` advertencias) de `Instalador\Sistema_Mantencion_v<VERSION>_SETUP_ZERO_DEPENDENCIES.exe`.
+6. Empaquetado del **Paquete Debug** (`Sistema_Mantencion_v<VERSION>_DEBUG.zip`) con símbolos `.pdb` y **Paquete Portable Zero-Dependency** (`Sistema_Mantencion_v<VERSION>_PORTABLE_ZERO_DEPENDENCIES.zip` con `portable.mode`, `LEEME_PORTABLE.txt` y las 7 plantillas Excel).
+7. Generación del archivo de verificación `Instalador\checksums_sha256.txt` con hashes SHA-256 para las 3 distribuciones.
 
 ---
 
@@ -85,5 +92,5 @@ Ejecute cada script en una sesión independiente de PowerShell (`pwsh -NoProfile
 
 Cada push a `migracion-net11` o `main` (con cambios de código, scripts o `VERSION.txt`) ejecuta automáticamente `.github/workflows/build-and-package.yml`:
 1. Resuelve la versión oficial desde `VERSION.txt`.
-2. Instala **.NET 11 SDK** e **Inno Setup 7** (`64 bits`), compila **Debug** y **Release** sin advertencias, publica `win-x64` autocontenido, verifica arranque, genera únicamente el **Instalador Windows (`.exe`)** y el **Paquete Portable (`.zip`)** y valida el arranque portable.
-3. Publica ambos artefactos junto a `checksums_sha256.txt` en GitHub Releases (`v<VERSION>`) y sincroniza la carpeta `/Instalador` junto al tag oficial.
+2. Instala **.NET 11 SDK** e **Inno Setup 7** (`64 bits`), compila **Debug** y **Release** con `-p:NoWarn=""`, ejecuta las pruebas offline **`dotnet test --filter "Category!=RequiresSqlServer"`** como compuerta obligatoria, publica `win-x64` autocontenido, verifica arranque, genera las 3 distribuciones (`DEBUG.zip`, `PORTABLE_ZERO_DEPENDENCIES.zip` y `SETUP_ZERO_DEPENDENCIES.exe`) y valida el arranque portable.
+3. Publica los 3 artefactos junto a `checksums_sha256.txt` y `RELEASE_NOTES.md` en GitHub Releases (`v<VERSION>`) y sincroniza la carpeta `/Instalador` junto al tag oficial.

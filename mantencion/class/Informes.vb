@@ -164,45 +164,6 @@ Public Class Informes
         End If
     End Function
 
-    Private Shared Function ConvertirGrillasARegistrosGantt(ByVal grilla_ciclos_mp As DataGridView, ByVal info_mp As DataGridView, ByVal itemDefecto As String) As List(Of FrmCartaGantt.RegistroCicloGantt)
-        Dim lista As New List(Of FrmCartaGantt.RegistroCicloGantt)()
-        If grilla_ciclos_mp Is Nothing OrElse grilla_ciclos_mp.RowCount = 0 Then Return lista
-
-        Dim cols As DataGridViewColumnCollection = grilla_ciclos_mp.Columns
-        Dim idMantCab As Integer = If(info_mp IsNot Nothing AndAlso info_mp.CurrentRow IsNot Nothing, Utilitarios.SafeInt(info_mp.CurrentRow.Cells(0).Value, 0), 0)
-        Dim tipoCab As String = If(info_mp IsNot Nothing AndAlso info_mp.CurrentRow IsNot Nothing AndAlso info_mp.Columns.Count > 5, Convert.ToString(info_mp.CurrentRow.Cells(5).Value).Trim(), String.Empty)
-
-        Dim idxIdCiclo As Integer = If(cols.Contains("id_ciclo"), cols("id_ciclo").Index, 0)
-        Dim idxItem As Integer = If(cols.Contains("item"), cols("item").Index, If(cols.Count > 1, 1, -1))
-        Dim idxObs As Integer = If(cols.Contains("obs_ciclo"), cols("obs_ciclo").Index, If(cols.Count > 2, 2, -1))
-        Dim idxFIni As Integer = If(cols.Contains("fecha_inicio"), cols("fecha_inicio").Index, If(cols.Count > 3, 3, 1))
-        Dim idxFFin As Integer = If(cols.Contains("fecha_termino"), cols("fecha_termino").Index, Math.Min(cols.Count - 1, idxFIni + 1))
-        Dim idxDur As Integer = If(cols.Contains("duracion"), cols("duracion").Index, If(cols.Count > 5, 5, -1))
-        Dim idxIdMant As Integer = If(cols.Contains("colIdMant"), cols("colIdMant").Index, -1)
-        Dim idxSec As Integer = If(cols.Contains("colSeccion"), cols("colSeccion").Index, -1)
-        Dim idxEst As Integer = If(cols.Contains("colEstado"), cols("colEstado").Index, -1)
-        Dim idxTipo As Integer = If(cols.Contains("colTipoMp"), cols("colTipoMp").Index, -1)
-
-        For Each rowG As DataGridViewRow In grilla_ciclos_mp.Rows
-            If rowG.IsNewRow Then Continue For
-            Dim reg As New FrmCartaGantt.RegistroCicloGantt()
-            reg.IdCiclo = Utilitarios.SafeInt(rowG.Cells(idxIdCiclo).Value, 0)
-            reg.IdMant = If(idxIdMant >= 0, Utilitarios.SafeInt(rowG.Cells(idxIdMant).Value, idMantCab), idMantCab)
-            reg.Seccion = If(idxSec >= 0, Convert.ToString(rowG.Cells(idxSec).Value).Trim(), String.Empty)
-            reg.ItemMaquina = If(idxItem >= 0 AndAlso Not IsDate(rowG.Cells(idxItem).Value), Convert.ToString(rowG.Cells(idxItem).Value).Trim(), itemDefecto)
-            If String.IsNullOrWhiteSpace(reg.ItemMaquina) Then reg.ItemMaquina = itemDefecto
-            reg.Observacion = If(idxObs >= 0, Convert.ToString(rowG.Cells(idxObs).Value).Trim(), String.Empty)
-            reg.FechaInicio = Utilitarios.ObtenerFechaSegura(rowG.Cells(idxFIni).Value)
-            reg.FechaTermino = Utilitarios.ObtenerFechaSegura(rowG.Cells(idxFFin).Value, reg.FechaInicio)
-            If reg.FechaTermino < reg.FechaInicio Then reg.FechaTermino = reg.FechaInicio
-            reg.Duracion = If(idxDur >= 0, Utilitarios.SafeDouble(rowG.Cells(idxDur).Value, 0.0), 0.0)
-            reg.Estado = If(idxEst >= 0, Convert.ToString(rowG.Cells(idxEst).Value).Trim(), String.Empty)
-            reg.TipoMp = If(idxTipo >= 0, Convert.ToString(rowG.Cells(idxTipo).Value).Trim(), tipoCab)
-            lista.Add(reg)
-        Next
-        Return lista
-    End Function
-
     Private Shared Sub ResolverCabeceraMpParaGantt(ByVal registros As List(Of FrmCartaGantt.RegistroCicloGantt),
                                                   ByVal grilla_info_mp As DataGridView,
                                                   ByVal itemTitulo As String,

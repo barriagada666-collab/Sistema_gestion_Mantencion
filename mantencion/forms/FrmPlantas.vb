@@ -1,7 +1,7 @@
 Public Class FrmPlantas
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
 
     Private Sub btnIngPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngPlanta.Click

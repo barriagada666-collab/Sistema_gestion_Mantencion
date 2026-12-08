@@ -192,14 +192,7 @@ Public Class FrmAdminUsuarios
             End If
             Return False
         End If
-        If Usuario.EsAdministrador OrElse Usuario.PermisoAdminUsuarios Then Return True
-        Try
-            If principal IsNot Nothing AndAlso principal.UsuariosToolStripMenuItem IsNot Nothing AndAlso principal.UsuariosToolStripMenuItem.Enabled Then
-                Return True
-            End If
-        Catch
-            Return False
-        End Try
+        If Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios) Then Return True
         If owner IsNot Nothing Then
             MessageBox.Show(owner, "No posee permisos para administrar usuarios o perfiles.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If

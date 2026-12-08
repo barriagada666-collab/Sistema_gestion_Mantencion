@@ -6,7 +6,7 @@ Public Class FrmCalendarioTurno
     End Sub
 
     Private Sub FrmCalendarioTurno_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
-        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoPersonal AndAlso Not principal.PersonalToolStripMenuItem.Enabled) Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoPersonal) Then
             MessageBox.Show(Me, "No posee permisos para acceder al calendario de turnos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Me.Close()
             Exit Sub

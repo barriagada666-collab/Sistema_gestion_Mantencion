@@ -14,14 +14,7 @@ Public Class FrmPersonal
             MessageBox.Show(Me, "Debe iniciar sesión para acceder al módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Return False
         End If
-        If Usuario.EsAdministrador Then Return True
-        Try
-            If principal IsNot Nothing AndAlso principal.PersonalToolStripMenuItem IsNot Nothing AndAlso principal.PersonalToolStripMenuItem.Enabled Then
-                Return True
-            End If
-        Catch
-            Return False
-        End Try
+        If Usuario.TienePermisoModulo(Usuario.PermisoPersonal) Then Return True
         MessageBox.Show(Me, "No posee permisos para modificar registros en el módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Return False
     End Function
@@ -129,7 +122,7 @@ Public Class FrmPersonal
             seccion.crgCmbSeccion(cmbSeccion)
             cargo.crgCmbCargo(cmbCargo)
 
-            btnCrearUsuario.Enabled = principal.UsuariosToolStripMenuItem.Enabled
+            btnCrearUsuario.Enabled = Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios)
 
             cmbFiltroEstado.Items.Clear()
             cmbFiltroEstado.Items.AddRange(New Object() {"Todos", "Activos", "Inactivos"})
@@ -673,7 +666,7 @@ Public Class FrmPersonal
     End Sub
 
     Private Sub btnCrearUsuario_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCrearUsuario.Click
-        If Not principal.UsuariosToolStripMenuItem.Enabled Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios) Then
             MessageBox.Show(Me, "No posee permisos para acceder al módulo de gestión de usuarios.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If

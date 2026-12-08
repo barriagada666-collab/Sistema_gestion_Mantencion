@@ -11,7 +11,7 @@ Public Class FrmAdminTareasNodo
     End Function
 
     Private Shared Function TienePermisoTareasNodo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoTareasMaquinas OrElse principal.TareasMaquinasToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoTareasMaquinas)
     End Function
 
     Private Sub FrmAdminTareasNodo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
@@ -252,7 +252,7 @@ Public Class FrmAdminTareasNodo
     End Sub
 
     Private Sub btnCambiarIDMod_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCambiarIDMod.Click
-        If Not Usuario.PermisoCambiarIdModTareas Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoCambiarIdModTareas) Then
             MessageBox.Show(Me, "No tiene permisos para reasignar el módulo de tareas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -318,5 +318,11 @@ Public Class FrmAdminTareasNodo
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Tareas de Nodos/Máquinas (Cambiar Módulo)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmAdminTareasNodo_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
+        If DST_TN IsNot Nothing Then
+            DST_TN.Dispose()
+        End If
     End Sub
 End Class

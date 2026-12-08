@@ -2,7 +2,7 @@ Public Class FrmCargo
     Private _toolTipCargo As ToolTip
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems OrElse principal.ItemsToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
 
     Private Sub CargarListadoCargos()

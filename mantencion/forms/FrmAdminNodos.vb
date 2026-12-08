@@ -35,12 +35,16 @@ Public Class FrmAdminNodos
     End Sub
 
     Private Shared Function TienePermisoNodos() As Boolean
-        Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoNodos OrElse principal.NodosToolStripMenuItem.Enabled)
+        Return Usuario.TienePermisoModulo(Usuario.PermisoNodos)
     End Function
 
     Private Sub RecargarArbolYDatos(Optional ByVal idSeleccionar As String = "")
         Dim nd As New Nodo
         Dim nodoRaiz As New TreeNode
+        If ds_arbol IsNot Nothing Then
+            ds_arbol.Dispose()
+            ds_arbol = Nothing
+        End If
         ds_arbol = nd.CRG_NODOS_DST()
         If ds_arbol IsNot Nothing AndAlso ds_arbol.Tables.Count > 0 AndAlso ds_arbol.Tables(0).Columns.Contains("idnodo") Then
             ds_arbol.Tables(0).PrimaryKey = New DataColumn() {ds_arbol.Tables(0).Columns("idnodo")}
@@ -279,6 +283,10 @@ Public Class FrmAdminNodos
         Try
             If form_limpio Then
                 Dim nd As New Nodo
+                If ds_arbol IsNot Nothing Then
+                    ds_arbol.Dispose()
+                    ds_arbol = Nothing
+                End If
                 ds_arbol = nd.CRG_NODOS_DST()
                 If arbol4.SelectedNode IsNot Nothing Then
                     If arbol4.SelectedNode.Name <> "1" AndAlso arbol4.SelectedNode.Parent IsNot Nothing Then
@@ -339,6 +347,13 @@ Public Class FrmAdminNodos
                 dlg.Text = "Datos Técnicos - " & arbol4.SelectedNode.Text
                 dlg.ShowDialog(Me)
             End Using
+        End If
+    End Sub
+
+    Private Sub FrmAdminNodos_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
+        If ds_arbol IsNot Nothing Then
+            ds_arbol.Dispose()
+            ds_arbol = Nothing
         End If
     End Sub
 End Class

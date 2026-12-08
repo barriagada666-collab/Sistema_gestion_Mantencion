@@ -68,7 +68,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-net11-nuget-${{ hashFiles('**/*.vbproj') }}
+          key: ${{ runner.os }}-net11-nuget-${{ hashFiles('**/*.vbproj', '**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-net11-nuget-
 
@@ -117,8 +117,12 @@ jobs:
 
       - name: 6. Compilar Solución (Debug y Release sin advertencias)
         run: |
-          dotnet build mantencion.sln -c Debug --no-restore --no-incremental --nologo
-          dotnet build mantencion.sln -c Release --no-restore --no-incremental --nologo
+          dotnet build mantencion.sln -c Debug --no-restore --no-incremental --nologo -p:NoWarn=""
+          dotnet build mantencion.sln -c Release --no-restore --no-incremental --nologo -p:NoWarn=""
+
+      - name: 6B. Compuerta de Pruebas Automatizadas (xUnit Offline Gate)
+        run: |
+          dotnet test mantencion.sln -c Release --no-build --filter "Category!=RequiresSqlServer" --nologo --logger "console;verbosity=detailed"
 
       - name: 7. Publicar Aplicación Autocontenida (Self-Contained win-x64)
         run: |
@@ -173,13 +177,48 @@ jobs:
               exit $LASTEXITCODE
           }
 
-      - name: 9. Empaquetar Paquete Portable Zero-Dependency (.zip) y Verificar Arranque
+      - name: 9. Empaquetar Debug ZIP y Portable Zero-Dependency (.zip) y Verificar Arranque
         run: |
           $appVer = "${{ needs.resolve-version.outputs.version }}"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          if (-not (Test-Path "Instalador")) { New-Item -ItemType Directory -Path "Instalador" -Force | Out-Null }
+
+          $debugZip = "Instalador\Sistema_Mantencion_v${appVer}_DEBUG.zip"
+          $debugStaging = "debug-staging"
+          $debugFolder = Join-Path $debugStaging "Sistema_Mantencion_v${appVer}_DEBUG"
+          if (Test-Path $debugStaging) { Remove-Item $debugStaging -Recurse -Force }
+          if (Test-Path $debugZip) { Remove-Item $debugZip -Force }
+          New-Item -ItemType Directory -Path $debugFolder -Force | Out-Null
+          Copy-Item -Path "mantencion\bin\Debug\net11.0-windows\*" -Destination $debugFolder -Recurse -Force
+          Copy-Item -Path "ConfigurarServidor\bin\Debug\net11.0-windows\*" -Destination $debugFolder -Recurse -Force
+          $dbgRuntimes = Join-Path $debugFolder "runtimes"
+          if (Test-Path $dbgRuntimes) {
+              Get-ChildItem -Path $dbgRuntimes -Directory | Where-Object { $_.Name -notin @("win", "win-x64") } | Remove-Item -Recurse -Force
+          }
+          foreach ($locale in @("cs", "de", "en", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant")) {
+              $locDir = Join-Path $debugFolder $locale
+              if (Test-Path $locDir) { Remove-Item $locDir -Recurse -Force }
+          }
+          New-Item -ItemType Directory -Path (Join-Path $debugFolder "plantillas") -Force | Out-Null
+          Copy-Item -Path "mantencion\plantillas\*.xls" -Destination (Join-Path $debugFolder "plantillas") -Force
+          Copy-Item -Path "mantencion\icons\app_icon.ico" -Destination $debugFolder -Force
+          @"
+          Sistema de Gestión Departamento Mantención — v$appVer (Compilación DEBUG con símbolos .PDB)
+          Cambiaso Hnos. S.A.C. — División de Mantención Industrial
+          USO: Requiere .NET 11 Desktop Runtime x64 para depuración/diagnóstico.
+          "@ | Set-Content -Path (Join-Path $debugFolder "LEEME_DEBUG.txt") -Encoding UTF8
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+              (Resolve-Path $debugStaging).Path,
+              (Join-Path (Get-Location).Path $debugZip),
+              [System.IO.Compression.CompressionLevel]::SmallestSize,
+              $false
+          )
+          Remove-Item $debugStaging -Recurse -Force
+
           $publishDir = "mantencion\bin\Release\net11-selfcontained-x64"
           $stagingRoot = "portable-staging"
           $portableFolder = Join-Path $stagingRoot "Sistema_Mantencion_v${appVer}_Portable"
-          $zipPath = "Instalador\Sistema_Mantencion_v${appVer}_Portable_x64.zip"
+          $zipPath = "Instalador\Sistema_Mantencion_v${appVer}_PORTABLE_ZERO_DEPENDENCIES.zip"
 
           if (Test-Path $stagingRoot) { Remove-Item $stagingRoot -Recurse -Force }
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
@@ -241,14 +280,20 @@ jobs:
           Remove-Item $qaPortable -Recurse -Force -ErrorAction SilentlyContinue
           Write-Host "✓ Paquete Portable Zero-Dependency generado y verificado."
 
-      - name: 10. Validar y Calcular Hashes SHA-256 (Instalador y Portable)
+      - name: 10. Validar y Calcular Hashes SHA-256 (Debug, Portable y Setup)
         id: verify
         run: |
           $appVer = "${{ needs.resolve-version.outputs.version }}"
-          $installer = "Instalador\Instalador_Sistema_Mantencion_v$appVer.exe"
-          $portable = "Instalador\Sistema_Mantencion_v${appVer}_Portable_x64.zip"
+          $debugZip = "Instalador\Sistema_Mantencion_v${appVer}_DEBUG.zip"
+          $installer = "Instalador\Sistema_Mantencion_v${appVer}_SETUP_ZERO_DEPENDENCIES.exe"
+          $portable = "Instalador\Sistema_Mantencion_v${appVer}_PORTABLE_ZERO_DEPENDENCIES.zip"
+          if (-not (Test-Path $debugZip)) { Write-Error "Falta el paquete Debug: $debugZip"; exit 1 }
           if (-not (Test-Path $installer)) { Write-Error "Falta el instalador: $installer"; exit 1 }
           if (-not (Test-Path $portable)) { Write-Error "Falta el paquete portable: $portable"; exit 1 }
+
+          $dbgItem = Get-Item $debugZip
+          $dbgHash = (Get-FileHash $debugZip -Algorithm SHA256).Hash
+          $dbgSizeMb = [Math]::Round($dbgItem.Length / 1MB, 2)
 
           $exeItem = Get-Item $installer
           $exeHash = (Get-FileHash $installer -Algorithm SHA256).Hash
@@ -259,8 +304,9 @@ jobs:
           $zipSizeMb = [Math]::Round($zipItem.Length / 1MB, 2)
 
           Write-Host "==========================================" -ForegroundColor Cyan
-          Write-Host "Instalador: $($exeItem.Name) ($exeSizeMb MB) SHA256=$exeHash" -ForegroundColor Green
+          Write-Host "Debug     : $($dbgItem.Name) ($dbgSizeMb MB) SHA256=$dbgHash" -ForegroundColor Green
           Write-Host "Portable  : $($zipItem.Name) ($zipSizeMb MB) SHA256=$zipHash" -ForegroundColor Green
+          Write-Host "Instalador: $($exeItem.Name) ($exeSizeMb MB) SHA256=$exeHash" -ForegroundColor Green
           Write-Host "==========================================" -ForegroundColor Cyan
 
           $info = @"
@@ -269,26 +315,33 @@ jobs:
           Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
           Algoritmo: SHA-256
 
-          [Instalador Windows]
-          Archivo: $($exeItem.Name)
-          Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
-          Hash: $exeHash
+          [Compilación Debug]
+          Archivo: $($dbgItem.Name)
+          Tamaño: $dbgSizeMb MB ($($dbgItem.Length) bytes)
+          Hash: $dbgHash
 
-          [Paquete Portable]
+          [Paquete Portable Zero-Dependency]
           Archivo: $($zipItem.Name)
           Tamaño: $zipSizeMb MB ($($zipItem.Length) bytes)
           Hash: $zipHash
+
+          [Instalador Windows Zero-Dependency]
+          Archivo: $($exeItem.Name)
+          Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
+          Hash: $exeHash
           "@
           Set-Content -Path "Instalador\checksums_sha256.txt" -Value $info -Encoding UTF8
 
-      - name: 11. Publicar Artefacto - Instalador y Paquete Portable
+      - name: 11. Publicar Artefacto - Debug, Portable y Setup
         uses: actions/upload-artifact@v7
         with:
           name: Instalador-Sistema-Mantencion-v${{ needs.resolve-version.outputs.version }}
           path: |
-            Instalador/Instalador_Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}.exe
-            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_Portable_x64.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_DEBUG.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_PORTABLE_ZERO_DEPENDENCIES.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_SETUP_ZERO_DEPENDENCIES.exe
             Instalador/checksums_sha256.txt
+            RELEASE_NOTES.md
           if-no-files-found: error
           retention-days: 30
 
@@ -298,12 +351,15 @@ jobs:
         with:
           tag_name: ${{ needs.resolve-version.outputs.tag }}
           name: Sistema de Gestión Mantención ${{ needs.resolve-version.outputs.tag }} (.NET 11)
+          body_path: RELEASE_NOTES.md
           draft: false
           prerelease: false
           files: |
-            Instalador/Instalador_Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}.exe
-            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_Portable_x64.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_DEBUG.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_PORTABLE_ZERO_DEPENDENCIES.zip
+            Instalador/Sistema_Mantencion_v${{ needs.resolve-version.outputs.version }}_SETUP_ZERO_DEPENDENCIES.exe
             Instalador/checksums_sha256.txt
+            RELEASE_NOTES.md
           token: ${{ secrets.GITHUB_TOKEN }}
 
   sync-installers-to-repo:
