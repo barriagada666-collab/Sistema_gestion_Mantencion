@@ -8,20 +8,12 @@
 ### Cambiaso Hnos. S.A.C. — División de Mantención Industrial
 **Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
 
-[![Último Release](https://img.shields.io/badge/Release-v2026.3.5%20(.NET%2011)-512bd4.svg?style=for-the-badge&labelColor=2d1b69&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5)
-[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512bd4.svg?style=for-the-badge&labelColor=2d1b69&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5)
-[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-f97316.svg?style=for-the-badge&labelColor=9a3412&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
-
 <p align="center">
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.5-0891b2?style=for-the-badge&labelColor=164e63&logo=windows&logoColor=white" alt="Descargar Instalador Windows v2026.3.5" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.5-0891b2?style=for-the-badge&labelColor=164e63&logo=files&logoColor=white" alt="Descargar Paquete Portable v2026.3.5" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip"><img src="https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.5-d63384?style=for-the-badge&labelColor=831843&logo=windows&logoColor=white" alt="Descargar Paquete Debug v2026.3.5" /></a>
 </p>
 
+[![Último Release](https://img.shields.io/badge/Release-v2026.3.5%20(.NET%2011)-512bd4.svg?style=for-the-badge&labelColor=2d1b69&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5) [![Inno Setup](https://img.shields.io/badge/Inno%20Setup-Inno%20Setup-0891b2?style=for-the-badge&logoColor=white&labelColor=0e4f63)](https://github.com/barriagada666-collab) [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-f97316.svg?style=for-the-badge&labelColor=9a3412&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases) [![Descargar Instalador Windows v2026.3.5](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.5-0891b2?style=for-the-badge&labelColor=164e63&logo=windows&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe) [![Descargar Paquete Portable v2026.3.5](https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.5-0891b2?style=for-the-badge&labelColor=164e63&logo=files&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip) [![Descargar Paquete Debug v2026.3.5](https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.5-d63384?style=for-the-badge&labelColor=831843&logo=windows&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip)
+
 </div>
-
-[![Inno Setup](https://img.shields.io/badge/Inno%20Setup-Inno%20Setup-0891b2?style=for-the-badge&logoColor=white&labelColor=0e4f63)](https://github.com/barriagada666-collab)
-
 
 ---
 
