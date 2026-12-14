@@ -223,9 +223,34 @@ namespace mantencion.Tests
                             AssertExcelDateCell(ws, 5, 6, 2026, 12, 11, false, "InfOT Desde F5");
                             AssertExcelDateCell(ws, 6, 6, 2026, 12, 14, false, "InfOT Hasta F6");
 
-                            bool checkedOt450301 = false;
-                            for (int r = 10; r < 10 + dtOt.Rows.Count; r++)
+                            double[] expectedWidths = { 9, 30, 30, 20, 20, 12, 12, 60, 18, 18, 18, 18, 18, 18, 18 };
+                            for (int c = 1; c <= 15; c++)
                             {
+                                double actualW = Convert.ToDouble(((Excel.Range)ws.Columns[c]).ColumnWidth);
+                                Assert.Equal(expectedWidths[c - 1], actualW, 1);
+                            }
+
+                            int filaFinOt = 9 + dtOt.Rows.Count;
+                            Assert.Equal($"$A$1:$O${filaFinOt}", Convert.ToString(ws.PageSetup.PrintArea));
+                            Assert.Equal("$1:$9", Convert.ToString(ws.PageSetup.PrintTitleRows));
+                            Assert.Equal(1, Convert.ToInt32(ws.PageSetup.FitToPagesWide));
+                            Assert.False(Convert.ToBoolean(ws.PageSetup.FitToPagesTall));
+
+                            bool checkedOt450301 = false;
+                            for (int r = 10; r <= filaFinOt; r++)
+                            {
+                                double rowH = Convert.ToDouble(((Excel.Range)ws.Rows[r]).RowHeight);
+                                Assert.True(rowH >= 33.0, $"InfOT Fila {r} RowHeight={rowH} debe ser >= 33.");
+                                var cellA = (Excel.Range)ws.Cells[r, 1];
+                                var cellH = (Excel.Range)ws.Cells[r, 8];
+                                Assert.Equal("Arial", Convert.ToString(cellA.Font.Name));
+                                Assert.Equal(12.0, Convert.ToDouble(cellA.Font.Size));
+                                Assert.Equal(-4108, Convert.ToInt32(cellA.HorizontalAlignment));
+                                Assert.Equal(-4108, Convert.ToInt32(cellA.VerticalAlignment));
+                                Assert.Equal("Arial", Convert.ToString(cellH.Font.Name));
+                                Assert.Equal(12.0, Convert.ToDouble(cellH.Font.Size));
+                                Assert.Equal(-4108, Convert.ToInt32(cellH.VerticalAlignment));
+
                                 AssertExcelDateCell(ws, r, 4, 2026, 12, null, true, $"InfOT Fila {r} Inicio");
                                 int numOt = Convert.ToInt32(((Excel.Range)ws.Cells[r, 1]).Value2);
                                 if (numOt == 450301)
@@ -240,7 +265,7 @@ namespace mantencion.Tests
 
                         using (var pdf = new PdfReader(otPdf))
                         {
-                            Assert.True(pdf.NumberOfPages >= 1, "El PDF exportado por Excel COM debe tener al menos 1 página.");
+                            Assert.True(pdf.NumberOfPages >= 2, $"El PDF InfOT real con RowHeight>=33 debe fluir en >=2 páginas sin minimizar (páginas={pdf.NumberOfPages}).");
                             var pageSize = pdf.GetPageSizeWithRotation(1);
                             Assert.True(pageSize.Width > pageSize.Height, $"El PDF InfOT debe estar en orientación horizontal (Width={pageSize.Width}, Height={pageSize.Height}).");
                             Assert.True(new FileInfo(otPdf).Length > 10000, "El PDF InfOT generado por Excel COM está vacío o corrupto.");

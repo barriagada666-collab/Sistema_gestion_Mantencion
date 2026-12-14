@@ -1219,10 +1219,49 @@ Public Class OT
             rangoDatos.Value2 = datos
             Utilitarios.AplicarFormatoFechasColsEnRangoExcel(worksheet, 10, filaFin, 1, colTieneFecha, colTieneHora)
             Try
-                rangoDatos.WrapText = True
-                rangoDatos.VerticalAlignment = Excel.XlVAlign.xlVAlignTop
+                ' Mantener exactamente tamaño 12, fuente Arial y centrado horizontal/vertical de la plantilla original
+                rangoDatos.Font.Name = "Arial"
+                rangoDatos.Font.Size = 12
                 rangoDatos.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorTextoPrincipal)
-                rangoDatos.Rows.AutoFit()
+                rangoDatos.HorizontalAlignment = Excel.XlHAlign.xlHAlignCenter
+                rangoDatos.VerticalAlignment = Excel.XlVAlign.xlVAlignCenter
+                rangoDatos.WrapText = False
+
+                Dim rngB As Excel.Range = worksheet.Range("B10:C" & filaFin.ToString())
+                Dim rngH As Excel.Range = worksheet.Range("H10:H" & filaFin.ToString())
+                Try
+                    rngB.WrapText = True
+                    rngH.WrapText = True
+                Finally
+                    Utilitarios.LiberarObjetoCom(rngH)
+                    Utilitarios.LiberarObjetoCom(rngB)
+                End Try
+
+                ' Conservar alto de fila mínimo de 33 pt (como la plantilla verde original) sin aplastar las filas
+                Dim rangoFilas As Excel.Range = worksheet.Range("A10:A" & filaFin.ToString()).EntireRow
+                Try
+                    rangoFilas.RowHeight = 33
+                Finally
+                    Utilitarios.LiberarObjetoCom(rangoFilas)
+                End Try
+
+                For idxFila As Integer = 0 To totalFilas - 1
+                    Dim txtB As String = If(datos(idxFila, 1) IsNot Nothing, datos(idxFila, 1).ToString(), String.Empty)
+                    Dim txtC As String = If(datos(idxFila, 2) IsNot Nothing, datos(idxFila, 2).ToString(), String.Empty)
+                    Dim txtH As String = If(datos(idxFila, 7) IsNot Nothing, datos(idxFila, 7).ToString(), String.Empty)
+                    If txtB.Length > 34 OrElse txtC.Length > 34 OrElse txtH.Length > 68 Then
+                        Dim filaStr As String = (10 + idxFila).ToString()
+                        Dim filaRng As Excel.Range = worksheet.Range("A" & filaStr & ":O" & filaStr).EntireRow
+                        Try
+                            filaRng.AutoFit()
+                            If Convert.ToDouble(filaRng.RowHeight) < 33.0 Then
+                                filaRng.RowHeight = 33.0
+                            End If
+                        Finally
+                            Utilitarios.LiberarObjetoCom(filaRng)
+                        End Try
+                    End If
+                Next
             Catch
             End Try
         Finally
@@ -1324,7 +1363,7 @@ Public Class OT
             LlenarHojaInfOt(worksheet, grilla, fecha_inicio, fecha_fin, planta)
 
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Informe_OT", silencioso:=True) Then
+            If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Informe_OT", respetarFitExistente:=True, silencioso:=True) Then
                 Throw New InvalidOperationException("No fue posible generar Informe OT en PDF mediante Excel.")
             End If
         Catch ex As Exception

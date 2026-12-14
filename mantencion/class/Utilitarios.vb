@@ -413,20 +413,20 @@ Public Class Utilitarios
                 Try
                     If ws.Visible = Excel.XlSheetVisibility.xlSheetVisible Then
                         Dim ps As Excel.PageSetup = ws.PageSetup
-                        ps.Orientation = Excel.XlPageOrientation.xlLandscape
-                        ps.PaperSize = Excel.XlPaperSize.xlPaperLetter
                         If Not respetarFitExistente Then
+                            ps.Orientation = Excel.XlPageOrientation.xlLandscape
+                            ps.PaperSize = Excel.XlPaperSize.xlPaperLetter
                             ps.Zoom = False
                             ps.FitToPagesWide = 1
                             ps.FitToPagesTall = False
+                            ps.CenterHorizontally = True
+                            ps.LeftMargin = 14
+                            ps.RightMargin = 14
+                            ps.TopMargin = 20
+                            ps.BottomMargin = 20
+                            ps.HeaderMargin = 10
+                            ps.FooterMargin = 10
                         End If
-                        ps.CenterHorizontally = True
-                        ps.LeftMargin = 14
-                        ps.RightMargin = 14
-                        ps.TopMargin = 20
-                        ps.BottomMargin = 20
-                        ps.HeaderMargin = 10
-                        ps.FooterMargin = 10
                     End If
                 Catch
                 End Try
