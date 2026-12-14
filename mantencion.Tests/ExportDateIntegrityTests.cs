@@ -137,28 +137,26 @@ namespace mantencion.Tests
                     Assert.Contains("01-05-2026", pdfTxt);
                     Assert.DoesNotContain("12/11/2026", pdfTxt);
                     Assert.DoesNotContain("01/05/2026", pdfTxt);
-                    // Assert all 7 templates in mantencion\plantillas\ have valid clean NumberFormat & PrintArea settings
+                    // Offline verification of all 7 BIFF8 (.xls) templates without requiring Microsoft Excel COM (validated via COM in live suite)
                     string tplRoot = Path.Combine(TestHelpers.FindRepoRoot(), "mantencion", "plantillas");
-                    foreach (var spec in new (string file, int sheet, int row, int col, string expectNf, bool checkNoPrintArea)[] {
-                        ("inf_ot.xls", 1, 10, 4, "hh:mm", true),
-                        ("inf_auditoria.xls", 1, 9, 6, "dd-mm-yyyy", true),
-                        ("inf_estadistico.xls", 1, 14, 5, "dd-mm-yyyy", true),
-                        ("inf_listado_ciclo_mp.xls", 1, 11, 6, "dd-mm-yyyy", true),
-                        ("inf_MP.xls", 1, 5, 9, "hh:mm", true),
-                        ("InfGantt.xls", 1, 12, 5, "hh:mm", false)
+                    byte[] oleHeader = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
+                    foreach (string tplName in new[] {
+                        "inf_ot.xls",
+                        "inf_auditoria.xls",
+                        "inf_estadistico.xls",
+                        "inf_listado_ciclo_mp.xls",
+                        "inf_datos_tecnicos.xls",
+                        "inf_MP.xls",
+                        "InfGantt.xls"
                     })
                     {
-                        InspectWithExcelCom(Path.Combine(tplRoot, spec.file), wbTpl =>
-                        {
-                            var wsT = (Excel.Worksheet)wbTpl.Sheets[spec.sheet];
-                            string nfT = Convert.ToString(((Excel.Range)wsT.Cells[spec.row, spec.col]).NumberFormat) ?? "";
-                            Assert.Contains(spec.expectNf, nfT, StringComparison.OrdinalIgnoreCase);
-                            Assert.DoesNotContain("dd-mm-yy;@", nfT, StringComparison.OrdinalIgnoreCase);
-                            if (spec.checkNoPrintArea)
-                            {
-                                Assert.True(string.IsNullOrEmpty(Convert.ToString(wsT.PageSetup.PrintArea)));
-                            }
-                        });
+                        string tplPath = Path.Combine(tplRoot, tplName);
+                        Assert.True(File.Exists(tplPath), $"Falta plantilla oficial: {tplName}");
+                        byte[] rawTpl = File.ReadAllBytes(tplPath);
+                        Assert.True(rawTpl.Length >= 50000, $"Plantilla inesperadamente pequeña: {tplName}");
+                        Assert.Equal(oleHeader, rawTpl.Take(8).ToArray());
+                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Latin1.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
+                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Unicode.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
                     }
                 });
             }
@@ -471,28 +469,26 @@ namespace mantencion.Tests
                             AssertExcelDateCell(ws, 5, 2, 2026, 12, 11, true, "SpreadsheetML 11-12-2026 08:25");
                         });
                     }
-                    // Assert all 7 templates in mantencion\plantillas\ have valid clean NumberFormat & PrintArea settings
+                    // Offline verification of all 7 BIFF8 (.xls) templates without requiring Microsoft Excel COM (validated via COM in live suite)
                     string tplRoot = Path.Combine(TestHelpers.FindRepoRoot(), "mantencion", "plantillas");
-                    foreach (var spec in new (string file, int sheet, int row, int col, string expectNf, bool checkNoPrintArea)[] {
-                        ("inf_ot.xls", 1, 10, 4, "hh:mm", true),
-                        ("inf_auditoria.xls", 1, 9, 6, "dd-mm-yyyy", true),
-                        ("inf_estadistico.xls", 1, 14, 5, "dd-mm-yyyy", true),
-                        ("inf_listado_ciclo_mp.xls", 1, 11, 6, "dd-mm-yyyy", true),
-                        ("inf_MP.xls", 1, 5, 9, "hh:mm", true),
-                        ("InfGantt.xls", 1, 12, 5, "hh:mm", false)
+                    byte[] oleHeader = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
+                    foreach (string tplName in new[] {
+                        "inf_ot.xls",
+                        "inf_auditoria.xls",
+                        "inf_estadistico.xls",
+                        "inf_listado_ciclo_mp.xls",
+                        "inf_datos_tecnicos.xls",
+                        "inf_MP.xls",
+                        "InfGantt.xls"
                     })
                     {
-                        InspectWithExcelCom(Path.Combine(tplRoot, spec.file), wbTpl =>
-                        {
-                            var wsT = (Excel.Worksheet)wbTpl.Sheets[spec.sheet];
-                            string nfT = Convert.ToString(((Excel.Range)wsT.Cells[spec.row, spec.col]).NumberFormat) ?? "";
-                            Assert.Contains(spec.expectNf, nfT, StringComparison.OrdinalIgnoreCase);
-                            Assert.DoesNotContain("dd-mm-yy;@", nfT, StringComparison.OrdinalIgnoreCase);
-                            if (spec.checkNoPrintArea)
-                            {
-                                Assert.True(string.IsNullOrEmpty(Convert.ToString(wsT.PageSetup.PrintArea)));
-                            }
-                        });
+                        string tplPath = Path.Combine(tplRoot, tplName);
+                        Assert.True(File.Exists(tplPath), $"Falta plantilla oficial: {tplName}");
+                        byte[] rawTpl = File.ReadAllBytes(tplPath);
+                        Assert.True(rawTpl.Length >= 50000, $"Plantilla inesperadamente pequeña: {tplName}");
+                        Assert.Equal(oleHeader, rawTpl.Take(8).ToArray());
+                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Latin1.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
+                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Unicode.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
                     }
                 });
             }
