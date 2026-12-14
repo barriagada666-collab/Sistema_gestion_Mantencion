@@ -410,11 +410,11 @@ Public Class FrmAdminAuditoria
 
             If fechaRaw IsNot Nothing AndAlso Not IsDBNull(fechaRaw) Then
                 If TypeOf fechaRaw Is DateTime Then
-                    fecha = DirectCast(fechaRaw, DateTime).ToString("dd-MM-yyyy")
+                    fecha = DirectCast(fechaRaw, DateTime).ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture)
                 Else
                     Dim dtParsed As DateTime
-                    If DateTime.TryParse(fechaRaw.ToString(), dtParsed) Then
-                        fecha = dtParsed.ToString("dd-MM-yyyy")
+                    If Utilitarios.TryParseFechaExactaSeguro(fechaRaw.ToString(), dtParsed) Then
+                        fecha = dtParsed.ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture)
                     Else
                         fecha = fechaRaw.ToString().Trim()
                     End If

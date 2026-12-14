@@ -1,22 +1,22 @@
 <div align="center">
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/barriagada666-collab/Sistema_gestion_Mantencion/migracion-net11/mantencion/installer_art/cambiaso_logo_nuevo.png" alt="Cambiaso Hnos. S.A.C." width="260" />
+  <img src="https://raw.githubusercontent.com/barriagada666-collab/Sistema_gestion_Mantencion/main/mantencion/installer_art/cambiaso_logo_nuevo.png" alt="Cambiaso Hnos. S.A.C." width="260" />
 </p>
 
 # Sistema de Gestión Departamento Mantención
 ### Cambiaso Hnos. S.A.C. — División de Mantención Industrial
 **Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
 
-[![CI/CD](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml/badge.svg?branch=migracion-net11)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml)
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.5-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5)
-[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5)
+[![CI/CD](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml/badge.svg?branch=main)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-2026.3.6-025E87.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6)
+[![Runtime](https://img.shields.io/badge/.NET-11.0%20Zero--Dependency-512BD4.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6)
 [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-0191B3.svg)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
 <p align="center">
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.5-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.5-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>&nbsp;
-  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip"><img src="https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.5-334155?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Paquete Debug" /></a>
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.6-025E87?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Instalador Windows" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip"><img src="https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.6-0191B3?style=for-the-badge&logo=files&logoColor=white" alt="Descargar Paquete Portable" /></a>&nbsp;
+  <a href="https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_DEBUG.zip"><img src="https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.6-334155?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar Paquete Debug" /></a>
 </p>
 
 </div>
@@ -44,7 +44,7 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 ## 🖼️ Capturas del Sistema
 
 <p align="center">
-  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.5 (.NET 11)" width="880" />
+  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.6 (.NET 11)" width="880" />
 </p>
 
 <details>
@@ -79,26 +79,26 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 ---
 
-## 📦 Descarga Oficial (`v2026.3.5` · `.NET 11` + `Inno Setup 7`)
+## 📦 Descarga Oficial (`v2026.3.6` · `.NET 11` + `Inno Setup 7`)
 
 > **100% Zero-Dependency (Setup y Portable):** Incluyen el runtime `.NET 11` completo. No requieren instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office. Se incluye además un paquete **DEBUG** con símbolos `.pdb` para diagnóstico técnico.
 
 | Modalidad | Archivo | Tamaño | Descarga |
 | :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.91 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe) |
-| 📦 **Paquete Portable Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip) |
-| 🛠️ **Compilación Debug (Símbolos `.pdb`)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` | [⬇️ **Descargar Debug (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.5/Sistema_Mantencion_v2026.3.5_DEBUG.zip) |
+| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `44.01 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe) |
+| 📦 **Paquete Portable Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `59.09 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip) |
+| 🛠️ **Compilación Debug (Símbolos `.pdb`)** | `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `36.88 MB` | [⬇️ **Descargar Debug (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_DEBUG.zip) |
 
 <details>
 <summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `46,040,916 bytes` | `F4E37D2EE0A86F33C1B7108C72DA57B48251AEAF5047C222B9DEB1AE7BAE9B6C` |
-| `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,830,800 bytes` | `BE0BE86D70B006980A8123CA258204CB13C9F07572B79A83C0F1673B0644EA84` |
-| `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `38,660,409 bytes` | `2D1E7A36919677AE656874781FFDA928571C0B2BF87B7D4F1366566E7A6EBBD9` |
+| `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `46,148,923 bytes` | `40FEEBE3689C22767937A1FD4DB3F09CEEEB9FBFC61A489052E2BFB80331365A` |
+| `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,962,666 bytes` | `22CE1D0AD572A1E3377D6ADB44C131212AFFA7B131B16C6523297998F5B0EDCE` |
+| `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `38,668,316 bytes` | `B25740A420FC9C8EA18AE2E3383473AA3C4BDCA1EC445A4658C20329449EFEAD` |
 
-También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.5`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.5).
+También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.6`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6).
 
 </details>
 
@@ -111,11 +111,11 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - **Red:** Acceso a la red corporativa para conectarse al servicio de datos de la organización.
 
 ### Instalación Estándar (Inno Setup 7)
-1. Descargue y ejecute `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe`.
+1. Descargue y ejecute `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe`.
 2. Siga el asistente en español (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` e incluye `Configurar Servidor SQL.exe` en la carpeta de instalación y Menú Inicio).
 
 ### Uso del Paquete Portable (Sin Instalación)
-1. Descargue y descomprima `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` en una carpeta escribible.
+1. Descargue y descomprima `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` en una carpeta escribible.
 2. Ejecute `Sistema de Gestion Mantencion.exe` (o `Configurar Servidor SQL.exe` para cambiar el servidor/BD; acepta también `--produccion`, `--pruebas` u `--original`). Toda la configuración y logs se almacenan en la carpeta portable.
 
 ---
@@ -127,7 +127,7 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 3. En **Informes → Órdenes de Trabajo** (y en las vistas de detalle de OT desde Resúmenes), haga **doble clic** para visualizar el detalle de una OT o **clic derecho** sobre cualquier fila para **Visualizar OT**, **Editar OT** o **Copiar N° OT**.
 4. En **Mantenedores → Personal**, administre trabajadores individualmente o marque múltiples filas con checkboxes (`Sel.`) para operar por lotes y exportar a Excel/PDF.
 5. En **Carta Gantt** e informes por fechas, los selectores inician automáticamente entre **ayer y hoy**, con exportación directa a **Excel** y **PDF**.
-6. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.5`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
+6. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.6`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
 
 ---
 
@@ -138,13 +138,13 @@ También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_
 - 🛠️ [Guía de Compilación, Versionado y Pruebas](docs/GUIA_COMPILACION.md)
 - 🚀 [Guía de Despliegue e Instalación](docs/GUIA_DESPLIEGUE.md)
 - 📦 [Paquetes Oficiales (Setup, Portable y Debug)](Instalador/README.md)
-- 📋 [Notas de Versión (`v2026.3.5`)](RELEASE_NOTES.md)
+- 📋 [Notas de Versión (`v2026.3.6`)](RELEASE_NOTES.md)
 
 ---
 
 ## 🏷️ Versionado e Historial de Cambios
 
-El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.5` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
+El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.6` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
 Consulte el historial completo de versiones en [CHANGELOG.md](CHANGELOG.md).
 
 ---

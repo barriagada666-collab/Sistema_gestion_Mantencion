@@ -649,7 +649,7 @@ Public Class FrmResumenes
                     totalDias += cant
                 Next
                 For Each r As DataRow In DST_OT_X_DIA.Tables(0).Rows
-                    Dim fechaStr As String = r(0).ToString().Trim()
+                    Dim fechaStr As String = Utilitarios.FormatearValorParaPdfOTexto(r(0), "Fecha")
                     Dim cant As Integer = 0
                     If Not IsDBNull(r(1)) Then Integer.TryParse(r(1).ToString(), cant)
                     Dim pct As Double = If(totalDias > 0, Math.Round((cant / CDbl(totalDias)) * 100, 1), 0)
@@ -918,11 +918,10 @@ Public Class FrmResumenes
             Dim colNom As Integer = If(grillaOtPorDia.Columns.Contains("Fecha"), grillaOtPorDia.Columns("Fecha").Index, 0)
             Dim val = row.Cells(colNom).Value
             If val Is Nothing OrElse IsDBNull(val) Then Exit Sub
-            Dim fechaTxt As String = val.ToString().Trim()
             Dim dtParsed As DateTime
-            Dim formatos() As String = {"dd-MM-yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "d-M-yyyy", "d/M/yyyy", "dd-MM-yyyy HH:mm:ss", "dd/MM/yyyy HH:mm:ss"}
-            If Not (DateTime.TryParseExact(fechaTxt, formatos, Globalization.CultureInfo.GetCultureInfo("es-CL"), Globalization.DateTimeStyles.None, dtParsed) OrElse
-                    DateTime.TryParse(fechaTxt, Globalization.CultureInfo.CurrentCulture, Globalization.DateTimeStyles.None, dtParsed)) Then
+            If TypeOf val Is DateTime Then
+                dtParsed = DirectCast(val, DateTime)
+            ElseIf Not Utilitarios.TryParseFechaExactaSeguro(val.ToString().Trim(), dtParsed) Then
                 Exit Sub
             End If
             Using dlg As New FrmDetalleOTDia()

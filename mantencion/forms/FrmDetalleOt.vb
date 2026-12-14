@@ -4,17 +4,19 @@ Public Class FrmDetalleOt
 
     Private Function FormatearFechaHora(ByVal fechaObj As Object, ByVal horaObj As Object, Optional ByVal fallback As String = "Sin Fecha") As String
         If fechaObj Is Nothing OrElse IsDBNull(fechaObj) Then Return fallback
-        Dim fStr As String = fechaObj.ToString().Trim()
-        If String.IsNullOrEmpty(fStr) Then Return fallback
         Dim fDate As DateTime
-        If Not DateTime.TryParse(fStr, fDate) Then Return fallback
-
-        Dim hStr As String = If(horaObj IsNot Nothing AndAlso Not IsDBNull(horaObj), horaObj.ToString().Trim(), "")
-        Dim hDate As DateTime
-        If Not String.IsNullOrEmpty(hStr) AndAlso DateTime.TryParse(hStr, hDate) Then
-            Return fDate.ToString("dd-MM-yyyy") & " " & hDate.ToString("HH:mm")
+        If TypeOf fechaObj Is DateTime Then
+            fDate = DirectCast(fechaObj, DateTime)
+        Else
+            Dim fStr As String = fechaObj.ToString().Trim()
+            If String.IsNullOrEmpty(fStr) OrElse Not Utilitarios.TryParseFechaExactaSeguro(fStr, fDate) Then Return fallback
         End If
-        Return fDate.ToString("dd-MM-yyyy")
+
+        Dim hSpan As TimeSpan
+        If Utilitarios.TryParseHoraSegura(horaObj, hSpan) Then
+            Return fDate.ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture) & " " & New DateTime(2000, 1, 1).Add(hSpan).ToString("HH:mm", Globalization.CultureInfo.InvariantCulture)
+        End If
+        Return fDate.ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture)
     End Function
 
     Private Sub FrmDetalleOt_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load

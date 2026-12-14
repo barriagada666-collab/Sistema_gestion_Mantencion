@@ -92,7 +92,6 @@ Public Class FrmPlanificarCiclos
         Dim dt_fin As DateTime
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
-        Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
 
         Try
             Dim listaCiclos As New List(Of MantPreventiva.MpCicloPlanItem)()
@@ -101,13 +100,11 @@ Public Class FrmPlanificarCiclos
                     If .Rows(i).IsNewRow Then Continue For
                     Dim sIni As String = If(.Rows(i).Cells(1).Value Is Nothing, String.Empty, .Rows(i).Cells(1).Value.ToString())
                     Dim sFin As String = If(.Rows(i).Cells(2).Value Is Nothing, String.Empty, .Rows(i).Cells(2).Value.ToString())
-                    If Not DateTime.TryParseExact(sIni, "dd-MM-yyyy HH:mm", cultura, Globalization.DateTimeStyles.None, dt_ini) AndAlso
-                       Not DateTime.TryParse(sIni, dt_ini) Then
+                    If Not Utilitarios.TryParseFechaExactaSeguro(sIni, dt_ini) Then
                         MsgBox("Fecha de inicio inválida en fila " & (i + 1), MsgBoxStyle.Exclamation, "Validación")
                         Exit Sub
                     End If
-                    If Not DateTime.TryParseExact(sFin, "dd-MM-yyyy HH:mm", cultura, Globalization.DateTimeStyles.None, dt_fin) AndAlso
-                       Not DateTime.TryParse(sFin, dt_fin) Then
+                    If Not Utilitarios.TryParseFechaExactaSeguro(sFin, dt_fin) Then
                         MsgBox("Fecha de término inválida en fila " & (i + 1), MsgBoxStyle.Exclamation, "Validación")
                         Exit Sub
                     End If

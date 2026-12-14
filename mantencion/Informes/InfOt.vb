@@ -111,7 +111,7 @@ Public Class InfOt
         sb.AppendLine("<div class='page'>")
         sb.AppendLine("<div class='header'>")
         sb.AppendLine("<h1>" & HtmlEncode(_titulo) & "</h1>")
-        Dim metaInfo As String = "Fecha de emisión: " & DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+        Dim metaInfo As String = "Fecha de emisión: " & DateTime.Now.ToString(Utilitarios.FormatoFechaHoraMostrar, Globalization.CultureInfo.InvariantCulture)
         If Not String.IsNullOrEmpty(_planta) Then
             metaInfo &= " | Planta: " & HtmlEncode(_planta)
         End If
@@ -135,7 +135,7 @@ Public Class InfOt
                 sb.AppendLine("<tr>")
                 For Each col As DataColumn In _dataSource.Columns
                     Dim val As Object = row(col)
-                    Dim texto As String = If(val Is Nothing OrElse IsDBNull(val), "", val.ToString())
+                    Dim texto As String = Utilitarios.FormatearValorParaPdfOTexto(val, col.Caption)
                     sb.AppendLine("<td>" & HtmlEncode(texto) & "</td>")
                 Next
                 sb.AppendLine("</tr>")
@@ -179,7 +179,7 @@ Public Class InfOt
                 pTitulo.SpacingAfter = 2.5F
                 doc.Add(pTitulo)
 
-                Dim meta As String = "Generado el: " & DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                Dim meta As String = "Generado el: " & DateTime.Now.ToString(Utilitarios.FormatoFechaHoraMostrar, Globalization.CultureInfo.InvariantCulture)
                 If Not String.IsNullOrEmpty(_planta) Then meta &= "   |   Planta: " & _planta
                 If Not String.IsNullOrEmpty(_subtitulo) Then meta &= "   |   " & _subtitulo
                 Dim pMeta As New Paragraph(meta, fontSub)
@@ -202,7 +202,7 @@ Public Class InfOt
                         For r As Integer = 0 To sampleRows
                             Dim rv As Object = _dataSource.Rows(r)(col)
                             If rv IsNot Nothing AndAlso Not IsDBNull(rv) Then
-                                Dim l As Integer = rv.ToString().Trim().Length
+                                Dim l As Integer = Utilitarios.FormatearValorParaPdfOTexto(rv, col.Caption).Length
                                 If l > maxLen Then maxLen = l
                             End If
                         Next
@@ -228,7 +228,7 @@ Public Class InfOt
                         Dim isAlt As Boolean = (rowIndex Mod 2 = 1)
                         For Each col As DataColumn In _dataSource.Columns
                             Dim rawVal As Object = row(col)
-                            Dim texto As String = If(rawVal Is Nothing OrElse IsDBNull(rawVal), "", rawVal.ToString())
+                            Dim texto As String = Utilitarios.FormatearValorParaPdfOTexto(rawVal, col.Caption)
                             Dim cell As New PdfPCell(New Phrase(texto, fontCell))
                             If isAlt Then cell.BackgroundColor = bgRowAlt
                             cell.BorderColor = cBorder
@@ -290,7 +290,7 @@ Public Class InfOt
             If _printRowIndex = 0 Then
                 g.DrawString(_titulo, fTitle, brushTitle, bounds.Left, y)
                 y += fTitle.GetHeight(g) + 4.0F
-                Dim meta As String = "Fecha: " & DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+                Dim meta As String = "Fecha: " & DateTime.Now.ToString(Utilitarios.FormatoFechaHoraMostrar, Globalization.CultureInfo.InvariantCulture)
                 If Not String.IsNullOrEmpty(_planta) Then meta &= " | Planta: " & _planta
                 If Not String.IsNullOrEmpty(_subtitulo) Then meta &= " | " & _subtitulo
                 g.DrawString(meta, fSub, Brushes.DimGray, bounds.Left, y)
@@ -334,7 +334,7 @@ Public Class InfOt
                     End If
                     g.DrawRectangle(penBorder, rectCell.X, rectCell.Y, rectCell.Width, rectCell.Height)
                     Dim val As Object = row(i)
-                    Dim txt As String = If(val Is Nothing OrElse IsDBNull(val), "", val.ToString())
+                    Dim txt As String = Utilitarios.FormatearValorParaPdfOTexto(val, _dataSource.Columns(i).Caption)
                     g.DrawString(txt, fCell, Brushes.Black, rectCell, sfCell)
                     x += colWidth
                 Next

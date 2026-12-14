@@ -1,53 +1,46 @@
-# Release Notes — v2026.3.5 (.NET 11 + Inno Setup 7)
+# Release Notes — v2026.3.6 (.NET 11 + Inno Setup 7)
 
 **Sistema de Gestión Departamento Mantención — Cambiaso Hnos. S.A.C.**  
-Fecha de publicación: **2026-12-08**  
-Rama oficial: `migracion-net11`
+Fecha de publicación: **2026-12-14**  
+Rama oficial: `main`
 
 ---
 
 ## Resumen Ejecutivo
 
-La versión **`v2026.3.5`** consolida el resultado de la **Auditoría Integral Multiagente, Reingeniería de Seguridad, Optimización de Base de Datos/Rendimiento, Suite de Pruebas Automatizadas (`xUnit`) y Empaquetado Triple Zero-Dependency**.
-
-El proyecto compila en **Debug y Release sin errores ni advertencias de código** (incluyendo `-p:NoWarn=""`), incorpora una compuerta de pruebas automatizadas en **GitHub Actions CI/CD** que bloquea la generación de releases si falla cualquier prueba o compilación, y entrega tres distribuciones oficiales validadas en entornos limpios.
+La versión **`v2026.3.6`** consolida toda la plataforma **.NET 11 + Inno Setup 7** en la rama principal **`main`**, corrigiendo integralmente la inversión de fechas en exportaciones Excel/PDF, normalizando las **7 plantillas Excel (`.xls`)**, resolviendo la vulnerabilidad de dependencia `NU1903` y superando el **100 % de las pruebas automatizadas (`13/13`)** contra SQL Server real y Microsoft Excel COM bajo cultura `en-US` (`LCID 1033`) con **0 errores y 0 advertencias de compilación** (`-p:NoWarn=""`).
 
 ---
 
-## Principales Mejoras y Correcciones
+## Principales Mejoras y Correcciones (`v2026.3.6`)
 
-### 1. Seguridad, Autorización Fail-Closed y DPAPI
-- **Cifrado Windows DPAPI Aislado:** Configuración SQL persistida en `conexion_servidor.dpapi.cfg` con `ProtectedData` (`CurrentUser`) y preservación estricta de TLS (`Encrypt` / `TrustServerCertificate`).
-- **Control de Acceso Fail-Closed:** Validación centralizada `Usuario.TienePermisoModulo` en formularios y guardas fail-closed en **todas** las capas de escritura (`Usuario`, `Personal` CRUD y lotes, `OT`, `MantPreventiva`, `Planta`, `Cargo`, `Seccion`, `DatosTecnicos` y `Nodo`), bloqueando ejecución directa sin sesión o escalamiento de privilegios (perfil `100` Administrador).
-- **Neutralización de Inyecciones Excel / XML:** Sanitización DDE/fórmulas en celdas (`=`, `+`, `-`, `@`, espacios y tabuladores) y escape XML seguro de caracteres de control.
-- **Acceso Directo desde Informes de OT + Login Simplificado:** Inicio de sesión limpio sin selector de servidor; menú contextual por clic derecho (**Visualizar OT**, **Editar OT** según permisos y **Copiar N° OT**) y botón directo **Editar OT** en `FrmDetalleOt`.
+### 1. Integridad Total de Fechas en Exportaciones (Excel COM, SpreadsheetML y PDF)
+- **Centralización Invariante (`Utilitarios.vb`):** Incorporación de `TryParseFechaParaExportExcel`, `TryParseHoraSegura`, `PrepararValorExcelCom`, `PrepararMatrizExcelCom`, `AplicarFormatoFechasColsEnRangoExcel`, `EscribirFechaExcelCom`, `AsignarCeldaTextoOFechaExcelCom`, `FormatearValorParaPdfOTexto`, `AplicarFormatoFechasEnGrilla` y `ConfigurarPageSetupHorizontalExcel`.
+- **Cero Inversión Regional (`dd-MM-yyyy` vs `MM-dd-yyyy`):** Todas las fechas hacia Excel COM se escriben como número serial `ToOADate()` con `NumberFormat` explícito (`dd-mm-yyyy` / `dd-mm-yyyy hh:mm`) sin conversión ambigua bajo Excel inglés `en-US`; las fechas a medianoche (`"11-12-2026 0:00:00"`) mantienen formato de fecha limpia salvo en columnas horarias.
+- **Módulos Actualizados:** `OT.vb`, `InfOt.vb`, `Informes.vb` (con inserción optimizada por lotes y tipado estricto vía `Utilitarios.ExcelColumna` eliminando 8 advertencias `BC42017`), `MantPreventiva.vb` y **9 formularios** sin `DateTime.TryParse` ambiguo (`FrmAdminAuditoria`, `FrmBuscarCiclo`, `FrmDetalleOt`, `FrmInfMantPrevCiclosMaq`, `FrmInfOT`, `FrmPersonal`, `FrmPlanificarCiclos`, `FrmResumenes`, `frm_OT`).
 
-### 2. Base de Datos y Optimización de Rendimiento (`SrvMagicInfo`)
-- **Respaldo Preventivo Verificado:** Copias `COPY_ONLY` + `CHECKSUM` en `E:\SQLBackup\` previas a la migración para `mantencion_debug` (`221,85 MB`) y `mantencion` (`221,66 MB`).
-- **Migración Idempotente (`docs/sql/migracion_dba_v2026.3.5.sql` + `rollback_dba_v2026.3.5.sql`):** Paridad total de esquema y procedimientos almacenados entre `mantencion_debug` y `mantencion` (`0` tablas sin PK, `8` índices no agrupados incluyendo `IX_nodo_nodo_padre`).
-- **Árbol de Activos Lazy Loading (`Nodo.vb`):** Carga inicial ágil (`150 ms`), caché compartida e instantánea para búsquedas completas (`AMUTEC`) y `CRG_NODOS_DST` en `~17,1 ms/iter`.
+### 2. Reparación de las 7 Plantillas Excel (`mantencion/plantillas/*.xls`)
+- Limpieza de `PrintArea` fijos que truncaban exportaciones PDF (`inf_ot.xls`, `inf_auditoria.xls`, `inf_datos_tecnicos.xls`, `inf_estadistico.xls`, `inf_listado_ciclo_mp.xls`, `inf_MP.xls`).
+- Reemplazo del formato corrupto `dd-mm-yy;@` en `InfGantt.xls`, normalización de `NumberFormat` (`dd-mm-yyyy`, `dd-mm-yyyy hh:mm`, `@`) y ampliación de columnas estrechas evitando `###`.
 
-### 3. Calidad de Código, Limpieza y Cero Advertencias
-- Eliminación de **70 advertencias ocultas `BC41999`** al tipar genéricamente `Utilitarios.LiberarObjetoCom(Of T As Class)`.
-- Eliminación de **27+ métodos muertos heredados** sin referencias activas (`OT`, `MantPreventiva`, `Nodo`, `Utilitarios`, `Informes`).
-- Unificación de los 6 formularios `FrmDetalleOt*` en `OT.CargarDetalleResumenEnGrilla` (eliminando duplicación y fugas de `DataSet`), caché centralizada de fuentes (`Utilitarios.ObtenerFuenteCache`) y liberación determinista de recursos en `InfOt`, `FrmAdminNodos`, `FrmAdminTareasNodo` y `FrmDatosTecnicosNodo`.
+### 3. Seguridad de Dependencias y Pruebas de Regresión (`13/13` Correctas)
+- Fijación explícita de **`Microsoft.Bcl.Cryptography` `10.0.16`** en `mantencion.vbproj` y `ConfigurarServidor.csproj` (**0 paquetes vulnerables** en toda la solución).
+- Nueva suite de regresión **`ExportDateIntegrityTests.cs`** (`mantencion.Tests`) que valida en vivo contra `SrvMagicInfo` y Microsoft Excel COM bajo cultura `en-US` todos los informes (`InfOT`, `Auditoria`, `Estadístico`, `Listado Ciclos MP`, `MantPreventiva`, `Carta Gantt`, `Personal`), PDFs y las 7 plantillas `.xls`.
 
-### 4. Suite Formal de Pruebas (`mantencion.Tests`) y Compuerta CI/CD
-- Nuevo proyecto **`mantencion.Tests`** (`net11.0-windows` + `xUnit 2.9.3`) integrado en `mantencion.sln`:
-  - **Pruebas Offline (CI Gate):** Parsing invariante a cultura (`es-CL` / `en-US`), DPAPI round-trip, sanitización Excel/XML, guardas de autorización fail-closed, CLI `Configurar Servidor SQL.exe`, auditoría UI/UX de los **40 formularios y 148 botones** (`0` traslapes ni recortes) y Carta Gantt + PDF `iTextSharp`.
-  - **Pruebas de Integración SQL (`RequiresSqlServer`):** CRUD completo de `Personal` (incluyendo `DV='K'`, desbordamiento Int32, operaciones por lotes y rollback), árbol perezoso, paridad `MP #1351 Ciclo #1` (`33` filas en ambas BD), menú contextual `Ver/Editar OT` y delta **`+0 bytes`** en logs de error.
+### 4. Consolidación en Rama Principal (`main`)
+- Unificación integral desde `migracion-net11` hacia **`main`**, incorporando la plataforma `.NET 11`, la auditoría multiagente `v2026.3.x`, las mejoras de usabilidad (`Configurar Servidor SQL.exe`, clic derecho Ver/Editar OT) y todas las correcciones de `v2026.3.6`.
 
 ---
 
-## Distribuciones Oficiales (`v2026.3.5`) & Verificación SHA-256
+## Distribuciones Oficiales (`v2026.3.6`) & Verificación SHA-256
 
 | Modalidad | Archivo | Tamaño | SHA-256 | Requisitos |
 | :--- | :--- | :---: | :--- | :--- |
-| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_SETUP_ZERO_DEPENDENCIES.exe` | `43.91 MB` (`46,040,916 bytes`) | `F4E37D2EE0A86F33C1B7108C72DA57B48251AEAF5047C222B9DEB1AE7BAE9B6C` | Ninguno (`.NET 11` embebido) |
-| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.3.5_PORTABLE_ZERO_DEPENDENCIES.zip` | `58.97 MB` (`61,830,800 bytes`) | `BE0BE86D70B006980A8123CA258204CB13C9F07572B79A83C0F1673B0644EA84` | Ninguno (`.NET 11` embebido) |
-| **Compilación Debug (Símbolos PDB)** | `Sistema_Mantencion_v2026.3.5_DEBUG.zip` | `36.87 MB` (`38,660,409 bytes`) | `2D1E7A36919677AE656874781FFDA928571C0B2BF87B7D4F1366566E7A6EBBD9` | `.NET 11` Desktop Runtime x64 |
+| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `44.01 MB` (`46,148,923 bytes`) | `40FEEBE3689C22767937A1FD4DB3F09CEEEB9FBFC61A489052E2BFB80331365A` | Ninguno (`.NET 11` embebido) |
+| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `59.09 MB` (`61,962,666 bytes`) | `22CE1D0AD572A1E3377D6ADB44C131212AFFA7B131B16C6523297998F5B0EDCE` | Ninguno (`.NET 11` embebido) |
+| **Compilación Debug (Símbolos PDB)** | `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `36.88 MB` (`38,668,316 bytes`) | `B25740A420FC9C8EA18AE2E3383473AA3C4BDCA1EC445A4658C20329449EFEAD` | `.NET 11` Desktop Runtime x64 |
 
 Verificación rápida en PowerShell:
 ```powershell
-Get-FileHash .\Sistema_Mantencion_v2026.3.5_*.zip, .\Sistema_Mantencion_v2026.3.5_*.exe -Algorithm SHA256
+Get-FileHash .\Sistema_Mantencion_v2026.3.6_*.zip, .\Sistema_Mantencion_v2026.3.6_*.exe -Algorithm SHA256
 ```

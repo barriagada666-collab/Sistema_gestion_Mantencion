@@ -18,14 +18,14 @@ Public Class Informes
             reg.Duracion = Utilitarios.SafeDouble(r("duracion"), 0.0)
 
             Dim fIni As DateTime = Utilitarios.ObtenerFechaSegura(r("fecha_inicio")).Date
-            Dim hIni As DateTime
-            If Not IsDBNull(r("hora_inicio")) AndAlso DateTime.TryParse(Convert.ToString(r("hora_inicio")), hIni) Then
-                fIni = fIni.Add(hIni.TimeOfDay)
+            Dim hIniSpan As TimeSpan
+            If Utilitarios.TryParseHoraSegura(r("hora_inicio"), hIniSpan) Then
+                fIni = fIni.Add(hIniSpan)
             End If
             Dim fFin As DateTime = Utilitarios.ObtenerFechaSegura(r("fecha_termino"), fIni).Date
-            Dim hFin As DateTime
-            If Not IsDBNull(r("hora_termino")) AndAlso DateTime.TryParse(Convert.ToString(r("hora_termino")), hFin) Then
-                fFin = fFin.Add(hFin.TimeOfDay)
+            Dim hFinSpan As TimeSpan
+            If Utilitarios.TryParseHoraSegura(r("hora_termino"), hFinSpan) Then
+                fFin = fFin.Add(hFinSpan)
             End If
             reg.FechaInicio = fIni
             reg.FechaTermino = If(fFin < fIni.Date, fIni, fFin)
@@ -144,14 +144,7 @@ Public Class Informes
     End Sub
 
     Private Shared Function ObtenerLetraColumnaExcel(ByVal colNum As Integer) As String
-        Dim dividend As Integer = Math.Max(1, colNum)
-        Dim colName As String = String.Empty
-        While dividend > 0
-            Dim modulo As Integer = (dividend - 1) Mod 26
-            colName = ChrW(65 + modulo) & colName
-            dividend = CInt((dividend - modulo) \ 26)
-        End While
-        Return colName
+        Return Utilitarios.ObtenerLetraColumnaExcel(colNum)
     End Function
 
     Private Shared Function ColorOleDesdeEstado(ByVal estado As String, ByVal fechaTermino As DateTime) As Integer
@@ -322,8 +315,9 @@ Public Class Informes
                                         ByVal fechaDesdeTexto As String,
                                         ByVal fechaHastaTexto As String,
                                         Optional ByVal forzarModoVariasMaq As Boolean = False,
-                                        Optional ByVal silencioso As Boolean = False)
-        ExportarInfGanttInterno(registros, grilla_info_mp, itemTitulo, fechaDesdeTexto, fechaHastaTexto, False, String.Empty, forzarModoVariasMaq, silencioso)
+                                        Optional ByVal silencioso As Boolean = False,
+                                        Optional ByVal rutaSalidaSilenciosa As String = "")
+        ExportarInfGanttInterno(registros, grilla_info_mp, itemTitulo, fechaDesdeTexto, fechaHastaTexto, False, rutaSalidaSilenciosa, forzarModoVariasMaq, silencioso)
     End Sub
 
     Public Sub ExportarCartaGanttPdf(ByVal registros As List(Of FrmCartaGantt.RegistroCicloGantt),
@@ -422,7 +416,7 @@ Public Class Informes
             ws1.Cells(7, 3) = idMpTexto
             ws1.Cells(6, 6) = freqTexto
             ws1.Cells(7, 6) = avisoTexto
-            ws1.Cells(6, 9) = fechaCreaTexto
+            Utilitarios.AsignarCeldaTextoOFechaExcelCom(Utilitarios.ExcelCelda(ws1, 6, 9), fechaCreaTexto, True)
             ws1.Cells(7, 9) = tipoTexto
             ws1.Cells(6, 12) = estadoTexto
 
@@ -451,15 +445,22 @@ Public Class Informes
 
             Dim fila1Ini As Integer = 12
             Dim fila1Fin As Integer = fila1Ini + registros.Count - 1
-            ws1.Range("E" & fila1Ini.ToString() & ":F" & fila1Fin.ToString()).NumberFormat = "@"
+            Dim arrFechasHoja1(registros.Count - 1, 1) As Object
+            Dim usarTextoEnFechas As Boolean = False
             For i As Integer = 0 To registros.Count - 1
                 Dim reg As FrmCartaGantt.RegistroCicloGantt = registros(i)
                 Dim rEx As Integer = fila1Ini + i
                 ws1.Cells(rEx, 1) = reg.IdCiclo
                 Dim descTexto As String = If(esModoUnaMp, reg.Observacion, String.Format("[{0}] {1}", reg.ItemMaquina, reg.Observacion).Trim())
                 ws1.Cells(rEx, 2) = Utilitarios.SanitizarValorExcel(descTexto)
-                ws1.Cells(rEx, 5) = reg.FechaInicio.ToString("dd-MM-yyyy HH:mm")
-                ws1.Cells(rEx, 6) = reg.FechaTermino.ToString("dd-MM-yyyy HH:mm")
+                If reg.FechaInicio >= New DateTime(1900, 3, 1) AndAlso reg.FechaTermino >= New DateTime(1900, 3, 1) Then
+                    arrFechasHoja1(i, 0) = reg.FechaInicio.ToOADate()
+                    arrFechasHoja1(i, 1) = reg.FechaTermino.ToOADate()
+                Else
+                    usarTextoEnFechas = True
+                    arrFechasHoja1(i, 0) = reg.FechaInicio.ToString(Utilitarios.FormatoFechaHoraMostrar, Globalization.CultureInfo.InvariantCulture)
+                    arrFechasHoja1(i, 1) = reg.FechaTermino.ToString(Utilitarios.FormatoFechaHoraMostrar, Globalization.CultureInfo.InvariantCulture)
+                End If
                 ws1.Cells(rEx, 7) = reg.Duracion
                 ws1.Cells(rEx, 8) = Utilitarios.SanitizarValorExcel(If(String.IsNullOrWhiteSpace(reg.Estado), "-", reg.Estado))
                 ws1.Cells(rEx, 9) = Utilitarios.SanitizarValorExcel(If(esModoUnaMp, reg.TipoMp, String.Format("MP #{0} - {1}", reg.IdMant, reg.Seccion).Trim()))
@@ -473,15 +474,19 @@ Public Class Informes
                 cEst.Font.Color = ColorOleDesdeEstado(reg.Estado, reg.FechaTermino)
             Next
 
+            Dim rngFechasHoja1 As Excel.Range = ws1.Range("E" & fila1Ini.ToString() & ":F" & fila1Fin.ToString())
+            rngFechasHoja1.NumberFormat = If(usarTextoEnFechas, "@", Utilitarios.FormatoFechaHoraExcelCom)
+            rngFechasHoja1.Value2 = arrFechasHoja1
+            Utilitarios.LiberarObjetoCom(rngFechasHoja1)
+
             Dim rngTabla1 As Excel.Range = ws1.Range("A10:I" & fila1Fin)
             rngTabla1.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
             rngTabla1.Borders.Weight = Excel.XlBorderWeight.xlThin
-            ws1.Range("I6:J6").NumberFormat = "@"
-            Utilitarios.ExcelColumna(ws1, "E").ColumnWidth = 14
-            Utilitarios.ExcelColumna(ws1, "F").ColumnWidth = 14
+            Utilitarios.ExcelColumna(ws1, "E").ColumnWidth = 17
+            Utilitarios.ExcelColumna(ws1, "F").ColumnWidth = 17
             Utilitarios.ExcelColumna(ws1, "G").ColumnWidth = 12
             Utilitarios.ExcelColumna(ws1, "H").ColumnWidth = 17
-            Utilitarios.ExcelColumna(ws1, "I").ColumnWidth = 24
+            Utilitarios.ExcelColumna(ws1, "I").ColumnWidth = 34
             Utilitarios.ExcelColumna(ws1, "J").ColumnWidth = 13
             Utilitarios.ExcelColumna(ws1, "K").ColumnWidth = 10
             Utilitarios.ExcelColumna(ws1, "L").ColumnWidth = 14
@@ -568,8 +573,12 @@ Public Class Informes
 
                     Dim rVal As Excel.Range = ws2.Range(bloquesHdr(b, 2))
                     rVal.Merge()
-                    rVal.NumberFormat = "@"
-                    rVal.Value = bloquesHdr(b, 3)
+                    If b = 1 Then
+                        Utilitarios.AsignarCeldaTextoOFechaExcelCom(rVal, bloquesHdr(b, 3), True)
+                    Else
+                        rVal.NumberFormat = "@"
+                        rVal.Value = bloquesHdr(b, 3)
+                    End If
                     rVal.Font.Bold = False
                     rVal.Font.Size = 9
                     rVal.Font.Color = colorTextoHdr
@@ -606,9 +615,8 @@ Public Class Informes
                 ws2.PageSetup.FitToPagesTall = False
             Else
                 ws3.Cells(1, 4) = "Calendario Gantt Mantención Preventiva - " & itemNombre
-                ws3.Range("C5:D6").NumberFormat = "@"
-                ws3.Cells(5, 3) = fDesdeFinal
-                ws3.Cells(6, 3) = fHastaFinal
+                Utilitarios.EscribirFechaExcelCom(ws3, 5, 3, fDesdeFinal)
+                Utilitarios.EscribirFechaExcelCom(ws3, 6, 3, fHastaFinal)
                 Utilitarios.ExcelColumna(ws3, "A").ColumnWidth = 9
                 Utilitarios.ExcelColumna(ws3, "B").ColumnWidth = 26
                 Utilitarios.ExcelColumna(ws3, "C").ColumnWidth = 16
@@ -683,6 +691,8 @@ Public Class Informes
                 If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Carta_Gantt_" & itemNombre, True, silencioso:=True) Then
                     Throw New InvalidOperationException("No fue posible generar Carta Gantt en PDF mediante Excel.")
                 End If
+            ElseIf Not String.IsNullOrWhiteSpace(rutaPdf) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaPdf)
             Else
                 If Not silencioso Then
                     MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Carta Gantt")
@@ -733,7 +743,10 @@ Public Class Informes
                                 New KeyValuePair(Of String, DataGridView)("Información Gantt", dgvCab),
                                 New KeyValuePair(Of String, DataGridView)("Informe Gantt", dgvCic)
                             }
-                            If Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Gantt_" & itemNombre, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) OrElse Utilitarios.UltimaExportacionCancelada Then
+                            If Not String.IsNullOrWhiteSpace(rutaPdf) Then
+                                Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaPdf, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal, True)
+                                Exit Sub
+                            ElseIf Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Gantt_" & itemNombre, "INFORME CARTA GANTT - MANTENCIÓN PREVENTIVA", "Ítem: " & itemNombre & " | Período: " & fDesdeFinal & " al " & fHastaFinal) OrElse Utilitarios.UltimaExportacionCancelada Then
                                 Exit Sub
                             End If
                         End Using
@@ -760,7 +773,8 @@ Public Class Informes
                                ByVal fecha_fin As DateTime,
                                Optional ByVal filasPersonalizadas As IList(Of DataGridViewRow) = Nothing,
                                Optional ByVal incluirEstadisticas As Boolean = True,
-                               Optional ByVal dsEstadisticas As DataSet = Nothing)
+                               Optional ByVal dsEstadisticas As DataSet = Nothing,
+                               Optional ByVal rutaSalidaSilenciosa As String = "")
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
         Dim worksheet_1 As Excel.Worksheet = Nothing
@@ -785,10 +799,8 @@ Public Class Informes
             End If
 
             ' Impresión fecha inicio y fecha fin
-            Utilitarios.ExcelCelda(worksheet_1, 5, 6).NumberFormat = "@"
-            Utilitarios.ExcelCelda(worksheet_1, 6, 6).NumberFormat = "@"
-            worksheet_1.Cells(5, 6) = fecha_inicio.ToString("dd-MM-yyyy")
-            worksheet_1.Cells(6, 6) = fecha_fin.ToString("dd-MM-yyyy")
+            Utilitarios.EscribirFechaExcelCom(worksheet_1, 5, 6, fecha_inicio)
+            Utilitarios.EscribirFechaExcelCom(worksheet_1, 6, 6, fecha_fin)
 
             ' Determinación de filas a exportar (seleccionadas o todas las visibles filtradas)
             Dim filasAExportar As New List(Of DataGridViewRow)
@@ -796,33 +808,54 @@ Public Class Informes
                 filasAExportar.AddRange(filasPersonalizadas)
             Else
                 For i As Integer = 0 To grilla_auditoria.RowCount - 1
-                    filasAExportar.Add(grilla_auditoria.Rows(i))
+                    If Not grilla_auditoria.Rows(i).IsNewRow Then
+                        filasAExportar.Add(grilla_auditoria.Rows(i))
+                    End If
                 Next
             End If
 
             Dim totalFilas As Integer = filasAExportar.Count
             If totalFilas > 0 Then
                 Dim cantCols As Integer = Math.Min(grilla_auditoria.ColumnCount, 8)
-                Dim arrDatos(totalFilas - 1, cantCols - 1) As Object
-
-                For r As Integer = 0 To totalFilas - 1
-                    Dim row As DataGridViewRow = filasAExportar(r)
-                    For c As Integer = 0 To cantCols - 1
-                        arrDatos(r, c) = Utilitarios.SanitizarValorExcel(row.Cells(c).Value)
-                    Next
+                Dim colIndices(cantCols - 1) As Integer
+                Dim colNombres(cantCols - 1) As String
+                For c As Integer = 0 To cantCols - 1
+                    colIndices(c) = c
+                    colNombres(c) = grilla_auditoria.Columns(c).HeaderText
                 Next
 
+                Dim colTieneFecha As Boolean() = Nothing
+                Dim colTieneHora As Boolean() = Nothing
+                Dim arrDatos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasAExportar, colIndices, colNombres, colTieneFecha, colTieneHora)
+
                 Dim filaInicioDatos As Integer = 9
+                Dim filaFinDatos As Integer = filaInicioDatos + totalFilas - 1
                 Dim rangoIni As Excel.Range = CType(worksheet_1.Cells(filaInicioDatos, 3), Excel.Range)
-                Dim rangoFin As Excel.Range = CType(worksheet_1.Cells(filaInicioDatos + totalFilas - 1, 3 + cantCols - 1), Excel.Range)
+                Dim rangoFin As Excel.Range = CType(worksheet_1.Cells(filaFinDatos, 3 + cantCols - 1), Excel.Range)
                 Dim rangoDestino As Excel.Range = worksheet_1.Range(rangoIni, rangoFin)
-                rangoDestino.Value = arrDatos
+                ' Preservar columna Hora Operación (col 4 = Excel G) como texto exacto antes de asignar datos
+                If cantCols >= 5 Then
+                    Dim rngHora As Excel.Range = worksheet_1.Range("G" & filaInicioDatos.ToString() & ":G" & filaFinDatos.ToString())
+                    Try
+                        rngHora.NumberFormat = "@"
+                    Finally
+                        Utilitarios.LiberarObjetoCom(rngHora)
+                    End Try
+                End If
+                rangoDestino.Value2 = arrDatos
+                Utilitarios.AplicarFormatoFechasColsEnRangoExcel(worksheet_1, filaInicioDatos, filaFinDatos, 3, colTieneFecha, colTieneHora)
 
                 Try
+                    rangoDestino.VerticalAlignment = Excel.XlVAlign.xlVAlignCenter
+                    rangoDestino.Rows.RowHeight = 18
+                    Dim colsAuto As Excel.Range = Utilitarios.ExcelColumna(worksheet_1, "C:J")
+                    colsAuto.AutoFit()
+                    Utilitarios.LiberarObjetoCom(colsAuto)
                     rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
                     rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
                 Catch
                 End Try
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet_1, "$A$1:$J$" & filaFinDatos.ToString(), "$1:$8")
             End If
 
             ' Incorporar Hoja de Estadísticas si fue solicitado
@@ -837,8 +870,12 @@ Public Class Informes
 
             worksheet_1.Activate()
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            MsgBox(String.Format("Auditoría exportada exitosamente a Excel.{0}Total de registros: {1:N0}", vbCrLf, totalFilas), MsgBoxStyle.Information, "Exportar Auditoría")
-            excelApp.Visible = True
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
+            Else
+                MsgBox(String.Format("Auditoría exportada exitosamente a Excel.{0}Total de registros: {1:N0}", vbCrLf, totalFilas), MsgBoxStyle.Information, "Exportar Auditoría")
+                excelApp.Visible = True
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
@@ -873,8 +910,13 @@ Public Class Informes
                     Next
                 End If
 
-                If hojas.Count > 0 AndAlso (Utilitarios.ExportarGrillasAExcelNativo(hojas, "Auditoria_Operaciones", "INFORME AUDITORÍA DE OPERACIONES", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada) Then
-                    Exit Sub
+                If hojas.Count > 0 Then
+                    If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                        Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME AUDITORÍA DE OPERACIONES", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy"), True)
+                        Exit Sub
+                    ElseIf Utilitarios.ExportarGrillasAExcelNativo(hojas, "Auditoria_Operaciones", "INFORME AUDITORÍA DE OPERACIONES", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada Then
+                        Exit Sub
+                    End If
                 End If
             Finally
                 For Each tg In tempGrillas
@@ -996,17 +1038,31 @@ Public Class Informes
             ' Datos de la Tabla
             Dim cantFilas As Integer = dt.Rows.Count
             Dim matriz(cantFilas - 1, cantCols - 1) As Object
+            Dim colTieneFecha(cantCols - 1) As Boolean
+            Dim colTieneHora(cantCols - 1) As Boolean
+            For c As Integer = 0 To cantCols - 1
+                If dt.Columns(c).ColumnName.IndexOf("Hora", StringComparison.OrdinalIgnoreCase) >= 0 Then
+                    colTieneHora(c) = True
+                End If
+            Next
 
             For r As Integer = 0 To cantFilas - 1
                 For c As Integer = 0 To cantCols - 1
-                    matriz(r, c) = Utilitarios.SanitizarValorExcel(dt.Rows(r)(c))
+                    Dim esF As Boolean = False
+                    Dim th As Boolean = False
+                    matriz(r, c) = Utilitarios.PrepararValorExcelCom(dt.Rows(r)(c), esF, th)
+                    If esF Then
+                        colTieneFecha(c) = True
+                        If th Then colTieneHora(c) = True
+                    End If
                 Next
             Next
 
             Dim rDatosIni As Excel.Range = CType(ws.Cells(filaActual, 1), Excel.Range)
             Dim rDatosFin As Excel.Range = CType(ws.Cells(filaActual + cantFilas - 1, cantCols), Excel.Range)
             Dim rBloque As Excel.Range = ws.Range(rDatosIni, rDatosFin)
-            rBloque.Value = matriz
+            rBloque.Value2 = matriz
+            Utilitarios.AplicarFormatoFechasColsEnRangoExcel(ws, filaActual, filaActual + cantFilas - 1, 1, colTieneFecha, colTieneHora)
 
             Try
                 Dim rTablaEntera As Excel.Range = ws.Range(rEnc, rDatosFin)
@@ -1034,12 +1090,93 @@ Public Class Informes
         Return ""
     End Function
 
-    Public Sub expInfEstadistica(ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime)
+    Private Sub EscribirParejaEstadisticaExcel(ByVal ws As Excel.Worksheet,
+                                              ByVal g As DataGridView,
+                                              ByVal colNombre0 As String,
+                                              ByVal colFallback0 As Integer,
+                                              ByVal colNombre1 As String,
+                                              ByVal colFallback1 As Integer,
+                                              ByVal filaInicio As Integer,
+                                              ByVal colExcelInicio As Integer)
+        If ws Is Nothing OrElse g Is Nothing OrElse g.RowCount = 0 Then Exit Sub
+
+        Dim filasValidas As New List(Of DataGridViewRow)(g.RowCount)
+        For r As Integer = 0 To g.RowCount - 1
+            If Not g.Rows(r).IsNewRow Then filasValidas.Add(g.Rows(r))
+        Next
+        Dim totalFilas As Integer = filasValidas.Count
+        If totalFilas <= 0 Then Exit Sub
+
+        Dim idx0 As Integer = If(g.Columns.Contains(colNombre0), g.Columns(colNombre0).Index, colFallback0)
+        Dim idx1 As Integer = If(g.Columns.Contains(colNombre1), g.Columns(colNombre1).Index, colFallback1)
+        Dim colIndices As Integer() = {idx0, idx1}
+        Dim colNombres As String() = {colNombre0, colNombre1}
+        Dim colTieneFecha As Boolean() = Nothing
+        Dim colTieneHora As Boolean() = Nothing
+        Dim datos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasValidas, colIndices, colNombres, colTieneFecha, colTieneHora)
+
+        Dim filaFin As Integer = filaInicio + totalFilas - 1
+        Dim cIni As Excel.Range = Utilitarios.ExcelCelda(ws, filaInicio, colExcelInicio)
+        Dim cFin As Excel.Range = Utilitarios.ExcelCelda(ws, filaFin, colExcelInicio + 1)
+        Dim rng As Excel.Range = ws.Range(cIni, cFin)
+        Try
+            rng.Value2 = datos
+            Utilitarios.AplicarFormatoFechasColsEnRangoExcel(ws, filaInicio, filaFin, colExcelInicio, colTieneFecha, colTieneHora)
+        Finally
+            Utilitarios.LiberarObjetoCom(rng)
+            Utilitarios.LiberarObjetoCom(cFin)
+            Utilitarios.LiberarObjetoCom(cIni)
+        End Try
+    End Sub
+
+    Private Sub EscribirGrillaBloqueExcel(ByVal ws As Excel.Worksheet, ByVal g As DataGridView, ByVal filaInicio As Integer, ByVal colExcelInicio As Integer, ByVal maxCols As Integer, Optional ByVal aplicarBordes As Boolean = False)
+        If ws Is Nothing OrElse g Is Nothing OrElse g.RowCount = 0 OrElse maxCols <= 0 Then Exit Sub
+
+        Dim filasValidas As New List(Of DataGridViewRow)(g.RowCount)
+        For r As Integer = 0 To g.RowCount - 1
+            If Not g.Rows(r).IsNewRow Then filasValidas.Add(g.Rows(r))
+        Next
+        Dim totalFilas As Integer = filasValidas.Count
+        If totalFilas <= 0 Then Exit Sub
+
+        Dim cantCols As Integer = Math.Min(g.ColumnCount, maxCols)
+        Dim colIndices(cantCols - 1) As Integer
+        Dim colNombres(cantCols - 1) As String
+        For c As Integer = 0 To cantCols - 1
+            colIndices(c) = c
+            colNombres(c) = g.Columns(c).HeaderText
+        Next
+
+        Dim colTieneFecha As Boolean() = Nothing
+        Dim colTieneHora As Boolean() = Nothing
+        Dim datos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasValidas, colIndices, colNombres, colTieneFecha, colTieneHora)
+
+        Dim filaFin As Integer = filaInicio + totalFilas - 1
+        Dim cIni As Excel.Range = Utilitarios.ExcelCelda(ws, filaInicio, colExcelInicio)
+        Dim cFin As Excel.Range = Utilitarios.ExcelCelda(ws, filaFin, colExcelInicio + cantCols - 1)
+        Dim rng As Excel.Range = ws.Range(cIni, cFin)
+        Try
+            rng.Value2 = datos
+            Utilitarios.AplicarFormatoFechasColsEnRangoExcel(ws, filaInicio, filaFin, colExcelInicio, colTieneFecha, colTieneHora)
+            If aplicarBordes Then
+                Try
+                    rng.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                    rng.Borders.Weight = Excel.XlBorderWeight.xlThin
+                Catch
+                End Try
+            End If
+        Finally
+            Utilitarios.LiberarObjetoCom(rng)
+            Utilitarios.LiberarObjetoCom(cFin)
+            Utilitarios.LiberarObjetoCom(cIni)
+        End Try
+    End Sub
+
+    Public Sub expInfEstadistica(ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, Optional ByVal rutaSalidaSilenciosa As String = "")
         Dim excelApp As Excel.Application = Nothing
         Dim workbook As Excel.Workbook = Nothing
         Dim worksheet As Excel.Worksheet = Nothing
         Dim wsTop As Excel.Worksheet = Nothing
-        Dim opcion As Integer = 0
 
         Try
             excelApp = New Excel.Application
@@ -1049,223 +1186,60 @@ Public Class Informes
             worksheet.Visible = Excel.XlSheetVisibility.xlSheetVisible
 
             '---------------------- impresion fecha inicio y fecha fin ----------------
-            Utilitarios.ExcelCelda(worksheet, 4, 7).NumberFormat = "@"
-            Utilitarios.ExcelCelda(worksheet, 5, 7).NumberFormat = "@"
-            worksheet.Cells(4, 7) = fecha_inicio.ToString("dd-MM-yyyy")
-            worksheet.Cells(5, 7) = fecha_fin.ToString("dd-MM-yyyy")
+            Utilitarios.EscribirFechaExcelCom(worksheet, 4, 7, fecha_inicio)
+            Utilitarios.EscribirFechaExcelCom(worksheet, 5, 7, fecha_fin)
             '---------------------------------------------------------------------------------------
 
-            Dim filaexcel As Integer = 14
-            opcion = grilla_num_filas_mayor()
-            '------------- llenado de operaciones realizadas --------------------------------------------
-
-            If opcion = 1 Then
-                With FrmResumenes.grillaOtPorTurno
-                    For i = 0 To .RowCount - 1
-                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Turno", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtPorDia
-                    filaexcel = 14
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Fecha", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
-                    With FrmResumenes.grillaTotalesPeriodo
-                        filaexcel = 14
-                        For i = 0 To .RowCount - 1
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Estado", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
-
-                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
-                    With FrmResumenes.grillaOtPorMes
-                        filaexcel = 14
-                        For i = 0 To .RowCount - 1
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
+            Dim ultimaFilaStats As Integer = 16
+            With FrmResumenes
+                ' Bloque inferior (fila 14) en lote para no desplazar aún filas del bloque superior (fila 9)
+                Dim maxBottomRows As Integer = Math.Max(.grillaOtPorTurno.RowCount,
+                    Math.Max(.grillaOtPorDia.RowCount, If(.grillaTotalesPeriodo.RowCount > 0, .grillaTotalesPeriodo.RowCount, .grillaOtPorMes.RowCount)))
+                If maxBottomRows > 0 Then
+                    Dim rngInsertBottom As Excel.Range = worksheet.Range("15:" & (14 + maxBottomRows).ToString())
+                    Try
+                        rngInsertBottom.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
+                    Finally
+                        Utilitarios.LiberarObjetoCom(rngInsertBottom)
+                    End Try
                 End If
 
-            ElseIf opcion = 2 Then
-                With FrmResumenes.grillaOtPorDia
-                    For i = 0 To .RowCount - 1
-                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Fecha", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtPorTurno
-                    filaexcel = 14
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Turno", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
-                    With FrmResumenes.grillaTotalesPeriodo
-                        filaexcel = 14
-                        For i = 0 To .RowCount - 1
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Estado", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
-
-                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
-                    With FrmResumenes.grillaOtPorMes
-                        filaexcel = 14
-                        For i = 0 To .RowCount - 1
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
+                EscribirParejaEstadisticaExcel(worksheet, .grillaOtPorTurno, "Turno", 0, "Cantidad OTs", 1, 14, 2)
+                EscribirParejaEstadisticaExcel(worksheet, .grillaOtPorDia, "Fecha", 0, "Cantidad OTs", 1, 14, 5)
+                If .grillaTotalesPeriodo.RowCount > 0 Then
+                    EscribirParejaEstadisticaExcel(worksheet, .grillaTotalesPeriodo, "Estado", 0, "Cantidad OTs", 1, 14, 8)
+                ElseIf .grillaOtPorMes.RowCount > 0 Then
+                    EscribirParejaEstadisticaExcel(worksheet, .grillaOtPorMes, "Mes", 0, "Cantidad OTs", 1, 14, 8)
                 End If
 
-            ElseIf opcion = 3 Then
-                If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 Then
-                    With FrmResumenes.grillaTotalesPeriodo
-                        For i = 0 To .RowCount - 1
-                            Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Estado", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaTotalesPeriodo, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
-                ElseIf FrmResumenes.grillaOtPorMes.RowCount > 0 Then
-                    With FrmResumenes.grillaOtPorMes
-                        For i = 0 To .RowCount - 1
-                            Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                            worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
-                            worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
-                            filaexcel = filaexcel + 1
-                        Next
-                    End With
+                ' Bloque superior (fila 9) insertado en lote
+                Dim maxTopRows As Integer = Math.Max(.grillaOtRecibidaPor.RowCount,
+                    Math.Max(.grillaOtCerradaPorTec.RowCount, .grillaOtPorTipoFalla.RowCount))
+                If maxTopRows > 0 Then
+                    Dim rngInsertTop As Excel.Range = worksheet.Range("10:" & (9 + maxTopRows).ToString())
+                    Try
+                        rngInsertTop.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
+                    Finally
+                        Utilitarios.LiberarObjetoCom(rngInsertTop)
+                    End Try
                 End If
 
-                With FrmResumenes.grillaOtPorTurno
-                    filaexcel = 14
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Turno", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtPorTurno, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
+                EscribirParejaEstadisticaExcel(worksheet, .grillaOtRecibidaPor, "Recibido Por", 0, "Cantidad OTs", 1, 9, 2)
+                EscribirParejaEstadisticaExcel(worksheet, .grillaOtCerradaPorTec, "Técnico / Personal", 0, "OTs Cerradas", 1, 9, 5)
+                EscribirParejaEstadisticaExcel(worksheet, .grillaOtPorTipoFalla, "Tipo de Trabajo / Falla", 0, "Cantidad OTs", 1, 9, 8)
+                ultimaFilaStats = 14 + maxTopRows + Math.Max(1, maxBottomRows) + 2
+            End With
 
-                With FrmResumenes.grillaOtPorDia
-                    filaexcel = 14
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Fecha", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtPorDia, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-            End If
-
-            opcion = grilla_num_filas_mayor_2()
-            filaexcel = 9
-
-            If opcion = 1 Then
-                With FrmResumenes.grillaOtRecibidaPor
-                    For i = 0 To .RowCount - 1
-                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Recibido Por", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtCerradaPorTec
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "Técnico / Personal", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "OTs Cerradas", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtPorTipoFalla
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Tipo de Trabajo / Falla", 0)
-                        worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-            ElseIf opcion = 2 Then
-                With FrmResumenes.grillaOtCerradaPorTec
-                    For i = 0 To .RowCount - 1
-                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "Técnico / Personal", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "OTs Cerradas", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtRecibidaPor
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Recibido Por", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtPorTipoFalla
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Tipo de Trabajo / Falla", 0)
-                        worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-            ElseIf opcion = 3 Then
-                With FrmResumenes.grillaOtPorTipoFalla
-                    For i = 0 To .RowCount - 1
-                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                        worksheet.Cells(filaexcel, 8) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Tipo de Trabajo / Falla", 0)
-                        worksheet.Cells(filaexcel, 9) = ObtenerValorCelda(FrmResumenes.grillaOtPorTipoFalla, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtRecibidaPor
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 2) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Recibido Por", 0)
-                        worksheet.Cells(filaexcel, 3) = ObtenerValorCelda(FrmResumenes.grillaOtRecibidaPor, i, "Cantidad OTs", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-
-                With FrmResumenes.grillaOtCerradaPorTec
-                    filaexcel = 9
-                    For i = 0 To .RowCount - 1
-                        worksheet.Cells(filaexcel, 5) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "Técnico / Personal", 0)
-                        worksheet.Cells(filaexcel, 6) = ObtenerValorCelda(FrmResumenes.grillaOtCerradaPorTec, i, "OTs Cerradas", 1)
-                        filaexcel = filaexcel + 1
-                    Next
-                End With
-            End If
+            Try
+                Dim colsAuto As Excel.Range = Utilitarios.ExcelColumna(worksheet, "B:J")
+                colsAuto.AutoFit()
+                Utilitarios.LiberarObjetoCom(colsAuto)
+                Dim colFechaDia As Excel.Range = Utilitarios.ExcelColumna(worksheet, "E")
+                If Convert.ToDouble(colFechaDia.ColumnWidth) < 16 Then colFechaDia.ColumnWidth = 16
+                Utilitarios.LiberarObjetoCom(colFechaDia)
+            Catch
+            End Try
+            Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet, "$A$1:$J$" & ultimaFilaStats.ToString())
 
             ' Exportar hoja adicional "Top Máquinas y Componentes" (y OTs por Mes si también existen Totales por Estado)
             If FrmResumenes.grillaTopMaquinas.RowCount > 0 OrElse FrmResumenes.grillaTopComponentes.RowCount > 0 OrElse
@@ -1306,14 +1280,8 @@ Public Class Informes
                 Utilitarios.LiberarObjetoCom(rCabMaq)
 
                 fRow += 1
-                With FrmResumenes.grillaTopMaquinas
-                    For i As Integer = 0 To .RowCount - 1
-                        For c As Integer = 0 To Math.Min(.ColumnCount - 1, cabMaq.Length - 1)
-                            wsTop.Cells(fRow, c + 2) = Utilitarios.SanitizarValorExcel(.Rows(i).Cells(c).Value)
-                        Next
-                        fRow += 1
-                    Next
-                End With
+                EscribirGrillaBloqueExcel(wsTop, FrmResumenes.grillaTopMaquinas, fRow, 2, cabMaq.Length, True)
+                fRow += FrmResumenes.grillaTopMaquinas.RowCount
 
                 ' Top Componentes
                 fRow += 2
@@ -1335,14 +1303,8 @@ Public Class Informes
                 Utilitarios.LiberarObjetoCom(rCabComp)
 
                 fRow += 1
-                With FrmResumenes.grillaTopComponentes
-                    For i As Integer = 0 To .RowCount - 1
-                        For c As Integer = 0 To Math.Min(.ColumnCount - 1, cabComp.Length - 1)
-                            wsTop.Cells(fRow, c + 2) = Utilitarios.SanitizarValorExcel(.Rows(i).Cells(c).Value)
-                        Next
-                        fRow += 1
-                    Next
-                End With
+                EscribirGrillaBloqueExcel(wsTop, FrmResumenes.grillaTopComponentes, fRow, 2, cabComp.Length, True)
+                fRow += FrmResumenes.grillaTopComponentes.RowCount
 
                 ' Incluir OTs por Mes cuando Totales Estado ocupó H:I en la hoja principal
                 If FrmResumenes.grillaTotalesPeriodo.RowCount > 0 AndAlso FrmResumenes.grillaOtPorMes.RowCount > 0 Then
@@ -1361,23 +1323,31 @@ Public Class Informes
                     rCabMes.Font.Color = System.Drawing.ColorTranslator.ToOle(System.Drawing.Color.White)
                     Utilitarios.LiberarObjetoCom(rCabMes)
                     fRow += 1
-                    With FrmResumenes.grillaOtPorMes
-                        For i As Integer = 0 To .RowCount - 1
-                            wsTop.Cells(fRow, 2) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Mes", 0)
-                            wsTop.Cells(fRow, 3) = ObtenerValorCelda(FrmResumenes.grillaOtPorMes, i, "Cantidad OTs", 1)
-                            fRow += 1
-                        Next
-                    End With
+                    EscribirParejaEstadisticaExcel(wsTop, FrmResumenes.grillaOtPorMes, "Mes", 0, "Cantidad OTs", 1, fRow, 2)
+                    fRow += FrmResumenes.grillaOtPorMes.RowCount
                 End If
 
-                wsTop.Columns.AutoFit()
+                Try
+                    Dim colsTopAuto As Excel.Range = Utilitarios.ExcelColumna(wsTop, "C:H")
+                    colsTopAuto.AutoFit()
+                    Utilitarios.LiberarObjetoCom(colsTopAuto)
+                    Dim colTopB As Excel.Range = Utilitarios.ExcelColumna(wsTop, "B")
+                    colTopB.ColumnWidth = 18
+                    Utilitarios.LiberarObjetoCom(colTopB)
+                Catch
+                End Try
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(wsTop, "$A$1:$H$" & Math.Max(10, fRow + 1).ToString())
             End If
 
             '--------------------------------------------------------------------------------------
             worksheet.Activate()
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            MsgBox("Informe Estadístico exportado exitosamente a Excel.", MsgBoxStyle.Information, "Exportar Resumen Estadístico")
-            excelApp.Visible = True
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
+            Else
+                MsgBox("Informe Estadístico exportado exitosamente a Excel.", MsgBoxStyle.Information, "Exportar Resumen Estadístico")
+                excelApp.Visible = True
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.LiberarObjetoCom(wsTop)
@@ -1394,8 +1364,13 @@ Public Class Informes
                 If .grillaOtPorTurno.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Por Turno", .grillaOtPorTurno))
                 If .grillaOtPorDia.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Por Día", .grillaOtPorDia))
                 If .grillaOtPorMes.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Por Mes", .grillaOtPorMes))
-                If hojas.Count > 0 AndAlso (Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Estadistico_OT", "INFORME ESTADÍSTICO DE ÓRDENES DE TRABAJO", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada) Then
-                    Exit Sub
+                If hojas.Count > 0 Then
+                    If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                        Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME ESTADÍSTICO DE ÓRDENES DE TRABAJO", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy"), True)
+                        Exit Sub
+                    ElseIf Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_Estadistico_OT", "INFORME ESTADÍSTICO DE ÓRDENES DE TRABAJO", "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada Then
+                        Exit Sub
+                    End If
                 End If
             End With
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Estadística")
@@ -1443,10 +1418,13 @@ Public Class Informes
         Return opcion
     End Function
 
-    Public Sub expInfDatosTecnicos(ByVal grilla_datos_tecnicos As DataGridView)
-        Dim colsMin As Integer = If(FrmDatosTecnicosNodo.nivel >= 3, 5, If(FrmDatosTecnicosNodo.nivel = 2, 6, 7))
-        If grilla_datos_tecnicos Is Nothing OrElse grilla_datos_tecnicos.RowCount = 0 OrElse grilla_datos_tecnicos.ColumnCount < colsMin OrElse FrmDatosTecnicosNodo.nivel < 1 Then
-            MsgBox("No hay datos técnicos válidos para exportar.", MsgBoxStyle.Exclamation, "Exportar Datos Técnicos")
+    Public Sub expInfDatosTecnicos(ByVal grilla_datos_tecnicos As DataGridView, Optional ByVal rutaSalidaSilenciosa As String = "")
+        Dim nivelActual As Integer = FrmDatosTecnicosNodo.nivel
+        Dim colsMin As Integer = If(nivelActual >= 3, 5, If(nivelActual = 2, 6, 7))
+        If grilla_datos_tecnicos Is Nothing OrElse grilla_datos_tecnicos.RowCount = 0 OrElse grilla_datos_tecnicos.ColumnCount < colsMin OrElse nivelActual < 1 Then
+            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                MsgBox("No hay datos técnicos válidos para exportar.", MsgBoxStyle.Exclamation, "Exportar Datos Técnicos")
+            End If
             Return
         End If
         Dim excelApp As Excel.Application = Nothing
@@ -1463,120 +1441,72 @@ Public Class Informes
             worksheet_2 = CType(workbook.Sheets(2), Excel.Worksheet)
             worksheet_3 = CType(workbook.Sheets(3), Excel.Worksheet)
 
-            If FrmDatosTecnicosNodo.nivel >= 3 Then
+            Dim wsDestino As Excel.Worksheet = If(nivelActual >= 3, worksheet_1, If(nivelActual = 2, worksheet_2, worksheet_3))
+            Dim colFinLetra As String = If(nivelActual >= 3, "D", If(nivelActual = 2, "E", "F"))
+            Dim cantCols As Integer = If(nivelActual >= 3, 3, If(nivelActual = 2, 4, 5))
 
-                worksheet_1.Visible = Excel.XlSheetVisibility.xlSheetVisible
-                worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetHidden
-                worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetHidden
+            worksheet_1.Visible = If(wsDestino Is worksheet_1, Excel.XlSheetVisibility.xlSheetVisible, Excel.XlSheetVisibility.xlSheetHidden)
+            worksheet_2.Visible = If(wsDestino Is worksheet_2, Excel.XlSheetVisibility.xlSheetVisible, Excel.XlSheetVisibility.xlSheetHidden)
+            worksheet_3.Visible = If(wsDestino Is worksheet_3, Excel.XlSheetVisibility.xlSheetVisible, Excel.XlSheetVisibility.xlSheetHidden)
 
-                Dim totalFilas As Integer = grilla_datos_tecnicos.RowCount
-                If totalFilas > 0 Then
-                    If totalFilas > 1 Then
-                        Dim rangoInsert As Excel.Range = worksheet_1.Range("B10:D" & (8 + totalFilas).ToString())
-                        rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
-                    End If
-
-                    Dim arrDatos(totalFilas - 1, 2) As Object
-                    For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
-                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
-                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
-                    Next
-
-                    Dim rangoDestino As Excel.Range = worksheet_1.Range("B9:D" & (9 + totalFilas - 1).ToString())
-                    rangoDestino.Value2 = arrDatos
-                    Try
-                        rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
-                        rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
-                    Catch
-                    End Try
+            Dim filasValidas As New List(Of DataGridViewRow)(grilla_datos_tecnicos.RowCount)
+            For i As Integer = 0 To grilla_datos_tecnicos.RowCount - 1
+                If Not grilla_datos_tecnicos.Rows(i).IsNewRow Then filasValidas.Add(grilla_datos_tecnicos.Rows(i))
+            Next
+            Dim totalFilas As Integer = filasValidas.Count
+            If totalFilas > 0 Then
+                If totalFilas > 1 Then
+                    Dim rangoInsert As Excel.Range = wsDestino.Range("B10:" & colFinLetra & (8 + totalFilas).ToString())
+                    rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
+                    Utilitarios.LiberarObjetoCom(rangoInsert)
                 End If
 
-                worksheet_1.Activate()
-                Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Datos Técnicos")
-                excelApp.Visible = True
+                Dim colIndices(cantCols - 1) As Integer
+                Dim colNombres(cantCols - 1) As String
+                For c As Integer = 0 To cantCols - 1
+                    colIndices(c) = 2 + c
+                    colNombres(c) = grilla_datos_tecnicos.Columns(2 + c).HeaderText
+                Next
 
-            ElseIf FrmDatosTecnicosNodo.nivel = 2 Then
+                Dim colTieneFecha As Boolean() = Nothing
+                Dim colTieneHora As Boolean() = Nothing
+                Dim arrDatos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasValidas, colIndices, colNombres, colTieneFecha, colTieneHora)
 
-                worksheet_1.Visible = Excel.XlSheetVisibility.xlSheetHidden
-                worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetVisible
-                worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetHidden
+                Dim filaFin As Integer = 9 + totalFilas - 1
+                Dim rangoDestino As Excel.Range = wsDestino.Range("B9:" & colFinLetra & filaFin.ToString())
+                rangoDestino.Value2 = arrDatos
+                Utilitarios.AplicarFormatoFechasColsEnRangoExcel(wsDestino, 9, filaFin, 2, colTieneFecha, colTieneHora)
+                Try
+                    rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
+                    rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
+                Catch
+                Finally
+                    Utilitarios.LiberarObjetoCom(rangoDestino)
+                End Try
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(wsDestino, "$A$1:$" & colFinLetra & "$" & filaFin.ToString(), "$1:$7")
+            End If
 
-                Dim totalFilas As Integer = grilla_datos_tecnicos.RowCount
-                If totalFilas > 0 Then
-                    If totalFilas > 1 Then
-                        Dim rangoInsert As Excel.Range = worksheet_2.Range("B10:E" & (8 + totalFilas).ToString())
-                        rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
-                    End If
-
-                    Dim arrDatos(totalFilas - 1, 3) As Object
-                    For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
-                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
-                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
-                        arrDatos(i, 3) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(5).Value)
-                    Next
-
-                    Dim rangoDestino As Excel.Range = worksheet_2.Range("B9:E" & (9 + totalFilas - 1).ToString())
-                    rangoDestino.Value2 = arrDatos
-                    Try
-                        rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
-                        rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
-                    Catch
-                    End Try
-                End If
-
-                worksheet_2.Activate()
-                Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Datos Técnicos")
-                excelApp.Visible = True
-
-            ElseIf FrmDatosTecnicosNodo.nivel = 1 Then
-
-                worksheet_1.Visible = Excel.XlSheetVisibility.xlSheetHidden
-                worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetHidden
-                worksheet_3.Visible = Excel.XlSheetVisibility.xlSheetVisible
-
-                Dim totalFilas As Integer = grilla_datos_tecnicos.RowCount
-                If totalFilas > 0 Then
-                    If totalFilas > 1 Then
-                        Dim rangoInsert As Excel.Range = worksheet_3.Range("B10:F" & (8 + totalFilas).ToString())
-                        rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
-                    End If
-
-                    Dim arrDatos(totalFilas - 1, 4) As Object
-                    For i As Integer = 0 To totalFilas - 1
-                        arrDatos(i, 0) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(2).Value)
-                        arrDatos(i, 1) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(3).Value)
-                        arrDatos(i, 2) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(4).Value)
-                        arrDatos(i, 3) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(5).Value)
-                        arrDatos(i, 4) = Utilitarios.SanitizarValorExcel(grilla_datos_tecnicos.Rows(i).Cells(6).Value)
-                    Next
-
-                    Dim rangoDestino As Excel.Range = worksheet_3.Range("B9:F" & (9 + totalFilas - 1).ToString())
-                    rangoDestino.Value2 = arrDatos
-                    Try
-                        rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
-                        rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
-                    Catch
-                    End Try
-                End If
-
-                worksheet_3.Activate()
-                Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Datos Técnicos")
-                excelApp.Visible = True
+            wsDestino.Activate()
+            Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
             Else
-                Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-                Utilitarios.CerrarExcelEnError(excelApp, workbook)
+                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Datos Técnicos")
+                excelApp.Visible = True
             End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
-            If grilla_datos_tecnicos IsNot Nothing AndAlso grilla_datos_tecnicos.RowCount > 0 AndAlso
-               (Utilitarios.ExportarGrillaAExcelNativo(grilla_datos_tecnicos, "Datos_Tecnicos", "INFORME DE DATOS TÉCNICOS") OrElse Utilitarios.UltimaExportacionCancelada) Then
-                Exit Sub
+            If grilla_datos_tecnicos IsNot Nothing AndAlso grilla_datos_tecnicos.RowCount > 0 Then
+                If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                    Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                        New KeyValuePair(Of String, DataGridView)("Datos Técnicos", grilla_datos_tecnicos)
+                    }
+                    Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME DE DATOS TÉCNICOS", "", True)
+                    Exit Sub
+                ElseIf Utilitarios.ExportarGrillaAExcelNativo(grilla_datos_tecnicos, "Datos_Tecnicos", "INFORME DE DATOS TÉCNICOS") OrElse Utilitarios.UltimaExportacionCancelada Then
+                    Exit Sub
+                End If
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Datos Técnicos")
         Finally
@@ -1588,9 +1518,11 @@ Public Class Informes
         End Try
     End Sub
 
-    Public Sub expInfListadoCiclo(ByVal grilla_ciclos_mp As DataGridView, ByVal fecha_desde As DateTime, ByVal fecha_hasta As DateTime)
+    Public Sub expInfListadoCiclo(ByVal grilla_ciclos_mp As DataGridView, ByVal fecha_desde As DateTime, ByVal fecha_hasta As DateTime, Optional ByVal rutaSalidaSilenciosa As String = "")
         If grilla_ciclos_mp Is Nothing OrElse grilla_ciclos_mp.RowCount = 0 OrElse grilla_ciclos_mp.ColumnCount < 7 Then
-            MsgBox("No hay ciclos válidos para exportar a Excel.", MsgBoxStyle.Exclamation, "Exportar Excel")
+            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                MsgBox("No hay ciclos válidos para exportar a Excel.", MsgBoxStyle.Exclamation, "Exportar Excel")
+            End If
             Return
         End If
         Dim excelApp As Excel.Application = Nothing
@@ -1604,44 +1536,77 @@ Public Class Informes
             worksheet_1 = CType(workbook.Sheets(1), Excel.Worksheet)
             worksheet_1.Visible = Excel.XlSheetVisibility.xlSheetVisible
 
-            Utilitarios.ExcelCelda(worksheet_1, 6, 4).NumberFormat = "@"
-            Utilitarios.ExcelCelda(worksheet_1, 7, 4).NumberFormat = "@"
-            worksheet_1.Cells(6, 4) = fecha_desde.ToString("dd-MM-yyyy")
-            worksheet_1.Cells(7, 4) = fecha_hasta.ToString("dd-MM-yyyy")
+            Utilitarios.EscribirFechaExcelCom(worksheet_1, 6, 4, fecha_desde)
+            Utilitarios.EscribirFechaExcelCom(worksheet_1, 7, 4, fecha_hasta)
 
-            Dim totalFilas As Integer = grilla_ciclos_mp.RowCount
+            Dim filasValidas As New List(Of DataGridViewRow)(grilla_ciclos_mp.RowCount)
+            For i As Integer = 0 To grilla_ciclos_mp.RowCount - 1
+                If Not grilla_ciclos_mp.Rows(i).IsNewRow Then filasValidas.Add(grilla_ciclos_mp.Rows(i))
+            Next
+            Dim totalFilas As Integer = filasValidas.Count
             If totalFilas > 0 Then
                 If totalFilas > 1 Then
                     Dim rangoInsert As Excel.Range = worksheet_1.Range("B12:H" & (10 + totalFilas).ToString())
                     rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
+                    Utilitarios.LiberarObjetoCom(rangoInsert)
                 End If
 
-                Dim arrDatos(totalFilas - 1, 6) As Object
-                For i As Integer = 0 To totalFilas - 1
-                    For c As Integer = 0 To 6
-                        arrDatos(i, c) = Utilitarios.SanitizarValorExcel(grilla_ciclos_mp.Rows(i).Cells(c).Value)
-                    Next
+                Dim colIndices As Integer() = {0, 1, 2, 3, 4, 5, 6}
+                Dim colNombres(6) As String
+                For c As Integer = 0 To 6
+                    colNombres(c) = grilla_ciclos_mp.Columns(c).HeaderText
                 Next
+                Dim colTieneFecha As Boolean() = Nothing
+                Dim colTieneHora As Boolean() = Nothing
+                Dim arrDatos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasValidas, colIndices, colNombres, colTieneFecha, colTieneHora)
 
-                Dim rangoDestino As Excel.Range = worksheet_1.Range("B11:H" & (11 + totalFilas - 1).ToString())
+                Dim filaFin As Integer = 11 + totalFilas - 1
+                Dim rangoDestino As Excel.Range = worksheet_1.Range("B11:H" & filaFin.ToString())
                 rangoDestino.Value2 = arrDatos
+                Utilitarios.AplicarFormatoFechasColsEnRangoExcel(worksheet_1, 11, filaFin, 2, colTieneFecha, colTieneHora)
                 Try
+                    rangoDestino.WrapText = True
+                    rangoDestino.VerticalAlignment = Excel.XlVAlign.xlVAlignCenter
+                    Dim colsAutoCiclo As Excel.Range = Utilitarios.ExcelColumna(worksheet_1, "C:E")
+                    colsAutoCiclo.AutoFit()
+                    Utilitarios.LiberarObjetoCom(colsAutoCiclo)
+                    For Each colNombre As String In New String() {"C", "D", "E"}
+                        Dim colR As Excel.Range = Utilitarios.ExcelColumna(worksheet_1, colNombre)
+                        Dim wCur As Double = Convert.ToDouble(colR.ColumnWidth)
+                        If wCur < 18 Then colR.ColumnWidth = 18 Else If wCur > 36 Then colR.ColumnWidth = 36
+                        Utilitarios.LiberarObjetoCom(colR)
+                    Next
+                    rangoDestino.Rows.AutoFit()
                     rangoDestino.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
                     rangoDestino.Borders.Weight = Excel.XlBorderWeight.xlThin
                 Catch
+                Finally
+                    Utilitarios.LiberarObjetoCom(rangoDestino)
                 End Try
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet_1, "$A$1:$H$" & filaFin.ToString(), "$1:$9")
             End If
 
             worksheet_1.Activate()
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            MsgBox(String.Format("Listado de Ciclos MP exportado exitosamente a Excel.{0}Total de registros: {1:N0}", vbCrLf, totalFilas), MsgBoxStyle.Information, "Exportación a Excel")
-            excelApp.Visible = True
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
+            Else
+                MsgBox(String.Format("Listado de Ciclos MP exportado exitosamente a Excel.{0}Total de registros: {1:N0}", vbCrLf, totalFilas), MsgBoxStyle.Information, "Exportación a Excel")
+                excelApp.Visible = True
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
-            If grilla_ciclos_mp IsNot Nothing AndAlso grilla_ciclos_mp.RowCount > 0 AndAlso
-               (Utilitarios.ExportarGrillaAExcelNativo(grilla_ciclos_mp, "Listado_Ciclos_MP", "LISTADO DE CICLOS MANTENCIÓN PREVENTIVA", "Período: " & fecha_desde.ToString("dd-MM-yyyy") & " al " & fecha_hasta.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada) Then
-                Exit Sub
+            If grilla_ciclos_mp IsNot Nothing AndAlso grilla_ciclos_mp.RowCount > 0 Then
+                If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                    Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                        New KeyValuePair(Of String, DataGridView)("Listado Ciclos MP", grilla_ciclos_mp)
+                    }
+                    Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "LISTADO DE CICLOS MANTENCIÓN PREVENTIVA", "Período: " & fecha_desde.ToString("dd-MM-yyyy") & " al " & fecha_hasta.ToString("dd-MM-yyyy"), True)
+                    Exit Sub
+                ElseIf Utilitarios.ExportarGrillaAExcelNativo(grilla_ciclos_mp, "Listado_Ciclos_MP", "LISTADO DE CICLOS MANTENCIÓN PREVENTIVA", "Período: " & fecha_desde.ToString("dd-MM-yyyy") & " al " & fecha_hasta.ToString("dd-MM-yyyy")) OrElse Utilitarios.UltimaExportacionCancelada Then
+                    Exit Sub
+                End If
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe Listado Ciclo")
         Finally

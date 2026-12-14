@@ -4,6 +4,21 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.3.6] — 2026-12-14
+
+### Integridad Total de Fechas en Excel/PDF, Reparación de las 7 Plantillas `.xls`, Cero Advertencias y Consolidación en `main`
+- **Centralización Invariante de Fechas y Formateo Excel COM / SpreadsheetML / PDF (`Utilitarios.vb`):** Incorporación de `TryParseFechaParaExportExcel`, `TryParseHoraSegura`, `PrepararValorExcelCom`, `PrepararMatrizExcelCom`, `AplicarFormatoFechasColsEnRangoExcel`, `EscribirFechaExcelCom`, `AsignarCeldaTextoOFechaExcelCom`, `FormatearValorParaPdfOTexto`, `AplicarFormatoFechasEnGrilla` (enlazado a `AjustarColumnasGrilla`) y `ConfigurarPageSetupHorizontalExcel`. Todas las fechas exportadas hacia Excel COM se escriben como número serial `ToOADate()` con `NumberFormat` explícito (`dd-mm-yyyy` o `dd-mm-yyyy hh:mm`) sin conversión ambigua bajo configuraciones regionales `en-US` (`LCID 1033`), preservando fechas a medianoche `"dd-MM-yyyy 0:00:00"` sin hora redundante salvo columnas horarias.
+- **Exportaciones Corregidas y Optimizadas en Informes y Formularios:**
+  - `OT.vb` & `InfOt.vb`: Matriz tipada en `LlenarHojaInfOt`, ajuste automático de filas (`AutoFit`), `PrintArea` dinámica `$A$1:$O${filaFin}` y formateo invariante en PDF nativo/fallback `iTextSharp`.
+  - `Informes.vb`: Correcciones en `ConvertirTablaARegistrosGantt`, `ExportarInfGanttInterno`, `expInfAuditoria`, `ConstruirHojaEstadisticasAuditoria`, `expInfEstadistica`, `expInfDatosTecnicos` y `expInfListadoCiclo`; inserción por lotes en rangos Excel, anchos mínimos de columnas fecha (`E >= 16` en estadístico, `I = 34` en Gantt) y tipado estricto mediante `Utilitarios.ExcelColumna` eliminando 8 advertencias `BC42017`.
+  - `MantPreventiva.vb` & **9 formularios**: Deduplicación en `LlenarCabeceraCicloInfMp`, `EscribirFechaExcelCom` en cabecera/ciclos MP, eliminación de fila sobrante y sustitución de `DateTime.TryParse` dependientes de cultura en `FrmAdminAuditoria`, `FrmBuscarCiclo`, `FrmDetalleOt`, `FrmInfMantPrevCiclosMaq`, `FrmInfOT`, `FrmPersonal`, `FrmPlanificarCiclos`, `FrmResumenes` y `frm_OT`.
+- **Auditoría y Corrección de las 7 Plantillas Excel (`mantencion/plantillas/*.xls`):** Limpieza de `PrintArea` fijos que truncaban PDFs (`inf_ot.xls`, `inf_auditoria.xls`, `inf_datos_tecnicos.xls`, `inf_estadistico.xls`, `inf_listado_ciclo_mp.xls`, `inf_MP.xls`), eliminación de formatos corruptos (`dd-mm-yy;@` en `InfGantt.xls`), normalización de `NumberFormat` (`dd-mm-yyyy` / `dd-mm-yyyy hh:mm` / `@`) y ampliación de columnas estrechas evitando `###`.
+- **Seguridad de Dependencias (`NU1903`):** Fijación de `Microsoft.Bcl.Cryptography` versión `10.0.16` en `mantencion.vbproj` y `ConfigurarServidor.csproj` (`0` paquetes vulnerables en toda la solución).
+- **Suite de Regresión `ExportDateIntegrityTests.cs` (`13/13` Pruebas Correctas):** Validación automatizada offline y en vivo (SQL Server `SrvMagicInfo` + Microsoft Excel COM bajo cultura `en-US`) de todos los informes, exportaciones nativas SpreadsheetML/PDF y plantillas `.xls`.
+- **Unificación en Rama Principal `main`:** Consolidación de la migración `.NET 11`, auditoría integral y distribución triple oficial desde `migracion-net11` hacia `main`.
+
+---
+
 ## [2026.3.5] — 2026-12-08
 
 ### Auditoría Integral Multiagente, Calidad de Código, Pruebas xUnit y Empaquetado Triple

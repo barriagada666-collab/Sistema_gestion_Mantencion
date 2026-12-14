@@ -264,8 +264,15 @@ Public Class FrmInfOT
         For i As Integer = dt.Rows.Count - 1 To 0 Step -1
             Dim val As Object = dt.Rows(i)(colFecha)
             Dim fechaFila As DateTime
-            If val IsNot Nothing AndAlso Not IsDBNull(val) AndAlso DateTime.TryParse(val.ToString(), fechaFila) Then
-                If fechaFila.Date < fDesde OrElse fechaFila.Date > fHasta Then
+            If val IsNot Nothing AndAlso Not IsDBNull(val) Then
+                Dim okFecha As Boolean = False
+                If TypeOf val Is DateTime Then
+                    fechaFila = DirectCast(val, DateTime)
+                    okFecha = True
+                Else
+                    okFecha = Utilitarios.TryParseFechaExactaSeguro(val.ToString(), fechaFila)
+                End If
+                If okFecha AndAlso (fechaFila.Date < fDesde OrElse fechaFila.Date > fHasta) Then
                     dt.Rows.RemoveAt(i)
                 End If
             End If

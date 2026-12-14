@@ -1551,6 +1551,40 @@ Public Class MantPreventiva
         End Try
     End Sub
 
+    Private Sub LlenarCabeceraCicloInfMp(ByVal ws As Excel.Worksheet,
+                                        ByVal item As String,
+                                        ByVal rowMp As DataGridViewRow,
+                                        ByVal rowCiclo As DataGridViewRow,
+                                        ByVal grilla_personal As DataGridView)
+        If ws Is Nothing Then Exit Sub
+
+        ws.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
+        ws.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
+        ws.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
+        ws.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
+        ws.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
+        Utilitarios.EscribirFechaExcelCom(ws, 5, 9, rowMp.Cells(4).Value, True)
+        ws.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
+
+        ws.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
+        Utilitarios.EscribirFechaExcelCom(ws, 9, 5, rowCiclo.Cells(1).Value, True)
+        Utilitarios.EscribirFechaExcelCom(ws, 9, 8, rowCiclo.Cells(2).Value, True)
+        ws.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
+        ws.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
+        ws.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
+
+        If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
+            Dim col As Integer = 2
+            For i As Integer = 0 To grilla_personal.RowCount - 1
+                If grilla_personal.Rows(i).IsNewRow Then Continue For
+                If i <= 3 Then
+                    ws.Cells(13, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
+                    col += 3
+                End If
+            Next
+        End If
+    End Sub
+
     Private Sub LlenarLibroInfMp(ByVal workbook As Excel.Workbook, ByVal grilla_mp As DataGridView, ByVal grilla_ciclo As DataGridView, ByVal grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String)
         Dim worksheet As Excel.Worksheet = CType(workbook.Sheets(1), Excel.Worksheet)
         Dim worksheet_2 As Excel.Worksheet = CType(workbook.Sheets(2), Excel.Worksheet)
@@ -1569,34 +1603,26 @@ Public Class MantPreventiva
             Dim rowMp As DataGridViewRow = grilla_mp.CurrentRow
             Dim rowCiclo As DataGridViewRow = grilla_ciclo.CurrentRow
 
-            '---------------------- impresión información base mantención preventiva ----------------
-            worksheet.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
-            worksheet.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
-            worksheet.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
-            worksheet.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
-            worksheet.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
-            worksheet.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
-            worksheet.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
-
-            '---------------------- impresión información del ciclo seleccionado --------------------
-            worksheet.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
-            worksheet.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
-            worksheet.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
-            worksheet.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
-            worksheet.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
-            worksheet.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
+            '---------------------- impresión información base y personal (Hoja 1) ----------------
+            LlenarCabeceraCicloInfMp(worksheet, item, rowMp, rowCiclo, grilla_personal)
 
             Dim filaexcel As Integer = 18
 
             '------------- llenado de tareas realizadas ---------------------------------------------
             If grilla_tareas_r IsNot Nothing Then
+                Dim filasTareasR As New List(Of DataGridViewRow)(grilla_tareas_r.RowCount)
                 For i As Integer = 0 To grilla_tareas_r.RowCount - 1
-                    If grilla_tareas_r.Rows(i).IsNewRow Then Continue For
-                    Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
-                    worksheet.Cells(filaexcel, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(0).Value)
-                    worksheet.Cells(filaexcel, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(1).Value)
-                    worksheet.Cells(filaexcel, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(2).Value)
-                    worksheet.Cells(filaexcel, 9) = Utilitarios.SanitizarValorExcel(grilla_tareas_r.Rows(i).Cells(3).Value)
+                    If Not grilla_tareas_r.Rows(i).IsNewRow Then filasTareasR.Add(grilla_tareas_r.Rows(i))
+                Next
+                For i As Integer = 0 To filasTareasR.Count - 1
+                    If i < filasTareasR.Count - 1 Then
+                        Utilitarios.ExcelFila(worksheet, filaexcel + 1).Insert()
+                    End If
+                    Dim rowT As DataGridViewRow = filasTareasR(i)
+                    worksheet.Cells(filaexcel, 1) = Utilitarios.SanitizarValorExcel(rowT.Cells(0).Value)
+                    worksheet.Cells(filaexcel, 2) = Utilitarios.SanitizarValorExcel(rowT.Cells(1).Value)
+                    worksheet.Cells(filaexcel, 8) = Utilitarios.SanitizarValorExcel(rowT.Cells(2).Value)
+                    worksheet.Cells(filaexcel, 9) = Utilitarios.SanitizarValorExcel(rowT.Cells(3).Value)
                     rango = worksheet.Range("B" & filaexcel & ":G" & filaexcel)
                     rango.MergeCells = True
                     Utilitarios.LiberarObjetoCom(rango)
@@ -1606,56 +1632,26 @@ Public Class MantPreventiva
                     filaexcel += 1
                 Next
             End If
+            Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet, "$A$1:$L$" & Math.Max(24, filaexcel + 5).ToString())
 
-            '------------- llenado de personal asociado al ciclo mp ---------------------------------
-            Dim filaPersonal As Integer = 13
-            If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
-                Dim col As Integer = 2
-                For i As Integer = 0 To grilla_personal.RowCount - 1
-                    If grilla_personal.Rows(i).IsNewRow Then Continue For
-                    If i <= 3 Then
-                        worksheet.Cells(filaPersonal, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
-                        col += 3
-                    End If
-                Next
-            End If
-
-            '------------- llenado de tareas pendientes del ciclo -----------------------------------
+            '------------- llenado de tareas pendientes del ciclo (Hoja 2) -------------------------
             If grilla_tareas_pend IsNot Nothing AndAlso grilla_tareas_pend.RowCount > 0 Then
                 worksheet_2.Visible = Excel.XlSheetVisibility.xlSheetVisible
-                worksheet_2.Cells(5, 2) = Utilitarios.SanitizarValorExcel(item)
-                worksheet_2.Cells(6, 2) = Utilitarios.SanitizarValorExcel(rowMp.Cells(0).Value)
-                worksheet_2.Cells(5, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(1).Value)
-                worksheet_2.Cells(6, 6) = Utilitarios.SanitizarValorExcel(rowMp.Cells(2).Value)
-                worksheet_2.Cells(5, 12) = Utilitarios.SanitizarValorExcel(rowMp.Cells(3).Value)
-                worksheet_2.Cells(5, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(4).Value)
-                worksheet_2.Cells(6, 9) = Utilitarios.SanitizarValorExcel(rowMp.Cells(5).Value)
+                LlenarCabeceraCicloInfMp(worksheet_2, item, rowMp, rowCiclo, grilla_personal)
 
-                worksheet_2.Cells(9, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(0).Value)
-                worksheet_2.Cells(9, 5) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(1).Value)
-                worksheet_2.Cells(9, 8) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(2).Value)
-                worksheet_2.Cells(9, 10) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(3).Value)
-                worksheet_2.Cells(10, 2) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(4).Value)
-                worksheet_2.Cells(9, 12) = Utilitarios.SanitizarValorExcel(rowCiclo.Cells(5).Value)
-
-                If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then
-                    Dim col As Integer = 2
-                    For i As Integer = 0 To grilla_personal.RowCount - 1
-                        If grilla_personal.Rows(i).IsNewRow Then Continue For
-                        If i <= 3 Then
-                            worksheet_2.Cells(13, col) = Utilitarios.SanitizarValorExcel((Utilitarios.ValorCeldaStr(grilla_personal, i, 1) & " " & Utilitarios.ValorCeldaStr(grilla_personal, i, 2)).Trim())
-                            col += 3
-                        End If
-                    Next
-                End If
-
-                Dim filaPend As Integer = 18
+                Dim filasTareasP As New List(Of DataGridViewRow)(grilla_tareas_pend.RowCount)
                 For i As Integer = 0 To grilla_tareas_pend.RowCount - 1
-                    If grilla_tareas_pend.Rows(i).IsNewRow Then Continue For
-                    Utilitarios.ExcelFila(worksheet_2, filaPend + 1).Insert()
-                    worksheet_2.Cells(filaPend, 1) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(0).Value)
-                    worksheet_2.Cells(filaPend, 2) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(1).Value)
-                    worksheet_2.Cells(filaPend, 8) = Utilitarios.SanitizarValorExcel(grilla_tareas_pend.Rows(i).Cells(2).Value)
+                    If Not grilla_tareas_pend.Rows(i).IsNewRow Then filasTareasP.Add(grilla_tareas_pend.Rows(i))
+                Next
+                Dim filaPend As Integer = 18
+                For i As Integer = 0 To filasTareasP.Count - 1
+                    If i < filasTareasP.Count - 1 Then
+                        Utilitarios.ExcelFila(worksheet_2, filaPend + 1).Insert()
+                    End If
+                    Dim rowP As DataGridViewRow = filasTareasP(i)
+                    worksheet_2.Cells(filaPend, 1) = Utilitarios.SanitizarValorExcel(rowP.Cells(0).Value)
+                    worksheet_2.Cells(filaPend, 2) = Utilitarios.SanitizarValorExcel(rowP.Cells(1).Value)
+                    worksheet_2.Cells(filaPend, 8) = Utilitarios.SanitizarValorExcel(rowP.Cells(2).Value)
                     rango = worksheet_2.Range("B" & filaPend & ":G" & filaPend)
                     rango.MergeCells = True
                     Utilitarios.LiberarObjetoCom(rango)
@@ -1664,6 +1660,7 @@ Public Class MantPreventiva
                     Utilitarios.LiberarObjetoCom(rango)
                     filaPend += 1
                 Next
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet_2, "$A$1:$L$" & Math.Max(24, filaPend + 5).ToString())
             End If
 
             '------------- llenado de insumos asociados al ciclo ------------------------------------
@@ -1689,6 +1686,7 @@ Public Class MantPreventiva
                     rango = worksheet_3.Range("A11:J" & (filaInsumos - 1).ToString())
                     rango.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
                     Utilitarios.LiberarObjetoCom(rango)
+                    Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet_3, "$A$1:$J$" & Math.Max(11, filaInsumos - 1).ToString(), "$1:$10")
                 End If
             End If
         Finally
@@ -1701,9 +1699,11 @@ Public Class MantPreventiva
         End Try
     End Sub
 
-    Public Sub exportarInfMpExcel(ByRef grilla_mp As DataGridView, ByRef grilla_ciclo As DataGridView, ByRef grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String)
+    Public Sub exportarInfMpExcel(ByRef grilla_mp As DataGridView, ByRef grilla_ciclo As DataGridView, ByRef grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String, Optional ByVal rutaSalidaSilenciosa As String = "")
         If grilla_mp Is Nothing OrElse grilla_mp.CurrentRow Is Nothing OrElse grilla_ciclo Is Nothing OrElse grilla_ciclo.CurrentRow Is Nothing Then
-            MsgBox("Debe seleccionar una mantención preventiva y un ciclo antes de exportar.", MsgBoxStyle.Exclamation, "Validación")
+            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                MsgBox("Debe seleccionar una mantención preventiva y un ciclo antes de exportar.", MsgBoxStyle.Exclamation, "Validación")
+            End If
             Return
         End If
         Dim excelApp As Excel.Application = Nothing
@@ -1718,8 +1718,12 @@ Public Class MantPreventiva
 
             CType(workbook.Sheets(1), Excel.Worksheet).Activate()
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
-            excelApp.Visible = True
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
+            Else
+                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
+                excelApp.Visible = True
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
@@ -1730,8 +1734,13 @@ Public Class MantPreventiva
             If grilla_tareas_pend IsNot Nothing AndAlso grilla_tareas_pend.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Tareas Pendientes", grilla_tareas_pend))
             If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Personal", grilla_personal))
             If grilla_insumos IsNot Nothing AndAlso grilla_insumos.RowCount > 0 Then hojas.Add(New KeyValuePair(Of String, DataGridView)("Insumos", grilla_insumos))
-            If hojas.Count > 0 AndAlso (Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_MP_" & item, "INFORME DE MANTENCIÓN PREVENTIVA", "Ítem / Máquina: " & item) OrElse Utilitarios.UltimaExportacionCancelada) Then
-                Exit Sub
+            If hojas.Count > 0 Then
+                If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                    Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME DE MANTENCIÓN PREVENTIVA", "Ítem / Máquina: " & item, True)
+                    Exit Sub
+                ElseIf Utilitarios.ExportarGrillasAExcelNativo(hojas, "Informe_MP_" & item, "INFORME DE MANTENCIÓN PREVENTIVA", "Ítem / Máquina: " & item) OrElse Utilitarios.UltimaExportacionCancelada Then
+                    Exit Sub
+                End If
             End If
             RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe MP Excel")
         Finally
@@ -1740,10 +1749,12 @@ Public Class MantPreventiva
         End Try
     End Sub
 
-    Private Sub ExportarSoloTareasInfMp(ByVal grilla As DataGridView, ByVal item As String, ByVal soloRealizadas As Boolean, ByVal esPdf As Boolean)
+    Private Sub ExportarSoloTareasInfMp(ByVal grilla As DataGridView, ByVal item As String, ByVal soloRealizadas As Boolean, ByVal esPdf As Boolean, Optional ByVal rutaSalidaSilenciosa As String = "")
         Dim etiquetaTipo As String = If(soloRealizadas, "tareas realizadas", "tareas pendientes")
         If grilla Is Nothing OrElse grilla.RowCount = 0 Then
-            MsgBox(String.Format("No hay {0} para exportar.", etiquetaTipo), MsgBoxStyle.Exclamation, "Validación")
+            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                MsgBox(String.Format("No hay {0} para exportar.", etiquetaTipo), MsgBoxStyle.Exclamation, "Validación")
+            End If
             Exit Sub
         End If
 
@@ -1752,7 +1763,7 @@ Public Class MantPreventiva
         Dim subtitulo As String = "Ítem / Máquina: " & item
         Dim rutaPdf As String = String.Empty
         If esPdf Then
-            rutaPdf = Utilitarios.SolicitarRutaGuardadoPdf(prefijo)
+            rutaPdf = If(Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa), rutaSalidaSilenciosa, Utilitarios.SolicitarRutaGuardadoPdf(prefijo))
             If String.IsNullOrEmpty(rutaPdf) Then Exit Sub
         End If
 
@@ -1798,17 +1809,18 @@ Public Class MantPreventiva
                 Dim arrBase(totalFilas - 1, 3) As Object
                 Dim arrExtra(totalFilas - 1, If(soloRealizadas, 1, 0)) As Object
 
+                Dim esF As Boolean, th As Boolean
                 For i As Integer = 0 To totalFilas - 1
                     Dim rowG As DataGridViewRow = filasValidas(i)
-                    arrBase(i, 0) = Utilitarios.SanitizarValorExcel(rowG.Cells(0).Value)
-                    arrBase(i, 1) = Utilitarios.SanitizarValorExcel(rowG.Cells(1).Value)
-                    arrBase(i, 2) = Utilitarios.SanitizarValorExcel(rowG.Cells(2).Value)
-                    arrBase(i, 3) = Utilitarios.SanitizarValorExcel(rowG.Cells(3).Value)
+                    arrBase(i, 0) = Utilitarios.PrepararValorExcelCom(rowG.Cells(0).Value, esF, th)
+                    arrBase(i, 1) = Utilitarios.PrepararValorExcelCom(rowG.Cells(1).Value, esF, th)
+                    arrBase(i, 2) = Utilitarios.PrepararValorExcelCom(rowG.Cells(2).Value, esF, th)
+                    arrBase(i, 3) = Utilitarios.PrepararValorExcelCom(rowG.Cells(3).Value, esF, th)
                     If soloRealizadas Then
-                        arrExtra(i, 0) = Utilitarios.SanitizarValorExcel(rowG.Cells(4).Value)
-                        arrExtra(i, 1) = If(grilla.ColumnCount > 5, Utilitarios.SanitizarValorExcel(rowG.Cells(5).Value), "")
+                        arrExtra(i, 0) = Utilitarios.PrepararValorExcelCom(rowG.Cells(4).Value, esF, th)
+                        arrExtra(i, 1) = If(grilla.ColumnCount > 5, Utilitarios.PrepararValorExcelCom(rowG.Cells(5).Value, esF, th), "")
                     Else
-                        arrExtra(i, 0) = If(grilla.ColumnCount > 4, Utilitarios.SanitizarValorExcel(rowG.Cells(4).Value), "")
+                        arrExtra(i, 0) = If(grilla.ColumnCount > 4, Utilitarios.PrepararValorExcelCom(rowG.Cells(4).Value, esF, th), "")
                     End If
                 Next
 
@@ -1832,7 +1844,7 @@ Public Class MantPreventiva
                 Finally
                     Utilitarios.LiberarObjetoCom(rangoTabla)
                 End Try
-                wsTarget.PageSetup.PrintArea = "$A$1:$" & colUltima & "$" & filaFin.ToString()
+                Utilitarios.ConfigurarPageSetupHorizontalExcel(wsTarget, "$A$1:$" & colUltima & "$" & filaFin.ToString(), "$1:$10")
             End If
 
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
@@ -1840,6 +1852,8 @@ Public Class MantPreventiva
                 If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, prefijo, silencioso:=True) Then
                     Throw New InvalidOperationException("No fue posible generar tareas MP en PDF mediante Excel.")
                 End If
+            ElseIf Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
             Else
                 wsTarget.Activate()
                 MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
@@ -1852,11 +1866,17 @@ Public Class MantPreventiva
             Try
                 If esPdf Then
                     If Utilitarios.ExportarGrillaAPdf(grilla, rutaPdf, tituloDoc, subtitulo) Then
-                        If MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                        If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) AndAlso MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
                             Utilitarios.AbrirDocumento(rutaPdf)
                         End If
                         Exit Sub
                     End If
+                ElseIf Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                    Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                        New KeyValuePair(Of String, DataGridView)("Tareas MP", grilla)
+                    }
+                    Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, tituloDoc, subtitulo, True)
+                    Exit Sub
                 Else
                     If Utilitarios.ExportarGrillaAExcelNativo(grilla, prefijo, tituloDoc, subtitulo) OrElse Utilitarios.UltimaExportacionCancelada Then
                         Exit Sub
@@ -1867,7 +1887,7 @@ Public Class MantPreventiva
             RegistroErrores.MostrarYRegistrar(ex, If(esPdf, "Exportar Tareas MP a PDF", "Exportar Tareas MP a Excel"))
         Finally
             Utilitarios.LiberarObjetoCom(wsTarget)
-            If esPdf Then
+            If esPdf OrElse Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
                 Utilitarios.LiberarExcel(workbook, excelApp)
             Else
                 Utilitarios.LiberarObjetoCom(workbook)
@@ -1876,20 +1896,23 @@ Public Class MantPreventiva
         End Try
     End Sub
 
-    Public Sub expInfMpExcelSoloRealizadas(ByVal grilla_tareas_realizadas As DataGridView, ByVal item As String)
-        ExportarSoloTareasInfMp(grilla_tareas_realizadas, item, True, False)
+    Public Sub expInfMpExcelSoloRealizadas(ByVal grilla_tareas_realizadas As DataGridView, ByVal item As String, Optional ByVal rutaSalidaSilenciosa As String = "")
+        ExportarSoloTareasInfMp(grilla_tareas_realizadas, item, True, False, rutaSalidaSilenciosa)
     End Sub
 
-    Public Sub expInfMpExcelSoloPend(ByVal grilla_tareas_pend As DataGridView, ByVal item As String)
-        ExportarSoloTareasInfMp(grilla_tareas_pend, item, False, False)
+    Public Sub expInfMpExcelSoloPend(ByVal grilla_tareas_pend As DataGridView, ByVal item As String, Optional ByVal rutaSalidaSilenciosa As String = "")
+        ExportarSoloTareasInfMp(grilla_tareas_pend, item, False, False, rutaSalidaSilenciosa)
     End Sub
 
-    Public Sub exportarInfMpPDF(ByRef grilla_mp As DataGridView, ByRef grilla_ciclo As DataGridView, ByRef grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String)
+    Public Sub exportarInfMpPDF(ByRef grilla_mp As DataGridView, ByRef grilla_ciclo As DataGridView, ByRef grilla_tareas_r As DataGridView, ByVal grilla_personal As DataGridView, ByVal grilla_tareas_pend As DataGridView, ByVal grilla_insumos As DataGridView, ByVal item As String, Optional ByVal rutaPdfSilenciosa As String = "")
+        Dim esSilencioso As Boolean = Not String.IsNullOrWhiteSpace(rutaPdfSilenciosa)
         If grilla_mp Is Nothing OrElse grilla_mp.CurrentRow Is Nothing OrElse grilla_ciclo Is Nothing OrElse grilla_ciclo.CurrentRow Is Nothing Then
-            MsgBox("Debe seleccionar una mantención preventiva y un ciclo antes de exportar a PDF.", MsgBoxStyle.Exclamation, "Validación")
+            If Not esSilencioso Then
+                MsgBox("Debe seleccionar una mantención preventiva y un ciclo antes de exportar a PDF.", MsgBoxStyle.Exclamation, "Validación")
+            End If
             Exit Sub
         End If
-        Dim rutaPdf As String = Utilitarios.SolicitarRutaGuardadoPdf("Informe_MP_" & item)
+        Dim rutaPdf As String = If(esSilencioso, rutaPdfSilenciosa, Utilitarios.SolicitarRutaGuardadoPdf("Informe_MP_" & item))
         If String.IsNullOrEmpty(rutaPdf) Then Exit Sub
 
         Dim excelApp As Excel.Application = Nothing
@@ -1919,7 +1942,7 @@ Public Class MantPreventiva
                 If grilla_personal IsNot Nothing AndAlso grilla_personal.RowCount > 0 Then secciones.Add(New KeyValuePair(Of String, DataGridView)("Personal Asignado", grilla_personal))
                 If grilla_insumos IsNot Nothing AndAlso grilla_insumos.RowCount > 0 Then secciones.Add(New KeyValuePair(Of String, DataGridView)("Insumos Utilizados", grilla_insumos))
                 If secciones.Count > 0 AndAlso Utilitarios.ExportarGrillasAPdfNativo(secciones, rutaPdf, "INFORME DE MANTENCIÓN PREVENTIVA", "Ítem / Máquina: " & item) Then
-                    If MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                    If Not esSilencioso AndAlso MessageBox.Show("Archivo PDF generado exitosamente mediante motor nativo en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
                         Utilitarios.AbrirDocumento(rutaPdf)
                     End If
                     Exit Sub
@@ -1932,12 +1955,12 @@ Public Class MantPreventiva
         End Try
     End Sub
 
-    Public Sub expInfMpPDFSoloRealizadas(ByVal grilla_tareas_realizadas As DataGridView, ByVal item As String)
-        ExportarSoloTareasInfMp(grilla_tareas_realizadas, item, True, True)
+    Public Sub expInfMpPDFSoloRealizadas(ByVal grilla_tareas_realizadas As DataGridView, ByVal item As String, Optional ByVal rutaPdfSilenciosa As String = "")
+        ExportarSoloTareasInfMp(grilla_tareas_realizadas, item, True, True, rutaPdfSilenciosa)
     End Sub
 
-    Public Sub expInfMpPDFSoloPend(ByVal grilla_tareas_pend As DataGridView, ByVal item As String)
-        ExportarSoloTareasInfMp(grilla_tareas_pend, item, False, True)
+    Public Sub expInfMpPDFSoloPend(ByVal grilla_tareas_pend As DataGridView, ByVal item As String, Optional ByVal rutaPdfSilenciosa As String = "")
+        ExportarSoloTareasInfMp(grilla_tareas_pend, item, False, True, rutaPdfSilenciosa)
     End Sub
 
     Public Function ValidarMP() As String

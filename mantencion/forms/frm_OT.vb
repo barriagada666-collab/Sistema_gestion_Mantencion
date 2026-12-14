@@ -379,10 +379,7 @@ Public Class frm_OT
 
             OT.LimpiarFrmOt()
 
-            fecha_inicio = DateTime.Today
-            If Not IsDBNull(DST_OT.Tables(0).Rows(0).Item(8)) Then
-                DateTime.TryParse(DST_OT.Tables(0).Rows(0).Item(8).ToString(), fecha_inicio)
-            End If
+            fecha_inicio = Utilitarios.ObtenerFechaSegura(DST_OT.Tables(0).Rows(0).Item(8), DateTime.Today)
 
             Dim rowOt As DataRow = DST_OT.Tables(0).Rows(0)
             Dim estadoOt As String = If(IsDBNull(rowOt.Item(17)), String.Empty, rowOt.Item(17).ToString().Trim().ToLowerInvariant())

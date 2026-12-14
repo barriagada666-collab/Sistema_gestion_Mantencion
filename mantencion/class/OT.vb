@@ -1169,10 +1169,8 @@ Public Class OT
 
 
     Private Sub LlenarHojaInfOt(ByVal worksheet As Excel.Worksheet, ByVal grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal planta As String)
-        Utilitarios.ExcelCelda(worksheet, 5, 6).NumberFormat = "@"
-        Utilitarios.ExcelCelda(worksheet, 6, 6).NumberFormat = "@"
-        worksheet.Cells(5, 6) = fecha_inicio.ToString("dd-MM-yyyy")
-        worksheet.Cells(6, 6) = fecha_fin.ToString("dd-MM-yyyy")
+        Utilitarios.EscribirFechaExcelCom(worksheet, 5, 6, fecha_inicio)
+        Utilitarios.EscribirFechaExcelCom(worksheet, 6, 6, fecha_fin)
 
         If Not String.IsNullOrEmpty(planta) Then
             Dim celdaEnc As Excel.Range = Utilitarios.ExcelCelda(worksheet, 1, 4)
@@ -1198,28 +1196,33 @@ Public Class OT
             End Try
         End If
 
-        Dim datos(totalFilas - 1, 14) As Object
         Dim maxCols As Integer = Math.Min(15, grilla.ColumnCount)
-        For i As Integer = 0 To totalFilas - 1
-            Dim row As DataGridViewRow = filasExportar(i)
-            For c As Integer = 0 To maxCols - 1
-                Dim val As Object = row.Cells(c).Value
-                If TypeOf val Is DateTime Then
-                    datos(i, c) = DirectCast(val, DateTime).ToString("dd-MM-yyyy HH:mm")
-                Else
-                    datos(i, c) = Utilitarios.SanitizarValorExcel(val)
-                End If
-            Next
+        Dim colIndices(14) As Integer
+        Dim colNombres(14) As String
+        For c As Integer = 0 To 14
+            If c < maxCols Then
+                colIndices(c) = c
+                colNombres(c) = grilla.Columns(c).HeaderText
+            Else
+                colIndices(c) = -1
+                colNombres(c) = String.Empty
+            End If
         Next
+
+        Dim colTieneFecha As Boolean() = Nothing
+        Dim colTieneHora As Boolean() = Nothing
+        Dim datos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasExportar, colIndices, colNombres, colTieneFecha, colTieneHora)
 
         Dim filaFin As Integer = 10 + totalFilas - 1
         Dim rangoDatos As Excel.Range = worksheet.Range("A10:O" & filaFin.ToString())
         Try
             rangoDatos.Value2 = datos
+            Utilitarios.AplicarFormatoFechasColsEnRangoExcel(worksheet, 10, filaFin, 1, colTieneFecha, colTieneHora)
             Try
                 rangoDatos.WrapText = True
                 rangoDatos.VerticalAlignment = Excel.XlVAlign.xlVAlignTop
                 rangoDatos.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorTextoPrincipal)
+                rangoDatos.Rows.AutoFit()
             Catch
             End Try
         Finally
@@ -1238,25 +1241,14 @@ Public Class OT
         End Try
 
         ' Ajustar configuración horizontal para que exportaciones extensas ocupen 100% del ancho de página sin encoger verticalmente
-        Dim ps As Excel.PageSetup = Nothing
-        Try
-            ps = worksheet.PageSetup
-            ps.Orientation = Excel.XlPageOrientation.xlLandscape
-            ps.PaperSize = Excel.XlPaperSize.xlPaperLetter
-            ps.Zoom = False
-            ps.FitToPagesWide = 1
-            ps.FitToPagesTall = False
-            ps.CenterHorizontally = True
-            ps.PrintTitleRows = "$1:$9"
-        Catch
-        Finally
-            Utilitarios.LiberarObjetoCom(ps)
-        End Try
+        Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet, "$A$1:$O$" & filaFin.ToString(), "$1:$9")
     End Sub
 
-    Public Sub exportarInfOtExcel(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal planta As String)
+    Public Sub exportarInfOtExcel(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal planta As String, Optional ByVal rutaSalidaSilenciosa As String = "")
         If grilla Is Nothing OrElse grilla.RowCount = 0 Then
-            MsgBox("No hay registros en la grilla para exportar a Excel.", MsgBoxStyle.Exclamation, "Validación")
+            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                MsgBox("No hay registros en la grilla para exportar a Excel.", MsgBoxStyle.Exclamation, "Validación")
+            End If
             Exit Sub
         End If
 
@@ -1275,14 +1267,23 @@ Public Class OT
             LlenarHojaInfOt(worksheet, grilla, fecha_inicio, fecha_fin, planta)
 
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
-            excelApp.Visible = True
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
+            Else
+                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
+                excelApp.Visible = True
+            End If
         Catch ex As Exception
             Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
             Utilitarios.CerrarExcelEnError(excelApp, workbook)
             Dim subtitulo As String = "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")
             If Not String.IsNullOrWhiteSpace(planta) Then subtitulo &= " | " & planta
-            If Not Utilitarios.ExportarGrillaAExcelNativo(grilla, "Informe_OT", "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo) AndAlso
+            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+                Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
+                    New KeyValuePair(Of String, DataGridView)("Informe OT", grilla)
+                }
+                Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo, True)
+            ElseIf Not Utilitarios.ExportarGrillaAExcelNativo(grilla, "Informe_OT", "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo) AndAlso
                Not Utilitarios.UltimaExportacionCancelada Then
                 RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe OT a Excel")
             End If
@@ -1294,13 +1295,16 @@ Public Class OT
     End Sub
 
 
-    Public Sub exportarInfOtPDF(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, Optional ByVal planta As String = "")
+    Public Sub exportarInfOtPDF(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, Optional ByVal planta As String = "", Optional ByVal rutaPdfSilenciosa As String = "")
         If grilla Is Nothing OrElse grilla.RowCount = 0 Then
-            MsgBox("No hay registros en la grilla para exportar a PDF.", MsgBoxStyle.Exclamation, "Validación")
+            If String.IsNullOrWhiteSpace(rutaPdfSilenciosa) Then
+                MsgBox("No hay registros en la grilla para exportar a PDF.", MsgBoxStyle.Exclamation, "Validación")
+            End If
             Exit Sub
         End If
 
-        Dim rutaPdf As String = Utilitarios.SolicitarRutaGuardadoPdf("Informe_OT")
+        Dim esSilencioso As Boolean = Not String.IsNullOrWhiteSpace(rutaPdfSilenciosa)
+        Dim rutaPdf As String = If(esSilencioso, rutaPdfSilenciosa, Utilitarios.SolicitarRutaGuardadoPdf("Informe_OT"))
         If String.IsNullOrEmpty(rutaPdf) Then
             Exit Sub
         End If
@@ -1344,7 +1348,7 @@ Public Class OT
                         For j As Integer = 0 To grilla.ColumnCount - 1
                             If grilla.Columns(j).Visible Then
                                 Dim val As Object = grilla.Rows(i).Cells(j).Value
-                                dr(colIdx) = If(val Is Nothing OrElse IsDBNull(val), "", val.ToString())
+                                dr(colIdx) = Utilitarios.FormatearValorParaPdfOTexto(val, grilla.Columns(j).HeaderText)
                                 colIdx += 1
                             End If
                         Next
@@ -1357,7 +1361,7 @@ Public Class OT
                         rpt.SetDataSource(dt)
                         rpt.ExportarPDF(rutaPdf)
                     End Using
-                    If MessageBox.Show("Archivo PDF guardado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                    If Not esSilencioso AndAlso MessageBox.Show("Archivo PDF guardado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
                         Utilitarios.AbrirDocumento(rutaPdf)
                     End If
                 End Using

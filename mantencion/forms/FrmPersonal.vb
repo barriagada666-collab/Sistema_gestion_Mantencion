@@ -761,13 +761,7 @@ Public Class FrmPersonal
                 If Not _rutsMarcados.Contains(rutVal) Then Continue For
                 Dim dr As DataRow = dt.NewRow()
                 For Each dc As DataColumn In dt.Columns
-                    Dim rawVal As Object = srcRow(dc.ColumnName)
-                    If dc.ColumnName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
-                        Dim fParsed As DateTime
-                        dr(dc.ColumnName) = If(DateTime.TryParse(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy"), rawVal.ToString())
-                    Else
-                        dr(dc.ColumnName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
-                    End If
+                    AsignarCeldaExportPersonal(dr, dc.ColumnName, srcRow(dc.ColumnName))
                 Next
                 dt.Rows.Add(dr)
             Next
@@ -781,18 +775,21 @@ Public Class FrmPersonal
             If r.IsNewRow Then Continue For
             Dim dr As DataRow = dt.NewRow()
             For Each dc As DataColumn In dt.Columns
-                Dim rawVal As Object = r.Cells(dc.ColumnName).Value
-                If dc.ColumnName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
-                    Dim fParsed As DateTime
-                    dr(dc.ColumnName) = If(DateTime.TryParse(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy"), rawVal.ToString())
-                Else
-                    dr(dc.ColumnName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
-                End If
+                AsignarCeldaExportPersonal(dr, dc.ColumnName, r.Cells(dc.ColumnName).Value)
             Next
             dt.Rows.Add(dr)
         Next
         Return dt
     End Function
+
+    Private Shared Sub AsignarCeldaExportPersonal(ByVal dr As DataRow, ByVal colName As String, ByVal rawVal As Object)
+        If colName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
+            Dim fParsed As DateTime
+            dr(colName) = If(Utilitarios.TryParseFechaExactaSeguro(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture), rawVal.ToString().Trim())
+        Else
+            dr(colName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
+        End If
+    End Sub
 
     ' ==============================================================================
     ' OPERACIONES POR LOTES (CHECKBOXES)

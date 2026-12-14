@@ -28,7 +28,7 @@ Utilice el script de versionamiento en la carpeta de automatizadores:
 .\automatizadores de instalacion\Actualizar_Version.ps1 -IncrementarMinor
 
 # Establecer una versión específica
-.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.5
+.\automatizadores de instalacion\Actualizar_Version.ps1 -NuevaVersion 2026.3.6
 ```
 
 Este comando sincroniza automáticamente:
@@ -90,7 +90,7 @@ Ejecute cada script en una sesión independiente de PowerShell (`pwsh -NoProfile
 
 ## 6. Flujo Automático CI/CD (GitHub Actions)
 
-Cada push a `migracion-net11` o `main` (con cambios de código, scripts o `VERSION.txt`) ejecuta automáticamente `.github/workflows/build-and-package.yml`:
+Cada push a `main` o `migracion-net11` (con cambios de código, scripts o `VERSION.txt`) ejecuta automáticamente `.github/workflows/build-and-package.yml`:
 1. Resuelve la versión oficial desde `VERSION.txt`.
 2. Instala **.NET 11 SDK** e **Inno Setup 7** (`64 bits`), compila **Debug** y **Release** con `-p:NoWarn=""`, ejecuta las pruebas offline **`dotnet test --filter "Category!=RequiresSqlServer"`** como compuerta obligatoria, publica `win-x64` autocontenido, verifica arranque, genera las 3 distribuciones (`DEBUG.zip`, `PORTABLE_ZERO_DEPENDENCIES.zip` y `SETUP_ZERO_DEPENDENCIES.exe`) y valida el arranque portable.
 3. Publica los 3 artefactos junto a `checksums_sha256.txt` y `RELEASE_NOTES.md` en GitHub Releases (`v<VERSION>`) y sincroniza la carpeta `/Instalador` junto al tag oficial.

@@ -31,7 +31,7 @@ if ([string]::IsNullOrWhiteSpace($TagName)) { $TagName = "v$appVersion" }
 if ([string]::IsNullOrWhiteSpace($ReleaseName)) { $ReleaseName = "Sistema de Gestión Mantención $TagName (.NET 11)" }
 if ([string]::IsNullOrWhiteSpace($TargetBranch)) {
     $TargetBranch = (& git -C $rootDir branch --show-current 2>$null).Trim()
-    if ([string]::IsNullOrWhiteSpace($TargetBranch)) { $TargetBranch = "migracion-net11" }
+    if ([string]::IsNullOrWhiteSpace($TargetBranch)) { $TargetBranch = "main" }
 }
 
 if ([string]::IsNullOrWhiteSpace($Token)) {

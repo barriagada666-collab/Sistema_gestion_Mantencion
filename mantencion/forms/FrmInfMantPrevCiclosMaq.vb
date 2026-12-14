@@ -33,6 +33,8 @@ Public Class FrmInfMantPrevCiclosMaq
             mant_preventiva.CrgCmbTipoMpGantt(cmbTipoMpGantt)
             Utilitarios.InicializarRangoPorDefecto(fecha_ini_inf_mp, fecha_fin_inf_mp)
             Utilitarios.AplicarTemaModerno(Me)
+            Label3.BringToFront()
+            Label4.BringToFront()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Ciclos MP Varias Máquinas (Carga)", True, Me)
         Finally

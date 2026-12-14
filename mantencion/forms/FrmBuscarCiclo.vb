@@ -67,12 +67,10 @@ Public Class FrmBuscarCiclo
                 End If
 
                 .txtIdCiclo.Text = valCell(0)
-                Dim fIni As DateTime
-                If DateTime.TryParse(valCell(1), fIni) Then .FechaIniCiclo.Value = fIni
+                Utilitarios.AsignarFechaSegura(.FechaIniCiclo, valCell(1))
                 Dim hIni As String = valCell(2)
                 If Not String.IsNullOrWhiteSpace(hIni) Then .HrInicioCiclo.Text = hIni
-                Dim fFin As DateTime
-                If DateTime.TryParse(valCell(3), fFin) Then .fechaFinCicloMp.Value = fFin
+                Utilitarios.AsignarFechaSegura(.fechaFinCicloMp, valCell(3))
                 Dim hFin As String = valCell(4)
                 If Not String.IsNullOrWhiteSpace(hFin) Then .HrFinCiclo.Text = hFin
                 .txtDuracionCiclo.Text = valCell(5)
