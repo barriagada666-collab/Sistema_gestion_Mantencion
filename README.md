@@ -85,9 +85,9 @@ El **Sistema de Gestión Departamento Mantención** es una aplicación corporati
 
 | Archivo | Tamaño exacto | SHA-256 |
 | :--- | :---: | :--- |
-| `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `46,148,923 bytes` | `40FEEBE3689C22767937A1FD4DB3F09CEEEB9FBFC61A489052E2BFB80331365A` |
-| `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,962,666 bytes` | `22CE1D0AD572A1E3377D6ADB44C131212AFFA7B131B16C6523297998F5B0EDCE` |
-| `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `38,668,316 bytes` | `B25740A420FC9C8EA18AE2E3383473AA3C4BDCA1EC445A4658C20329449EFEAD` |
+| `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `46,148,893 bytes` | `1908DFCFA79A69237368D3253D58D2D0B8A431E46CF1FDBD8CC42AB6CDBA4524` |
+| `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,962,522 bytes` | `54A4EB14A6D018AA677CE3ED67A180490ADB5C85A3C1D6FA7C47E542AB7C205D` |
+| `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `38,668,019 bytes` | `15E73D6858EA91E2A46EB2D3F928B500F9AD94A7F5AA2242711BF9EF1BEBF313` |
 
 También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.6`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6).
 
