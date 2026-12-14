@@ -2,6 +2,7 @@ Public Class FrmBuscarSeccion
 
     Private Sub FrmBuscarSeccion_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Dim DST As New DataSet
         Dim seccion As New Seccion
@@ -34,5 +35,19 @@ Public Class FrmBuscarSeccion
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Sección", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmBuscarSeccion_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grilla_buscar_seccion_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grilla_buscar_seccion.KeyDown
+        If e.KeyCode = Keys.Enter AndAlso grilla_buscar_seccion.CurrentRow IsNot Nothing Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            grilla_buscar_seccion_CellDoubleClick(grilla_buscar_seccion, New DataGridViewCellEventArgs(0, grilla_buscar_seccion.CurrentRow.Index))
+        End If
     End Sub
 End Class

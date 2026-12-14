@@ -7,22 +7,33 @@ Public Class FrmAdminUsuarios
     Private _modoEdicion As Boolean = False
     Private _cargando As Boolean = False
 
-    Private ReadOnly Property GrillasPermisos As DataGridView()
-        Get
-            Return New DataGridView() {grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores}
-        End Get
-    End Property
+    Private Function ObtenerGrillasPermisos() As DataGridView()
+        Return New DataGridView() {grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores}
+    End Function
 
     Private Sub FrmAdminUsuarios_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoAdminUsuarios(Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         _cargando = True
         Try
-            Dim usuario As New Usuario
-            usuario.CrgCmbPerfil(cmbPerfil1)
+            If chkVerClave IsNot Nothing Then
+                chkVerClave.Checked = False
+                chkVerClave.Visible = True
+                chkVerClave.Enabled = True
+            End If
+            If btnGestionPerfiles IsNot Nothing Then
+                btnGestionPerfiles.Enabled = Usuario.EsAdministrador
+            End If
+
+            Dim usuarioSvc As New Usuario
+            usuarioSvc.CrgCmbPerfil(cmbPerfil1)
             opcActivoSi.Checked = True
-            usuario.CrgPermisosFormUsuario(grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores)
-            RecargarGrillaUsuarios(usuario)
+            usuarioSvc.CrgPermisosFormUsuario(grillaPerModulos, grillaModOt, grillaPerMp, grillaPerMantenedores)
+            RecargarGrillaUsuarios(usuarioSvc)
             EstablecerModoNuevo()
             If cmbPerfil1.SelectedIndex >= 0 Then
                 AplicarPlantillaPerfilActual()
@@ -56,6 +67,12 @@ Public Class FrmAdminUsuarios
         Try
             If DS.Tables.Count > 0 Then
                 Dim tabla As DataTable = DS.Tables(0)
+                If tabla.Columns.Count > 2 Then
+                    tabla.Columns(2).ReadOnly = False
+                    For Each dr As DataRow In tabla.Rows
+                        dr(2) = "••••••••"
+                    Next
+                End If
                 filtro = New DataView(tabla)
                 AplicarFiltroActualSinExcepcion()
                 grillaUsuarios.DataSource = filtro
@@ -70,6 +87,9 @@ Public Class FrmAdminUsuarios
     Private Sub EstablecerModoNuevo()
         _modoEdicion = False
         txtRutUsuario.Enabled = True
+        txtClave.PlaceholderText = "Contraseña (máx. 10)"
+        If chkVerClave IsNot Nothing Then chkVerClave.Checked = False
+        txtClave.UseSystemPasswordChar = True
         btnIngUsuario.Enabled = True
         btnActUsuario.Enabled = False
         btnDelUsuario.Enabled = False
@@ -82,6 +102,10 @@ Public Class FrmAdminUsuarios
     Private Sub EstablecerModoEdicion(ByVal rut As String, ByVal nombreUsuario As String)
         _modoEdicion = True
         txtRutUsuario.Enabled = False
+        txtClave.Text = String.Empty
+        txtClave.PlaceholderText = "(sin cambios — escribir solo para cambiar)"
+        If chkVerClave IsNot Nothing Then chkVerClave.Checked = False
+        txtClave.UseSystemPasswordChar = True
         btnIngUsuario.Enabled = False
         btnActUsuario.Enabled = True
         btnDelUsuario.Enabled = True
@@ -92,7 +116,7 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub ConfirmarEdicionGrillasPermisos()
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla IsNot Nothing AndAlso grilla.IsCurrentCellInEditMode Then
                 grilla.EndEdit()
             End If
@@ -102,7 +126,7 @@ Public Class FrmAdminUsuarios
     Private Function RecolectarPermisosGrillas() As Dictionary(Of Integer, Boolean)
         ConfirmarEdicionGrillasPermisos()
         Dim mapa As New Dictionary(Of Integer, Boolean)()
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)
@@ -120,7 +144,7 @@ Public Class FrmAdminUsuarios
     End Function
 
     Private Sub AplicarMapaPermisosAGrillas(ByVal mapa As Dictionary(Of Integer, Boolean))
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing OrElse grilla.Columns.Count < 3 Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)
@@ -140,7 +164,7 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub MarcarTodosLosPermisos(ByVal estado As Boolean)
-        For Each grilla In GrillasPermisos
+        For Each grilla In ObtenerGrillasPermisos()
             If grilla Is Nothing OrElse grilla.Columns.Count < 3 Then Continue For
             For i As Integer = 0 To grilla.RowCount - 1
                 Dim row = grilla.Rows(i)
@@ -162,15 +186,17 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Shared Function TienePermisoAdminUsuarios(ByVal owner As IWin32Window) As Boolean
-        If Not Usuario.UsuarioAutenticado OrElse Usuario.EsAdministrador Then Return True
-        Try
-            If principal IsNot Nothing AndAlso principal.UsuariosToolStripMenuItem IsNot Nothing AndAlso Not principal.UsuariosToolStripMenuItem.Enabled Then
-                MessageBox.Show(owner, "No posee permisos para administrar usuarios o perfiles.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return False
+        If Not Usuario.UsuarioAutenticado Then
+            If owner IsNot Nothing Then
+                MessageBox.Show(owner, "Debe iniciar sesión para administrar usuarios o perfiles.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
-        Catch
-        End Try
-        Return True
+            Return False
+        End If
+        If Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios) Then Return True
+        If owner IsNot Nothing Then
+            MessageBox.Show(owner, "No posee permisos para administrar usuarios o perfiles.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End If
+        Return False
     End Function
 
     Private Sub btnIngUsuario_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngUsuario.Click
@@ -180,7 +206,7 @@ Public Class FrmAdminUsuarios
             Dim cod_resp As Integer = 0
             Dim resp As String = ""
 
-            If Not usuario.ValidarIngUser(resp) Then
+            If Not usuario.ValidarIngUser(resp, True, Me) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                 Exit Sub
             End If
@@ -213,7 +239,7 @@ Public Class FrmAdminUsuarios
             Dim cod_resp As Integer = 0
             Dim resp As String = ""
 
-            If Not usuario.ValidarIngUser(resp) Then
+            If Not usuario.ValidarIngUser(resp, False, Me) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
                 Exit Sub
             End If
@@ -230,7 +256,7 @@ Public Class FrmAdminUsuarios
                 ' Si el usuario modificado corresponde a la sesión activa, refrescar permisos en caliente
                 If String.Equals(rutEditado, Usuario.RutUsuarioActual, StringComparison.OrdinalIgnoreCase) OrElse
                    String.Equals(nomEditado, Usuario.NombreUsuarioActual, StringComparison.OrdinalIgnoreCase) Then
-                    usuario.CrgPermisosUsuarioLogin("0", claveEditada, rutEditado)
+                    usuario.RefrescarPermisosSesionActual()
                     principal.lblUsuario.Text = UCase(nomEditado)
                 End If
                 MessageBox.Show(Me, resp, "Administración de Usuarios", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -370,7 +396,6 @@ Public Class FrmAdminUsuarios
 
             Dim rutVal As String = If(row.Cells(0).Value Is Nothing OrElse IsDBNull(row.Cells(0).Value), String.Empty, row.Cells(0).Value.ToString().Trim())
             Dim nomVal As String = If(row.Cells(1).Value Is Nothing OrElse IsDBNull(row.Cells(1).Value), String.Empty, row.Cells(1).Value.ToString().Trim())
-            Dim claveVal As String = If(row.Cells(2).Value Is Nothing OrElse IsDBNull(row.Cells(2).Value), String.Empty, row.Cells(2).Value.ToString().Trim())
             Dim perfilVal As String = If(row.Cells(3).Value Is Nothing OrElse IsDBNull(row.Cells(3).Value), String.Empty, row.Cells(3).Value.ToString().Trim())
             Dim estadoVal As String = If(row.Cells(4).Value Is Nothing OrElse IsDBNull(row.Cells(4).Value), String.Empty, row.Cells(4).Value.ToString().Trim())
 
@@ -378,7 +403,6 @@ Public Class FrmAdminUsuarios
             Try
                 txtRutUsuario.Text = rutVal
                 txtNomUsuario.Text = nomVal
-                txtClave.Text = claveVal
                 If Not String.IsNullOrEmpty(perfilVal) Then
                     cmbPerfil1.Text = perfilVal
                 End If
@@ -388,9 +412,16 @@ Public Class FrmAdminUsuarios
                     opcActivoNo.Checked = True
                 End If
                 EstablecerModoEdicion(rutVal, nomVal)
+                Dim esPropioNoAdmin As Boolean = Not Usuario.EsAdministrador AndAlso
+                                                 (String.Equals(rutVal, Usuario.RutUsuarioActual, StringComparison.OrdinalIgnoreCase) OrElse
+                                                  String.Equals(nomVal, Usuario.NombreUsuarioActual, StringComparison.OrdinalIgnoreCase))
+                If (Not Usuario.EsAdministrador AndAlso Usuario.EsPerfilAdministrador(perfilVal)) OrElse esPropioNoAdmin Then
+                    btnActUsuario.Enabled = False
+                    btnDelUsuario.Enabled = False
+                End If
 
-                Dim usuario As New Usuario
-                Dim mapaPermisos = usuario.ObtenerMapaPermisosUsuario(rutVal)
+                Dim usrMgr As New Usuario
+                Dim mapaPermisos = usrMgr.ObtenerMapaPermisosUsuario(rutVal)
                 AplicarMapaPermisosAGrillas(mapaPermisos)
             Finally
                 _cargando = False
@@ -402,8 +433,6 @@ Public Class FrmAdminUsuarios
 
     Private Sub txtBuscarUsuario_TextChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles txtBuscarUsuario.TextChanged
         AplicarFiltroActualSinExcepcion()
-        ConfigurarEstiloGrillaUsuarios()
-        Utilitarios.AjustarColumnasGrilla(grillaUsuarios)
     End Sub
 
     Private Sub AplicarFiltroActualSinExcepcion()
@@ -455,21 +484,18 @@ Public Class FrmAdminUsuarios
     End Sub
 
     Private Sub grillaUsuarios_CellFormatting(ByVal sender As Object, ByVal e As DataGridViewCellFormattingEventArgs) Handles grillaUsuarios.CellFormatting
-        ' Enmascarar visualmente contraseñas en la grilla principal salvo si el usuario activó "Ver"
-        If e.ColumnIndex = 2 AndAlso e.Value IsNot Nothing AndAlso Not IsDBNull(e.Value) AndAlso Not chkVerClave.Checked Then
-            Dim len As Integer = Math.Max(4, e.Value.ToString().Length)
-            e.Value = New String("*"c, Math.Min(len, 10))
+        ' Enmascarar siempre las contraseñas en la grilla principal para evitar exposición de credenciales
+        If e.ColumnIndex = 2 AndAlso e.Value IsNot Nothing AndAlso Not IsDBNull(e.Value) Then
+            e.Value = "••••••••"
             e.FormattingApplied = True
         End If
     End Sub
 
-    Private Sub chkVerClave_RefreshGrid(ByVal sender As Object, ByVal e As EventArgs) Handles chkVerClave.CheckedChanged
-        If grillaUsuarios IsNot Nothing Then
-            grillaUsuarios.InvalidateColumn(2)
-        End If
-    End Sub
-
     Private Sub btnGestionPerfiles_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGestionPerfiles.Click
+        If Not Usuario.UsuarioAutenticado OrElse Not Usuario.EsAdministrador Then
+            MessageBox.Show(Me, "Solo los usuarios con perfil Administrador pueden gestionar perfiles.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         MostrarDialogoGestionPerfiles()
     End Sub
 
@@ -480,18 +506,20 @@ Public Class FrmAdminUsuarios
         Dim perfilSeleccionadoAnterior As String = cmbPerfil1.Text
         Dim usuarioSvc As New Usuario()
 
-        Using dlg As New Form()
+        Using dlg As New Form(),
+              fntTit As New Font("Segoe UI", 10.0F, FontStyle.Bold),
+              fntLbl As New Font("Segoe UI", 9.0F, FontStyle.Bold)
             dlg.Text = "Gestión de Perfiles de Usuario"
             dlg.StartPosition = FormStartPosition.CenterParent
             dlg.FormBorderStyle = FormBorderStyle.FixedDialog
             dlg.MaximizeBox = False
             dlg.MinimizeBox = False
-            dlg.ClientSize = New Size(470, 360)
+            dlg.ClientSize = New Size(478, 360)
             dlg.BackColor = Utilitarios.ColorFondoPanel
 
             Dim lblTitulo As New Label() With {
                 .Text = "Administrar Perfiles (Crear, Renombrar y Eliminar)",
-                .Font = New Font("Segoe UI", 10.0F, FontStyle.Bold),
+                .Font = fntTit,
                 .ForeColor = Utilitarios.ColorPrimario,
                 .Location = New Point(14, 12),
                 .AutoSize = True
@@ -499,7 +527,7 @@ Public Class FrmAdminUsuarios
 
             Dim lblNombre As New Label() With {
                 .Text = "Nombre del Perfil:",
-                .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold),
+                .Font = fntLbl,
                 .ForeColor = Utilitarios.ColorTextoPrincipal,
                 .Location = New Point(14, 44),
                 .AutoSize = True
@@ -507,25 +535,25 @@ Public Class FrmAdminUsuarios
 
             Dim txtNombrePerfil As New TextBox() With {
                 .Location = New Point(14, 65),
-                .Size = New Size(290, 24),
+                .Size = New Size(262, 24),
                 .MaxLength = 50
             }
 
             Dim btnCrear As New Button() With {
                 .Text = "Agregar",
-                .Location = New Point(312, 63),
-                .Size = New Size(70, 27)
+                .Location = New Point(282, 63),
+                .Size = New Size(78, 27)
             }
             Dim btnGuardarNombre As New Button() With {
                 .Text = "Renombrar",
-                .Location = New Point(386, 63),
-                .Size = New Size(72, 27),
+                .Location = New Point(366, 63),
+                .Size = New Size(98, 27),
                 .Enabled = False
             }
 
             Dim dgvPerfiles As New DataGridView() With {
                 .Location = New Point(14, 100),
-                .Size = New Size(444, 204),
+                .Size = New Size(450, 204),
                 .ReadOnly = True,
                 .AllowUserToAddRows = False,
                 .AllowUserToDeleteRows = False,
@@ -549,10 +577,11 @@ Public Class FrmAdminUsuarios
             }
             Dim btnCerrar As New Button() With {
                 .Text = "Cerrar",
-                .Location = New Point(373, 316),
+                .Location = New Point(379, 316),
                 .Size = New Size(85, 30),
                 .DialogResult = DialogResult.OK
             }
+            dlg.CancelButton = btnCerrar
 
             Dim idSeleccionado As Integer = 0
 

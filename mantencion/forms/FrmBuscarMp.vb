@@ -2,6 +2,7 @@ Public Class FrmBuscarMp
 
     Private Sub FrmBuscarMp_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Dim mant_prev As New MantPreventiva
@@ -17,7 +18,7 @@ Public Class FrmBuscarMp
                 Utilitarios.AjustarColumnasGrilla(grillaBuscarMp)
                 Utilitarios.AplicarTemaModerno(Me)
             Else
-                MsgBox("No hay datos para mostrar!!!", MsgBoxStyle.Exclamation, "Validación")
+                MsgBox("No hay datos para mostrar.", MsgBoxStyle.Exclamation, "Validación")
                 Me.BeginInvoke(New Action(AddressOf Me.Close))
             End If
         Catch ex As Exception
@@ -75,6 +76,12 @@ Public Class FrmBuscarMp
             e.Handled = True
             e.SuppressKeyPress = True
             SeleccionarMpFila(grillaBuscarMp.CurrentRow.Index)
+        End If
+    End Sub
+
+    Private Sub FrmBuscarMp_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
         End If
     End Sub
 End Class

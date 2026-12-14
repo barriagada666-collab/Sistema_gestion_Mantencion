@@ -6,20 +6,17 @@ Public Class FrmPersonal
     Private _dvPersonal As DataView
     Private _cargandoFiltros As Boolean = False
     Private _sincronizandoCheckTodos As Boolean = False
-    Private _modoEdicion As Boolean = False
     Private _fontEstadoBold As Font
     Private ReadOnly _rutsMarcados As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
     Private Function TienePermisoPersonal() As Boolean
-        If Not Usuario.UsuarioAutenticado OrElse Usuario.EsAdministrador Then Return True
-        Try
-            If principal IsNot Nothing AndAlso principal.PersonalToolStripMenuItem IsNot Nothing AndAlso Not principal.PersonalToolStripMenuItem.Enabled Then
-                MessageBox.Show(Me, "No posee permisos para modificar registros en el módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return False
-            End If
-        Catch
-        End Try
-        Return True
+        If Not Usuario.UsuarioAutenticado Then
+            MessageBox.Show(Me, "Debe iniciar sesión para acceder al módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return False
+        End If
+        If Usuario.TienePermisoModulo(Usuario.PermisoPersonal) Then Return True
+        MessageBox.Show(Me, "No posee permisos para modificar registros en el módulo de Personal.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Return False
     End Function
 
     Private Sub FrmPersonal_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles Me.FormClosed
@@ -79,7 +76,6 @@ Public Class FrmPersonal
     End Function
 
     Public Sub ActualizarEstadoModoEdicion(ByVal enEdicion As Boolean, ByVal descripcion As String)
-        _modoEdicion = enEdicion
         If lblModoEdicion Is Nothing Then Exit Sub
         If enEdicion Then
             lblModoEdicion.Text = "Editando: " & descripcion
@@ -110,6 +106,10 @@ Public Class FrmPersonal
     End Sub
 
     Private Sub IngPersonal_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoPersonal() Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         _cargandoFiltros = True
@@ -122,7 +122,7 @@ Public Class FrmPersonal
             seccion.crgCmbSeccion(cmbSeccion)
             cargo.crgCmbCargo(cmbCargo)
 
-            btnCrearUsuario.Enabled = principal.UsuariosToolStripMenuItem.Enabled
+            btnCrearUsuario.Enabled = Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios)
 
             cmbFiltroEstado.Items.Clear()
             cmbFiltroEstado.Items.AddRange(New Object() {"Todos", "Activos", "Inactivos"})
@@ -243,22 +243,31 @@ Public Class FrmPersonal
                 esc))
         End If
 
-        _dvPersonal = New DataView(_dtPersonalOriginal)
-        _dvPersonal.RowFilter = String.Join(" AND ", condiciones.ToArray())
+        Dim filtroStr As String = String.Join(" AND ", condiciones.ToArray())
+        Dim requiereEnlaceInicial As Boolean = (_dvPersonal Is Nothing OrElse Not Object.ReferenceEquals(_dvPersonal.Table, _dtPersonalOriginal) OrElse Not Object.ReferenceEquals(dgvPersonal.DataSource, _dvPersonal))
 
-        dgvPersonal.SuspendLayout()
-        Try
-            If dgvPersonal.Columns.Contains(ColNombreSel) Then
-                dgvPersonal.Columns.Remove(ColNombreSel)
-            End If
-            dgvPersonal.DataSource = _dvPersonal
-            ConfigurarColumnasGrillaPersonal()
-            AsegurarColumnaCheckboxPersonal()
+        If requiereEnlaceInicial Then
+            _dvPersonal = New DataView(_dtPersonalOriginal)
+            _dvPersonal.RowFilter = filtroStr
+
+            dgvPersonal.SuspendLayout()
+            Try
+                If dgvPersonal.Columns.Contains(ColNombreSel) Then
+                    dgvPersonal.Columns.Remove(ColNombreSel)
+                End If
+                dgvPersonal.DataSource = _dvPersonal
+                ConfigurarColumnasGrillaPersonal()
+                AsegurarColumnaCheckboxPersonal()
+                SincronizarCheckboxesDesdeMemoria()
+                ActualizarIndicadoresLoteYResumen()
+            Finally
+                dgvPersonal.ResumeLayout(True)
+            End Try
+        Else
+            _dvPersonal.RowFilter = filtroStr
             SincronizarCheckboxesDesdeMemoria()
             ActualizarIndicadoresLoteYResumen()
-        Finally
-            dgvPersonal.ResumeLayout(True)
-        End Try
+        End If
     End Sub
 
     Private Sub ConfigurarColumnasGrillaPersonal()
@@ -657,7 +666,7 @@ Public Class FrmPersonal
     End Sub
 
     Private Sub btnCrearUsuario_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCrearUsuario.Click
-        If Not principal.UsuariosToolStripMenuItem.Enabled Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoAdminUsuarios) Then
             MessageBox.Show(Me, "No posee permisos para acceder al módulo de gestión de usuarios.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If
@@ -752,13 +761,7 @@ Public Class FrmPersonal
                 If Not _rutsMarcados.Contains(rutVal) Then Continue For
                 Dim dr As DataRow = dt.NewRow()
                 For Each dc As DataColumn In dt.Columns
-                    Dim rawVal As Object = srcRow(dc.ColumnName)
-                    If dc.ColumnName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
-                        Dim fParsed As DateTime
-                        dr(dc.ColumnName) = If(DateTime.TryParse(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy"), rawVal.ToString())
-                    Else
-                        dr(dc.ColumnName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
-                    End If
+                    AsignarCeldaExportPersonal(dr, dc.ColumnName, srcRow(dc.ColumnName))
                 Next
                 dt.Rows.Add(dr)
             Next
@@ -772,18 +775,21 @@ Public Class FrmPersonal
             If r.IsNewRow Then Continue For
             Dim dr As DataRow = dt.NewRow()
             For Each dc As DataColumn In dt.Columns
-                Dim rawVal As Object = r.Cells(dc.ColumnName).Value
-                If dc.ColumnName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
-                    Dim fParsed As DateTime
-                    dr(dc.ColumnName) = If(DateTime.TryParse(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy"), rawVal.ToString())
-                Else
-                    dr(dc.ColumnName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
-                End If
+                AsignarCeldaExportPersonal(dr, dc.ColumnName, r.Cells(dc.ColumnName).Value)
             Next
             dt.Rows.Add(dr)
         Next
         Return dt
     End Function
+
+    Private Shared Sub AsignarCeldaExportPersonal(ByVal dr As DataRow, ByVal colName As String, ByVal rawVal As Object)
+        If colName = "Fecha Ingreso" AndAlso rawVal IsNot Nothing AndAlso Not IsDBNull(rawVal) Then
+            Dim fParsed As DateTime
+            dr(colName) = If(Utilitarios.TryParseFechaExactaSeguro(rawVal.ToString(), fParsed), fParsed.ToString("dd-MM-yyyy", Globalization.CultureInfo.InvariantCulture), rawVal.ToString().Trim())
+        Else
+            dr(colName) = If(rawVal Is Nothing OrElse IsDBNull(rawVal), String.Empty, rawVal.ToString().Trim())
+        End If
+    End Sub
 
     ' ==============================================================================
     ' OPERACIONES POR LOTES (CHECKBOXES)

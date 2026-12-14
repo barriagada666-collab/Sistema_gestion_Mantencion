@@ -1,7 +1,19 @@
-Archivo: Instalador_Sistema_Mantencion_v2026.2.3.exe
-Versión: 2026.2.3
-Tamaño: 41.47 MB (43484210 bytes)
-Fecha Generación: 2026-11-24 15:41:18
-Plataforma: Microsoft .NET 8 LTS (Windows x64 - Autocontenido)
+Versión: 2026.3.6
+Fecha Generación: 2026-12-14 13:09:38
+Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
 Algoritmo: SHA-256
-Hash: 64A25499BA2C14A0DA1E286647A920698BB925322B7F8ABCB856A499798FAD2A
+
+[Compilación Debug]
+Archivo: Sistema_Mantencion_v2026.3.6_DEBUG.zip
+Tamaño: 36.88 MB (38668316 bytes)
+Hash: B25740A420FC9C8EA18AE2E3383473AA3C4BDCA1EC445A4658C20329449EFEAD
+
+[Paquete Portable Zero-Dependency]
+Archivo: Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip
+Tamaño: 59.09 MB (61962666 bytes)
+Hash: 22CE1D0AD572A1E3377D6ADB44C131212AFFA7B131B16C6523297998F5B0EDCE
+
+[Instalador Windows Zero-Dependency]
+Archivo: Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe
+Tamaño: 44.01 MB (46148923 bytes)
+Hash: 40FEEBE3689C22767937A1FD4DB3F09CEEEB9FBFC61A489052E2BFB80331365A

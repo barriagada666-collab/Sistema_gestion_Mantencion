@@ -487,7 +487,7 @@ Partial Class FrmCartaGantt
         Me.id_ciclo.ReadOnly = True
         Me.id_ciclo.Width = 64
 
-        Me.item.HeaderText = "Item / Máquina"
+        Me.item.HeaderText = "Ítem / Máquina"
         Me.item.Name = "item"
         Me.item.ReadOnly = True
         Me.item.Width = 185

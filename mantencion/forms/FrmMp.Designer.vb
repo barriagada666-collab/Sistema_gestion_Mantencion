@@ -199,7 +199,7 @@ Partial Class FrmMp
         Me.btnActMp.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.btnActMp.Image = Global.mantencion.My.Resources.Resources.icono_escritura_2
         Me.btnActMp.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnActMp.Location = New System.Drawing.Point(640, 69)
+        Me.btnActMp.Location = New System.Drawing.Point(636, 68)
         Me.btnActMp.Name = "btnActMp"
         Me.btnActMp.Size = New System.Drawing.Size(102, 26)
         Me.btnActMp.TabIndex = 22
@@ -383,9 +383,9 @@ Partial Class FrmMp
         '
         Me.btnCambiarTareas.Image = Global.mantencion.My.Resources.Resources.operations
         Me.btnCambiarTareas.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnCambiarTareas.Location = New System.Drawing.Point(592, 22)
+        Me.btnCambiarTareas.Location = New System.Drawing.Point(574, 22)
         Me.btnCambiarTareas.Name = "btnCambiarTareas"
-        Me.btnCambiarTareas.Size = New System.Drawing.Size(144, 27)
+        Me.btnCambiarTareas.Size = New System.Drawing.Size(160, 27)
         Me.btnCambiarTareas.TabIndex = 6
         Me.btnCambiarTareas.Text = "Cambiar ID Módulos"
         Me.btnCambiarTareas.UseVisualStyleBackColor = True
@@ -395,9 +395,9 @@ Partial Class FrmMp
         '
         Me.btnSalir.Image = Global.mantencion.My.Resources.Resources._16__Exit_
         Me.btnSalir.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnSalir.Location = New System.Drawing.Point(504, 22)
+        Me.btnSalir.Location = New System.Drawing.Point(490, 22)
         Me.btnSalir.Name = "btnSalir"
-        Me.btnSalir.Size = New System.Drawing.Size(80, 27)
+        Me.btnSalir.Size = New System.Drawing.Size(76, 27)
         Me.btnSalir.TabIndex = 20
         Me.btnSalir.Text = "Salir"
         Me.btnSalir.UseVisualStyleBackColor = True
@@ -406,9 +406,9 @@ Partial Class FrmMp
         '
         Me.btnGuardarComoNuevoCiclo.Image = Global.mantencion.My.Resources.Resources.add
         Me.btnGuardarComoNuevoCiclo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnGuardarComoNuevoCiclo.Location = New System.Drawing.Point(116, 22)
+        Me.btnGuardarComoNuevoCiclo.Location = New System.Drawing.Point(108, 22)
         Me.btnGuardarComoNuevoCiclo.Name = "btnGuardarComoNuevoCiclo"
-        Me.btnGuardarComoNuevoCiclo.Size = New System.Drawing.Size(172, 27)
+        Me.btnGuardarComoNuevoCiclo.Size = New System.Drawing.Size(184, 27)
         Me.btnGuardarComoNuevoCiclo.TabIndex = 18
         Me.btnGuardarComoNuevoCiclo.Text = "Guardar Como Nuevo Ciclo"
         Me.btnGuardarComoNuevoCiclo.UseVisualStyleBackColor = True
@@ -417,9 +417,9 @@ Partial Class FrmMp
         '
         Me.btnLimpiarCiclo.Image = Global.mantencion.My.Resources.Resources._16__Clear_
         Me.btnLimpiarCiclo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnLimpiarCiclo.Location = New System.Drawing.Point(406, 22)
+        Me.btnLimpiarCiclo.Location = New System.Drawing.Point(398, 22)
         Me.btnLimpiarCiclo.Name = "btnLimpiarCiclo"
-        Me.btnLimpiarCiclo.Size = New System.Drawing.Size(90, 27)
+        Me.btnLimpiarCiclo.Size = New System.Drawing.Size(86, 27)
         Me.btnLimpiarCiclo.TabIndex = 16
         Me.btnLimpiarCiclo.Text = "Limpiar"
         Me.btnLimpiarCiclo.UseVisualStyleBackColor = True
@@ -428,9 +428,9 @@ Partial Class FrmMp
         '
         Me.btnGuardarMp.Image = Global.mantencion.My.Resources.Resources.icono_escritura_2
         Me.btnGuardarMp.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnGuardarMp.Location = New System.Drawing.Point(296, 22)
+        Me.btnGuardarMp.Location = New System.Drawing.Point(298, 22)
         Me.btnGuardarMp.Name = "btnGuardarMp"
-        Me.btnGuardarMp.Size = New System.Drawing.Size(102, 27)
+        Me.btnGuardarMp.Size = New System.Drawing.Size(94, 27)
         Me.btnGuardarMp.TabIndex = 1
         Me.btnGuardarMp.Text = "Guardar"
         Me.btnGuardarMp.UseVisualStyleBackColor = True
@@ -439,9 +439,9 @@ Partial Class FrmMp
         '
         Me.btnIngMp.Image = Global.mantencion.My.Resources.Resources.guardar_16x16
         Me.btnIngMp.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnIngMp.Location = New System.Drawing.Point(10, 22)
+        Me.btnIngMp.Location = New System.Drawing.Point(8, 22)
         Me.btnIngMp.Name = "btnIngMp"
-        Me.btnIngMp.Size = New System.Drawing.Size(98, 27)
+        Me.btnIngMp.Size = New System.Drawing.Size(94, 27)
         Me.btnIngMp.TabIndex = 0
         Me.btnIngMp.Text = "Ingresar MP"
         Me.btnIngMp.UseVisualStyleBackColor = True
@@ -482,7 +482,7 @@ Partial Class FrmMp
         Me.btnBuscarCiclo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.btnBuscarCiclo.Image = Global.mantencion.My.Resources.Resources._16__Find_
         Me.btnBuscarCiclo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnBuscarCiclo.Location = New System.Drawing.Point(530, 120)
+        Me.btnBuscarCiclo.Location = New System.Drawing.Point(524, 118)
         Me.btnBuscarCiclo.Name = "btnBuscarCiclo"
         Me.btnBuscarCiclo.Size = New System.Drawing.Size(102, 26)
         Me.btnBuscarCiclo.TabIndex = 18
@@ -496,7 +496,7 @@ Partial Class FrmMp
         Me.txtIdCiclo.ReadOnly = True
         Me.txtIdCiclo.Location = New System.Drawing.Point(9, 45)
         Me.txtIdCiclo.Name = "txtIdCiclo"
-        Me.txtIdCiclo.Size = New System.Drawing.Size(57, 20)
+        Me.txtIdCiclo.Size = New System.Drawing.Size(48, 20)
         Me.txtIdCiclo.TabIndex = 17
         '
         'btnNuevoCiclo
@@ -504,7 +504,7 @@ Partial Class FrmMp
         Me.btnNuevoCiclo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.btnNuevoCiclo.Image = Global.mantencion.My.Resources.Resources.add
         Me.btnNuevoCiclo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnNuevoCiclo.Location = New System.Drawing.Point(640, 90)
+        Me.btnNuevoCiclo.Location = New System.Drawing.Point(636, 86)
         Me.btnNuevoCiclo.Name = "btnNuevoCiclo"
         Me.btnNuevoCiclo.Size = New System.Drawing.Size(102, 26)
         Me.btnNuevoCiclo.TabIndex = 16
@@ -516,7 +516,7 @@ Partial Class FrmMp
         Me.btnEliminarCiclo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.btnEliminarCiclo.Image = Global.mantencion.My.Resources.Resources._16__Delete_
         Me.btnEliminarCiclo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnEliminarCiclo.Location = New System.Drawing.Point(640, 120)
+        Me.btnEliminarCiclo.Location = New System.Drawing.Point(636, 118)
         Me.btnEliminarCiclo.Name = "btnEliminarCiclo"
         Me.btnEliminarCiclo.Size = New System.Drawing.Size(102, 26)
         Me.btnEliminarCiclo.TabIndex = 17
@@ -528,7 +528,7 @@ Partial Class FrmMp
         Me.lblEstadoCiclo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.lblEstadoCiclo.AutoSize = True
         Me.lblEstadoCiclo.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblEstadoCiclo.Location = New System.Drawing.Point(530, 27)
+        Me.lblEstadoCiclo.Location = New System.Drawing.Point(512, 26)
         Me.lblEstadoCiclo.Name = "lblEstadoCiclo"
         Me.lblEstadoCiclo.Size = New System.Drawing.Size(71, 15)
         Me.lblEstadoCiclo.TabIndex = 15
@@ -539,9 +539,9 @@ Partial Class FrmMp
         Me.cmbEstadoCiclo.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.cmbEstadoCiclo.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbEstadoCiclo.FormattingEnabled = True
-        Me.cmbEstadoCiclo.Location = New System.Drawing.Point(532, 43)
+        Me.cmbEstadoCiclo.Location = New System.Drawing.Point(514, 43)
         Me.cmbEstadoCiclo.Name = "cmbEstadoCiclo"
-        Me.cmbEstadoCiclo.Size = New System.Drawing.Size(108, 21)
+        Me.cmbEstadoCiclo.Size = New System.Drawing.Size(112, 21)
         Me.cmbEstadoCiclo.TabIndex = 10
         '
         'lblObsCiclo
@@ -567,7 +567,7 @@ Partial Class FrmMp
         '
         Me.Label1.AutoSize = True
         Me.Label1.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.Label1.Location = New System.Drawing.Point(476, 27)
+        Me.Label1.Location = New System.Drawing.Point(442, 26)
         Me.Label1.Name = "Label1"
         Me.Label1.Size = New System.Drawing.Size(55, 15)
         Me.Label1.TabIndex = 11
@@ -578,16 +578,16 @@ Partial Class FrmMp
         Me.txtDuracionCiclo.BackColor = System.Drawing.Color.FromArgb(215, 230, 234)
         Me.txtDuracionCiclo.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.txtDuracionCiclo.ReadOnly = True
-        Me.txtDuracionCiclo.Location = New System.Drawing.Point(478, 44)
+        Me.txtDuracionCiclo.Location = New System.Drawing.Point(444, 44)
         Me.txtDuracionCiclo.Name = "txtDuracionCiclo"
-        Me.txtDuracionCiclo.Size = New System.Drawing.Size(44, 20)
+        Me.txtDuracionCiclo.Size = New System.Drawing.Size(54, 20)
         Me.txtDuracionCiclo.TabIndex = 10
         '
         'lblHrFinCiclo
         '
         Me.lblHrFinCiclo.AutoSize = True
         Me.lblHrFinCiclo.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblHrFinCiclo.Location = New System.Drawing.Point(398, 26)
+        Me.lblHrFinCiclo.Location = New System.Drawing.Point(350, 26)
         Me.lblHrFinCiclo.Name = "lblHrFinCiclo"
         Me.lblHrFinCiclo.Size = New System.Drawing.Size(82, 15)
         Me.lblHrFinCiclo.TabIndex = 9
@@ -597,18 +597,17 @@ Partial Class FrmMp
         '
         Me.HrFinCiclo.CustomFormat = "HH:mm"
         Me.HrFinCiclo.Format = System.Windows.Forms.DateTimePickerFormat.Custom
-        Me.HrFinCiclo.Location = New System.Drawing.Point(400, 44)
+        Me.HrFinCiclo.Location = New System.Drawing.Point(352, 44)
         Me.HrFinCiclo.Name = "HrFinCiclo"
         Me.HrFinCiclo.ShowUpDown = True
-        Me.HrFinCiclo.Size = New System.Drawing.Size(68, 23)
+        Me.HrFinCiclo.Size = New System.Drawing.Size(66, 23)
         Me.HrFinCiclo.TabIndex = 8
-        Me.HrFinCiclo.Value = New Date(2012, 5, 30, 0, 0, 0, 0)
         '
         'lblFechaFinCiclo
         '
         Me.lblFechaFinCiclo.AutoSize = True
         Me.lblFechaFinCiclo.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblFechaFinCiclo.Location = New System.Drawing.Point(279, 26)
+        Me.lblFechaFinCiclo.Location = New System.Drawing.Point(242, 26)
         Me.lblFechaFinCiclo.Name = "lblFechaFinCiclo"
         Me.lblFechaFinCiclo.Size = New System.Drawing.Size(87, 15)
         Me.lblFechaFinCiclo.TabIndex = 7
@@ -619,16 +618,16 @@ Partial Class FrmMp
         Me.fechaFinCicloMp.CalendarTitleBackColor = System.Drawing.Color.FromArgb(2, 94, 135)
         Me.fechaFinCicloMp.CalendarTrailingForeColor = System.Drawing.Color.FromArgb(120, 140, 150)
         Me.fechaFinCicloMp.Format = System.Windows.Forms.DateTimePickerFormat.[Short]
-        Me.fechaFinCicloMp.Location = New System.Drawing.Point(282, 44)
+        Me.fechaFinCicloMp.Location = New System.Drawing.Point(244, 44)
         Me.fechaFinCicloMp.Name = "fechaFinCicloMp"
-        Me.fechaFinCicloMp.Size = New System.Drawing.Size(108, 23)
+        Me.fechaFinCicloMp.Size = New System.Drawing.Size(98, 23)
         Me.fechaFinCicloMp.TabIndex = 7
         '
         'lblHrInicioCiclo
         '
         Me.lblHrInicioCiclo.AutoSize = True
         Me.lblHrInicioCiclo.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblHrInicioCiclo.Location = New System.Drawing.Point(199, 26)
+        Me.lblHrInicioCiclo.Location = New System.Drawing.Point(170, 26)
         Me.lblHrInicioCiclo.Name = "lblHrInicioCiclo"
         Me.lblHrInicioCiclo.Size = New System.Drawing.Size(64, 15)
         Me.lblHrInicioCiclo.TabIndex = 5
@@ -638,18 +637,17 @@ Partial Class FrmMp
         '
         Me.HrInicioCiclo.CustomFormat = "HH:mm"
         Me.HrInicioCiclo.Format = System.Windows.Forms.DateTimePickerFormat.Custom
-        Me.HrInicioCiclo.Location = New System.Drawing.Point(202, 44)
+        Me.HrInicioCiclo.Location = New System.Drawing.Point(172, 44)
         Me.HrInicioCiclo.Name = "HrInicioCiclo"
         Me.HrInicioCiclo.ShowUpDown = True
-        Me.HrInicioCiclo.Size = New System.Drawing.Size(68, 23)
+        Me.HrInicioCiclo.Size = New System.Drawing.Size(64, 23)
         Me.HrInicioCiclo.TabIndex = 6
-        Me.HrInicioCiclo.Value = New Date(2012, 5, 30, 0, 0, 0, 0)
         '
         'lblFechaInicio
         '
         Me.lblFechaInicio.AutoSize = True
         Me.lblFechaInicio.Font = New System.Drawing.Font("Calibri", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblFechaInicio.Location = New System.Drawing.Point(81, 26)
+        Me.lblFechaInicio.Location = New System.Drawing.Point(64, 26)
         Me.lblFechaInicio.Name = "lblFechaInicio"
         Me.lblFechaInicio.Size = New System.Drawing.Size(69, 15)
         Me.lblFechaInicio.TabIndex = 3
@@ -661,9 +659,9 @@ Partial Class FrmMp
         Me.FechaIniCiclo.CalendarTrailingForeColor = System.Drawing.Color.FromArgb(120, 140, 150)
         Me.FechaIniCiclo.CustomFormat = "dd-MM-yyyy"
         Me.FechaIniCiclo.Format = System.Windows.Forms.DateTimePickerFormat.Custom
-        Me.FechaIniCiclo.Location = New System.Drawing.Point(84, 44)
+        Me.FechaIniCiclo.Location = New System.Drawing.Point(66, 44)
         Me.FechaIniCiclo.Name = "FechaIniCiclo"
-        Me.FechaIniCiclo.Size = New System.Drawing.Size(108, 23)
+        Me.FechaIniCiclo.Size = New System.Drawing.Size(96, 23)
         Me.FechaIniCiclo.TabIndex = 5
         '
         'lblIdCiclo

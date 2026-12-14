@@ -14,10 +14,17 @@ Public Class FrmInfOT
     Private _actualizandoChecks As Boolean = False
 
     Private Sub arbol5_AfterCheck(ByVal sender As Object, ByVal e As TreeViewEventArgs) Handles arbol5.AfterCheck
-        If _actualizandoChecks Then Exit Sub
+        If _actualizandoChecks OrElse e.Node Is Nothing Then Exit Sub
         Try
             _actualizandoChecks = True
             MarcarHijos(e.Node, e.Node.Checked)
+            If Not e.Node.Checked Then
+                Dim p As TreeNode = e.Node.Parent
+                While p IsNot Nothing
+                    p.Checked = False
+                    p = p.Parent
+                End While
+            End If
         Finally
             _actualizandoChecks = False
         End Try
@@ -127,14 +134,14 @@ Public Class FrmInfOT
         Try
             arbol5.BeginUpdate()
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO(nodoRaiz)
             arbol5.Nodes.Clear()
             arbol5.Nodes.Add(nodoRaiz)
             OT.CrgCmbTipoDet(cmbTipoTrabajoInfOt)
             cargo.crgTipoInter(cmbTipoDetencion)
 
-            Utilitarios.InicializarRangoMesActual(fecha_ini_inf_ot, fecha_fin_inf_ot)
+            Utilitarios.InicializarRangoPorDefecto(fecha_ini_inf_ot, fecha_fin_inf_ot)
             GrpFiltroFechas.Visible = True
             Label1.Visible = True
             fecha_ini_inf_ot.Visible = True
@@ -146,6 +153,8 @@ Public Class FrmInfOT
             cmbTipoDetencion.Visible = False
             PanPlantas.Visible = False
             ActualizarEstadoFiltrosModo()
+            OT.ConfigurarMenuContextualOt(grillaInfOt, Me, True)
+            ToolTip1.SetToolTip(grillaInfOt, "Doble clic para visualizar la OT · Clic derecho para visualizar, editar o copiar el N° de OT")
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             arbol5.EndUpdate()
@@ -173,11 +182,10 @@ Public Class FrmInfOT
         chkTodasFechas.Enabled = modoFechas
         chkFiltroPlanta.Enabled = modoFechas
         If Not modoFechas Then
-            chkPendientes.Enabled = False
-            chkConDetencion.Enabled = False
-            chkTipoDetencion.Enabled = False
-            chkTipoTrabajo.Enabled = False
-            chkNulas.Enabled = False
+            If chkFiltroPlanta.Checked Then chkFiltroPlanta.Checked = False
+            arbol5.Enabled = True
+            txtBuscarNodo5.Enabled = True
+            DeshabilitarYLimpiarSubfiltrosOt()
             PanPlantas.Visible = False
         Else
             Dim subFiltros As Boolean = Not chkTodasFechas.Checked
@@ -186,7 +194,23 @@ Public Class FrmInfOT
             chkTipoDetencion.Enabled = subFiltros
             chkTipoTrabajo.Enabled = subFiltros
             chkNulas.Enabled = subFiltros
+            If Not subFiltros Then
+                DeshabilitarYLimpiarSubfiltrosOt()
+            End If
         End If
+    End Sub
+
+    Private Sub DeshabilitarYLimpiarSubfiltrosOt()
+        chkPendientes.Checked = False
+        chkConDetencion.Checked = False
+        chkTipoDetencion.Checked = False
+        chkTipoTrabajo.Checked = False
+        chkNulas.Checked = False
+        chkPendientes.Enabled = False
+        chkConDetencion.Enabled = False
+        chkTipoDetencion.Enabled = False
+        chkTipoTrabajo.Enabled = False
+        chkNulas.Enabled = False
     End Sub
 
     Private Sub OpcFechasOt_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles opcFechasOt.CheckedChanged
@@ -240,8 +264,15 @@ Public Class FrmInfOT
         For i As Integer = dt.Rows.Count - 1 To 0 Step -1
             Dim val As Object = dt.Rows(i)(colFecha)
             Dim fechaFila As DateTime
-            If val IsNot Nothing AndAlso Not IsDBNull(val) AndAlso DateTime.TryParse(val.ToString(), fechaFila) Then
-                If fechaFila.Date < fDesde OrElse fechaFila.Date > fHasta Then
+            If val IsNot Nothing AndAlso Not IsDBNull(val) Then
+                Dim okFecha As Boolean = False
+                If TypeOf val Is DateTime Then
+                    fechaFila = DirectCast(val, DateTime)
+                    okFecha = True
+                Else
+                    okFecha = Utilitarios.TryParseFechaExactaSeguro(val.ToString(), fechaFila)
+                End If
+                If okFecha AndAlso (fechaFila.Date < fDesde OrElse fechaFila.Date > fHasta) Then
                     dt.Rows.RemoveAt(i)
                 End If
             End If
@@ -305,16 +336,18 @@ Public Class FrmInfOT
                 OT.infPersonalOt(fecha_ini_inf_ot.Value, fecha_fin_inf_ot.Value, DST_PER)
 
                 If DST_OT.Tables.Count > 0 AndAlso DST_OT.Tables(0).Rows.Count > 0 Then
+                    Dim dtOt As DataTable = DST_OT.Tables(0)
+                    DST_OT.Tables.Remove(dtOt)
                     Try
-                        DST_OT.Tables(0).DefaultView.Sort = "Fecha/Hora_Inicio ASC"
+                        dtOt.DefaultView.Sort = "Fecha/Hora_Inicio ASC"
                     Catch
                     End Try
                     grillaInfOt.SuspendLayout()
                     Try
-                        grillaInfOt.DataSource = DST_OT.Tables(0)
-                        grillaInfOt.Columns.Add("Personal_1", "Personal_1")
-                        grillaInfOt.Columns.Add("Personal_2", "Personal_2")
-                        grillaInfOt.Columns.Add("Personal_3", "Personal_3")
+                        grillaInfOt.DataSource = dtOt
+                        grillaInfOt.Columns.Add("Personal_1", "Personal 1")
+                        grillaInfOt.Columns.Add("Personal_2", "Personal 2")
+                        grillaInfOt.Columns.Add("Personal_3", "Personal 3")
                         formato_grid.grillasOT(grillaInfOt)
                         AsignarPersonalGrilla(DST_PER)
                         Utilitarios.AjustarColumnasGrilla(grillaInfOt)
@@ -322,10 +355,9 @@ Public Class FrmInfOT
                         grillaInfOt.ResumeLayout(False)
                     End Try
                 Else
+                    grillaInfOt.DataSource = Nothing
                     MsgBox("No se encontraron registros", MsgBoxStyle.Exclamation, "Validación")
                 End If
-
-                DST_PER.Dispose()
                 '======================================================================================================================================================
             Else
                 'Informe ordenes de trabajo por numero de orden dentro del rango de fechas seleccionado
@@ -355,12 +387,14 @@ Public Class FrmInfOT
                     OT.infPersonalOt(fecha_ini_inf_ot.Value, fecha_fin_inf_ot.Value, DST_PER)
 
                     If DST_OT.Tables.Count > 0 AndAlso DST_OT.Tables(0).Rows.Count > 0 Then
+                        Dim dtOt As DataTable = DST_OT.Tables(0)
+                        DST_OT.Tables.Remove(dtOt)
                         grillaInfOt.SuspendLayout()
                         Try
-                            grillaInfOt.DataSource = DST_OT.Tables(0)
-                            grillaInfOt.Columns.Add("Personal_1", "Personal_1")
-                            grillaInfOt.Columns.Add("Personal_2", "Personal_2")
-                            grillaInfOt.Columns.Add("Personal_3", "Personal_3")
+                            grillaInfOt.DataSource = dtOt
+                            grillaInfOt.Columns.Add("Personal_1", "Personal 1")
+                            grillaInfOt.Columns.Add("Personal_2", "Personal 2")
+                            grillaInfOt.Columns.Add("Personal_3", "Personal 3")
                             formato_grid.grillasOT(grillaInfOt)
                             AsignarPersonalGrilla(DST_PER)
                             Utilitarios.AjustarColumnasGrilla(grillaInfOt)
@@ -368,19 +402,27 @@ Public Class FrmInfOT
                             grillaInfOt.ResumeLayout(False)
                         End Try
                     Else
+                        grillaInfOt.DataSource = Nothing
                         MsgBox("No se encontraron registros para la OT N° " & txtNumOtInfOt.Text & " en el rango de fechas seleccionado", MsgBoxStyle.Exclamation, "Validación")
                     End If
-
-                    DST_PER.Dispose()
                 End If
                 '=================================================================================================
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Órdenes de Trabajo (Buscar OT)", True, Me)
         Finally
+            DST_PER.Dispose()
+            DST_OT.Dispose()
             Cursor = Cursors.Default
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub chkPendientes_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkPendientes.CheckedChanged
+        If chkPendientes.Checked Then chkNulas.Checked = False
+    End Sub
+
+    Private Sub chkNulas_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkNulas.CheckedChanged
+        If chkNulas.Checked Then chkPendientes.Checked = False
     End Sub
 
     Private Sub chkTipoTrabajo_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkTipoTrabajo.CheckedChanged
@@ -405,11 +447,7 @@ Public Class FrmInfOT
 
     Private Sub chkTodasFechas_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkTodasFechas.CheckedChanged
         If chkTodasFechas.Checked Then
-            chkPendientes.Enabled = False
-            chkConDetencion.Enabled = False
-            chkTipoDetencion.Enabled = False
-            chkTipoTrabajo.Enabled = False
-            chkNulas.Enabled = False
+            DeshabilitarYLimpiarSubfiltrosOt()
         Else
             chkPendientes.Enabled = True
             chkConDetencion.Enabled = True
@@ -479,14 +517,6 @@ Public Class FrmInfOT
 
     Private Sub arbol5_BeforeSelect(ByVal sender As Object, ByVal e As System.Windows.Forms.TreeViewCancelEventArgs) Handles arbol5.BeforeSelect
         Nodo.LimpiarResaltadoNodos(arbol5.Nodes)
-    End Sub
-
-    Private Sub grillaInfOt_CellDoubleClick(ByVal sender As Object, ByVal e As System.Windows.Forms.DataGridViewCellEventArgs) Handles grillaInfOt.CellDoubleClick
-        If e.RowIndex < 0 OrElse e.RowIndex >= grillaInfOt.RowCount Then Exit Sub
-        Dim valOt = grillaInfOt.Rows(e.RowIndex).Cells(0).Value
-        If valOt Is Nothing OrElse IsDBNull(valOt) OrElse String.IsNullOrWhiteSpace(valOt.ToString()) Then Exit Sub
-        FrmDetalleOt.num_ot = valOt.ToString().Trim()
-        FrmDetalleOt.Show()
     End Sub
 
     Private Sub chkFiltroPlanta_CheckedChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles chkFiltroPlanta.CheckedChanged

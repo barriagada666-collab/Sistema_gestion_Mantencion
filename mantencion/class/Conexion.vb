@@ -1,100 +1,86 @@
-Imports System.Data.SqlClient
+Imports Microsoft.Data.SqlClient
+Imports System.Collections.Concurrent
 Imports System.Configuration
 Imports System.IO
-Imports System.Xml
+Imports System.Security.Cryptography
+Imports System.Text
+Imports System.Text.RegularExpressions
 
 Public Class Conexion
 
-    Private Shared ReadOnly DefaultConnectionString As String = "Data Source = SrvMagicInfo; Initial Catalog = mantencion; User Id = mantencion; Password = cambiaso"
+    Private Const PrefijoDpapi As String = "DPAPI:"
+    Private Const ArchivoConfigDpapi As String = "conexion_servidor.dpapi.cfg"
+    Private Const ArchivoConfigLegado As String = "conexion_servidor.cfg"
+    Private Const BaseCatalogoProduccion As String = "mantencion"
+    Private Const BaseCatalogoPruebas As String = "mantencion_debug"
+    Private Shared ReadOnly DefaultConnectionString As String = "Data Source=SrvMagicInfo;Initial Catalog=mantencion_debug;User Id=mantencion;Password=cambiaso;Encrypt=Optional;TrustServerCertificate=True"
     Private Shared ReadOnly _estadoLock As New Object()
+    Private Shared ReadOnly _duracionCacheCatalogos As TimeSpan = TimeSpan.FromMinutes(5)
+    <ThreadStatic>
+    Private Shared _registrandoErrorConfig As Boolean = False
 
     Private Shared _connectionStringCache As String = Nothing
 
-    ''' <summary>
-    ''' Cadena de conexión original de fábrica de Cambiaso Hnos. S.A.C.
-    ''' </summary>
-    Public Shared ReadOnly Property CadenaPredeterminadaOriginal As String
-        Get
-            Return DefaultConnectionString
-        End Get
-    End Property
+    Private NotInheritable Class CatalogoCacheEntry
+        Public ReadOnly Table As DataTable
+        Public ReadOnly ExpiraUtc As DateTime
 
-    ''' <summary>
-    ''' Ruta persistente y siempre escribible del archivo local de configuración personalizada.
-    ''' </summary>
-    Public Shared Function ObtenerRutaConfigPersonalizada() As String
+        Public Sub New(ByVal table As DataTable, ByVal expiraUtc As DateTime)
+            Me.Table = table
+            Me.ExpiraUtc = expiraUtc
+        End Sub
+    End Class
+
+    Private Shared Function CifrarTextoConfig(ByVal textoPlano As String) As String
+        If String.IsNullOrEmpty(textoPlano) Then Return String.Empty
         Try
-            Dim appDataDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SistemaMantencion")
-            If Not String.IsNullOrWhiteSpace(appDataDir) Then
-                Return Path.Combine(appDataDir, "conexion_servidor.cfg")
+            Dim bytesPlano As Byte() = Encoding.UTF8.GetBytes(textoPlano)
+            Dim bytesCifrados As Byte() = ProtectedData.Protect(bytesPlano, Nothing, DataProtectionScope.CurrentUser)
+            Return PrefijoDpapi & Convert.ToBase64String(bytesCifrados)
+        Catch ex As Exception
+            If Not _registrandoErrorConfig Then
+                _registrandoErrorConfig = True
+                Try
+                    RegistroErrores.RegistrarError(ex, "Cifrado DPAPI de Configuración")
+                Finally
+                    _registrandoErrorConfig = False
+                End Try
             End If
-        Catch
+            Throw New CryptographicException("No fue posible cifrar la cadena de conexión con Windows DPAPI.", ex)
         End Try
-        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "conexion_servidor.cfg")
+    End Function
+
+    Private Shared Function DescifrarTextoConfig(ByVal contenido As String, ByRef eraTextoPlano As Boolean) As String
+        eraTextoPlano = False
+        If String.IsNullOrWhiteSpace(contenido) Then Return String.Empty
+        Dim limpio As String = contenido.Trim()
+        If limpio.StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
+            Dim payload As String = limpio.Substring(PrefijoDpapi.Length).Trim()
+            Dim bytesCifrados As Byte() = Convert.FromBase64String(payload)
+            Dim bytesPlano As Byte() = ProtectedData.Unprotect(bytesCifrados, Nothing, DataProtectionScope.CurrentUser)
+            Return Encoding.UTF8.GetString(bytesPlano).Trim()
+        End If
+        eraTextoPlano = True
+        Return limpio
     End Function
 
     ''' <summary>
-    ''' Ruta heredada en el directorio base del ejecutable (para instalaciones portables).
+    ''' Normaliza un SqlConnectionStringBuilder preservando configuraciones TLS explícitas cuando existan.
     ''' </summary>
-    Public Shared Function ObtenerRutaConfigPortable() As String
-        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "conexion_servidor.cfg")
-    End Function
+    Private Shared Function NormalizarBuilder(ByVal cadena As String, Optional ByVal aplicarPool As Boolean = True) As SqlConnectionStringBuilder
+        Dim raw As String = If(cadena, String.Empty)
+        Dim sb As New SqlConnectionStringBuilder(raw)
+        Dim tieneEncryptExplicito As Boolean = Regex.IsMatch(raw, "(?i)(^|;)\s*Encrypt\s*=")
+        Dim tieneTrustExplicito As Boolean = Regex.IsMatch(raw, "(?i)(^|;)\s*Trust\s*Server\s*Certificate\s*=")
 
-    ''' <summary>
-    ''' Ruta del archivo XML de configuración de la aplicación (.dll.config o .exe.config).
-    ''' </summary>
-    Public Shared Function ObtenerRutaArchivoConfigXml() As String
-        Dim baseDir As String = AppDomain.CurrentDomain.BaseDirectory
-        Dim dllConfig As String = Path.Combine(baseDir, "Sistema de Gestion Mantencion.dll.config")
-        If File.Exists(dllConfig) Then Return dllConfig
+        If Not tieneEncryptExplicito Then
+            sb.Encrypt = SqlConnectionEncryptOption.Optional
+        End If
+        If Not tieneTrustExplicito Then
+            sb.TrustServerCertificate = True
+        End If
 
-        Dim exeConfig As String = Path.Combine(baseDir, "Sistema de Gestion Mantencion.exe.config")
-        If File.Exists(exeConfig) Then Return exeConfig
-
-        Try
-            Dim cfg = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None)
-            If cfg IsNot Nothing AndAlso File.Exists(cfg.FilePath) Then Return cfg.FilePath
-        Catch
-        End Try
-
-        Return dllConfig
-    End Function
-
-    ''' <summary>
-    ''' Obtiene la cadena de conexión activa con pool optimizado y reutilización de sockets.
-    ''' </summary>
-    Public Shared Function ObtenerConnectionString() As String
-        SyncLock _estadoLock
-            If _connectionStringCache IsNot Nothing Then Return _connectionStringCache
-        End SyncLock
-
-        Dim cadena As String = DefaultConnectionString
-
-        ' 1. Prioridad: archivo de usuario en LocalApplicationData (sobreviene a actualizaciones y no requiere admin)
-        ' 2. Respaldo: archivo portable junto al ejecutable
-        ' 3. Respaldo: ConfigurationManager (.config XML)
-        Try
-            Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
-            Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
-
-            If File.Exists(rutaUsuarioCfg) Then
-                Dim contenido As String = File.ReadAllText(rutaUsuarioCfg).Trim()
-                If Not String.IsNullOrEmpty(contenido) Then cadena = contenido
-            ElseIf File.Exists(rutaPortableCfg) Then
-                Dim contenido As String = File.ReadAllText(rutaPortableCfg).Trim()
-                If Not String.IsNullOrEmpty(contenido) Then cadena = contenido
-            Else
-                Dim setting = ConfigurationManager.ConnectionStrings("MantencionConnectionString")
-                If setting IsNot Nothing AndAlso Not String.IsNullOrEmpty(setting.ConnectionString) Then
-                    cadena = setting.ConnectionString
-                End If
-            End If
-        Catch
-        End Try
-
-        ' Pool de conexiones de alto rendimiento para reutilizar sockets y acelerar todas las consultas
-        Try
-            Dim sb As New SqlConnectionStringBuilder(cadena)
+        If aplicarPool Then
             sb.Pooling = True
             If sb.MinPoolSize < 5 Then sb.MinPoolSize = 5
             If sb.MaxPoolSize < 100 Then sb.MaxPoolSize = 100
@@ -107,51 +93,216 @@ Public Class Conexion
             sb.PacketSize = 8192
             sb.MultipleActiveResultSets = True
             sb.LoadBalanceTimeout = 0
-            If String.IsNullOrEmpty(sb.ApplicationName) OrElse sb.ApplicationName = ".Net SqlClient Data Provider" Then
-                sb.ApplicationName = "Sistema de Gestion Mantencion"
+        End If
+        If String.IsNullOrEmpty(sb.ApplicationName) OrElse
+           sb.ApplicationName = ".Net SqlClient Data Provider" OrElse
+           sb.ApplicationName = "Core Microsoft SqlClient Data Provider" Then
+            sb.ApplicationName = "Sistema de Gestion Mantencion"
+        End If
+        Return sb
+    End Function
+
+    ''' <summary>
+    ''' Cadena de conexión predeterminada de la aplicación.
+    ''' </summary>
+    Public Shared ReadOnly Property CadenaPredeterminadaOriginal As String
+        Get
+            Return DefaultConnectionString
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' Ruta persistente y siempre escribible del archivo local de configuración personalizada cifrada (DPAPI).
+    ''' </summary>
+    Public Shared Function ObtenerRutaConfigPersonalizada() As String
+        Return ObtenerRutaConfigPersonalizadaConNombre(ArchivoConfigDpapi)
+    End Function
+
+    Private Shared Function ObtenerRutaConfigPersonalizadaConNombre(ByVal nombreArchivo As String) As String
+        Try
+            Dim appDataDir As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SistemaMantencion")
+            If Not String.IsNullOrWhiteSpace(appDataDir) Then
+                Return Path.Combine(appDataDir, nombreArchivo)
             End If
-            cadena = sb.ConnectionString
         Catch
         End Try
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, nombreArchivo)
+    End Function
 
+    ''' <summary>
+    ''' Ruta del directorio base del ejecutable (para instalaciones portables) cifrada (DPAPI).
+    ''' </summary>
+    Public Shared Function ObtenerRutaConfigPortable() As String
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ArchivoConfigDpapi)
+    End Function
+
+    Private Shared Function ObtenerRutaConfigLegada(ByVal portable As Boolean) As String
+        If portable Then
+            Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ArchivoConfigLegado)
+        End If
+        Return ObtenerRutaConfigPersonalizadaConNombre(ArchivoConfigLegado)
+    End Function
+
+    ''' <summary>
+    ''' Obtiene la cadena de conexión activa con pool optimizado, descifrado DPAPI y recuperación ante cadenas corruptas.
+    ''' </summary>
+    Public Shared Function ObtenerConnectionString() As String
         SyncLock _estadoLock
-            If _connectionStringCache Is Nothing Then
-                _connectionStringCache = cadena
-            End If
+            If _connectionStringCache IsNot Nothing Then Return _connectionStringCache
+
+            Dim cadena As String = DefaultConnectionString
+
+            ' 1. Priorizar archivo DPAPI aislado (.dpapi.cfg) en carpeta portable o LocalApplicationData
+            ' 2. Si no existe .dpapi.cfg, migrar silenciosamente desde archivo legado (conexion_servidor.cfg) hacia .dpapi.cfg
+            ' 3. Respaldo: ConfigurationManager (.config XML)
+            Try
+                Dim esPortable As Boolean = Utilitarios.EsModoPortable()
+                Dim rutaUsuarioDpapi As String = ObtenerRutaConfigPersonalizada()
+                Dim rutaPortableDpapi As String = ObtenerRutaConfigPortable()
+                Dim rutaElegida As String = Nothing
+                Dim destinoMigracionDpapi As String = If(esPortable, rutaPortableDpapi, rutaUsuarioDpapi)
+
+                If esPortable AndAlso File.Exists(rutaPortableDpapi) Then
+                    rutaElegida = rutaPortableDpapi
+                ElseIf File.Exists(rutaUsuarioDpapi) Then
+                    rutaElegida = rutaUsuarioDpapi
+                ElseIf File.Exists(rutaPortableDpapi) Then
+                    rutaElegida = rutaPortableDpapi
+                End If
+
+                Dim vinoDeLegado As Boolean = False
+                If String.IsNullOrEmpty(rutaElegida) Then
+                    Dim rutaLegadoUser As String = ObtenerRutaConfigLegada(False)
+                    Dim rutaLegadoPort As String = ObtenerRutaConfigLegada(True)
+                    If esPortable AndAlso File.Exists(rutaLegadoPort) Then
+                        rutaElegida = rutaLegadoPort
+                        vinoDeLegado = True
+                    ElseIf File.Exists(rutaLegadoUser) Then
+                        rutaElegida = rutaLegadoUser
+                        vinoDeLegado = True
+                    ElseIf File.Exists(rutaLegadoPort) Then
+                        rutaElegida = rutaLegadoPort
+                        vinoDeLegado = True
+                    End If
+                End If
+
+                If Not String.IsNullOrEmpty(rutaElegida) Then
+                    Dim crudo As String = File.ReadAllText(rutaElegida, Encoding.UTF8)
+                    Dim eraPlano As Boolean = False
+                    Dim contenido As String = DescifrarTextoConfig(crudo, eraPlano).Trim().TrimStart(ChrW(&HFEFF))
+                    If Not String.IsNullOrEmpty(contenido) Then
+                        ' Validar sintaxis antes de aceptar ni migrar
+                        Dim validado As String = NormalizarBuilder(contenido, False).ConnectionString
+                        cadena = validado
+                        If vinoDeLegado OrElse eraPlano Then
+                            Try
+                                Dim dirDst As String = Path.GetDirectoryName(destinoMigracionDpapi)
+                                If Not String.IsNullOrWhiteSpace(dirDst) AndAlso Not Directory.Exists(dirDst) Then
+                                    Directory.CreateDirectory(dirDst)
+                                End If
+                                Dim cifrado As String = CifrarTextoConfig(validado)
+                                If cifrado.StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
+                                    File.WriteAllText(destinoMigracionDpapi, cifrado, Encoding.UTF8)
+                                    ' Solo eliminar archivo legado si la escritura DPAPI fue exitosa
+                                    If vinoDeLegado AndAlso crudo.TrimStart().StartsWith(PrefijoDpapi, StringComparison.Ordinal) Then
+                                        File.Delete(rutaElegida)
+                                    End If
+                                End If
+                            Catch
+                            End Try
+                        End If
+                    End If
+                Else
+                    Dim setting = ConfigurationManager.ConnectionStrings("MantencionConnectionString")
+                    If setting IsNot Nothing AndAlso Not String.IsNullOrEmpty(setting.ConnectionString) Then
+                        cadena = setting.ConnectionString
+                    End If
+                End If
+            Catch ex As Exception
+                If Not _registrandoErrorConfig Then
+                    _registrandoErrorConfig = True
+                    Try
+                        RegistroErrores.RegistrarError(ex, "Lectura de Cadena de Conexión")
+                    Finally
+                        _registrandoErrorConfig = False
+                    End Try
+                End If
+            End Try
+
+            Try
+                cadena = NormalizarBuilder(cadena, True).ConnectionString
+            Catch ex As Exception
+                If Not _registrandoErrorConfig Then
+                    _registrandoErrorConfig = True
+                    Try
+                        RegistroErrores.RegistrarError(ex, "Normalización de Cadena de Conexión")
+                    Finally
+                        _registrandoErrorConfig = False
+                    End Try
+                End If
+                cadena = NormalizarBuilder(DefaultConnectionString, True).ConnectionString
+            End Try
+
+            _connectionStringCache = cadena
             Return _connectionStringCache
         End SyncLock
     End Function
 
-    Private Shared ReadOnly _catalogoCache As New System.Collections.Concurrent.ConcurrentDictionary(Of String, DataTable)(StringComparer.OrdinalIgnoreCase)
+    Private Shared ReadOnly _catalogoCache As New ConcurrentDictionary(Of String, CatalogoCacheEntry)(StringComparer.OrdinalIgnoreCase)
 
     ''' <summary>
-    ''' Obtiene una copia en memoria de un catálogo común si existe en caché, o ejecuta la función cargadora.
+    ''' Obtiene una copia en memoria de un catálogo común si existe vigente en caché (TTL 5 min), o ejecuta el cargador.
     ''' </summary>
     Public Shared Function ObtenerCatalogoEnCache(ByVal clave As String, ByVal cargador As Func(Of DataTable)) As DataTable
         If String.IsNullOrEmpty(clave) OrElse cargador Is Nothing Then Return Nothing
-        Dim dt As DataTable = Nothing
-        If _catalogoCache.TryGetValue(clave, dt) AndAlso dt IsNot Nothing Then
-            Return dt.Copy()
+        Dim ahora As DateTime = DateTime.UtcNow
+        Dim entrada As CatalogoCacheEntry = Nothing
+
+        If _catalogoCache.TryGetValue(clave, entrada) AndAlso entrada IsNot Nothing AndAlso entrada.Table IsNot Nothing Then
+            If ahora < entrada.ExpiraUtc Then
+                Return entrada.Table.Copy()
+            End If
+            _catalogoCache.TryRemove(clave, Nothing)
         End If
+
         Dim nuevoDt As DataTable = cargador()
-        If nuevoDt IsNot Nothing Then
-            dt = _catalogoCache.GetOrAdd(clave, nuevoDt)
-            Return If(dt IsNot Nothing, dt.Copy(), nuevoDt.Copy())
+        If nuevoDt Is Nothing Then Return Nothing
+        If nuevoDt.Rows.Count = 0 Then
+            Return nuevoDt
         End If
-        Return Nothing
+
+        Dim nuevaEntrada As New CatalogoCacheEntry(nuevoDt, DateTime.UtcNow.Add(_duracionCacheCatalogos))
+        Dim ganadora As CatalogoCacheEntry = _catalogoCache.AddOrUpdate(
+            clave,
+            nuevaEntrada,
+            Function(k, existente)
+                If existente IsNot Nothing AndAlso existente.Table IsNot Nothing AndAlso DateTime.UtcNow < existente.ExpiraUtc Then
+                    Return existente
+                End If
+                Return nuevaEntrada
+            End Function)
+
+        If Not Object.ReferenceEquals(ganadora, nuevaEntrada) Then
+            nuevoDt.Dispose()
+        End If
+        Return If(ganadora IsNot Nothing AndAlso ganadora.Table IsNot Nothing, ganadora.Table.Copy(), Nothing)
     End Function
 
     ''' <summary>
-    ''' Invalida la caché de catálogos en memoria tras modificaciones o altas.
+    ''' Invalida la caché de catálogos en memoria tras modificaciones o altas (sin Dispose sobre DataTables que podrían estar en copia).
     ''' </summary>
     Public Shared Sub InvalidarCacheCatalogos(Optional ByVal clave As String = Nothing)
         If String.IsNullOrEmpty(clave) Then
-            _catalogoCache.Clear()
+            Dim claves = _catalogoCache.Keys.ToList()
+            For Each k In claves
+                _catalogoCache.TryRemove(k, Nothing)
+            Next
         Else
             _catalogoCache.TryRemove(clave, Nothing)
         End If
     End Sub
 
+    Private Shared _configGeneracion As Integer = 0
     Private Shared _poolPrecalentadoIntentado As Boolean = False
     Private Shared _ultimoEstadoConectado As Boolean? = Nothing
     Private Shared _ultimoServidorConectado As String = Nothing
@@ -164,6 +315,10 @@ Public Class Conexion
         System.Threading.ThreadPool.QueueUserWorkItem(Sub()
                                                          Dim srv As String = String.Empty
                                                          Dim bd As String = String.Empty
+                                                         Dim gen As Integer
+                                                         SyncLock _estadoLock
+                                                             gen = _configGeneracion
+                                                         End SyncLock
                                                          Try
                                                              Dim sb As New SqlConnectionStringBuilder(ObtenerConnectionString())
                                                              srv = sb.DataSource
@@ -173,16 +328,20 @@ Public Class Conexion
                                                                  cnx.Open()
                                                              End Using
                                                              SyncLock _estadoLock
-                                                                 _ultimoEstadoConectado = True
-                                                                 _ultimoServidorConectado = srv
-                                                                 _ultimaBaseDatosConectada = bd
+                                                                 If _configGeneracion = gen Then
+                                                                     _ultimoEstadoConectado = True
+                                                                     _ultimoServidorConectado = srv
+                                                                     _ultimaBaseDatosConectada = bd
+                                                                 End If
                                                              End SyncLock
                                                          Catch ex As Exception
                                                              Dim debeRegistrar As Boolean = False
                                                              SyncLock _estadoLock
-                                                                 _ultimoEstadoConectado = False
-                                                                 _ultimoServidorConectado = srv
-                                                                 _ultimaBaseDatosConectada = bd
+                                                                 If _configGeneracion = gen Then
+                                                                     _ultimoEstadoConectado = False
+                                                                     _ultimoServidorConectado = srv
+                                                                     _ultimaBaseDatosConectada = bd
+                                                                 End If
                                                                  If Not _poolPrecalentadoIntentado Then
                                                                      _poolPrecalentadoIntentado = True
                                                                      debeRegistrar = True
@@ -211,6 +370,10 @@ Public Class Conexion
     ''' Obtiene el servidor, base de datos y estado de conexión actual (opcionalmente ejecutando una verificación en vivo).
     ''' </summary>
     Public Shared Function ObtenerEstadoConexionActual(Optional ByVal forzarPrueba As Boolean = False) As (Conectado As Boolean, Servidor As String, BaseDatos As String)
+        Dim gen As Integer
+        SyncLock _estadoLock
+            gen = _configGeneracion
+        End SyncLock
         Dim sb As SqlConnectionStringBuilder = ObtenerParametrosActuales()
         Dim srv As String = If(sb.DataSource, String.Empty).Trim()
         Dim bd As String = If(sb.InitialCatalog, String.Empty).Trim()
@@ -232,16 +395,20 @@ Public Class Conexion
                 testCnx.Open()
             End Using
             SyncLock _estadoLock
-                _ultimoEstadoConectado = True
-                _ultimoServidorConectado = srv
-                _ultimaBaseDatosConectada = bd
+                If _configGeneracion = gen Then
+                    _ultimoEstadoConectado = True
+                    _ultimoServidorConectado = srv
+                    _ultimaBaseDatosConectada = bd
+                End If
             End SyncLock
             Return (True, srv, bd)
         Catch
             SyncLock _estadoLock
-                _ultimoEstadoConectado = False
-                _ultimoServidorConectado = srv
-                _ultimaBaseDatosConectada = bd
+                If _configGeneracion = gen Then
+                    _ultimoEstadoConectado = False
+                    _ultimoServidorConectado = srv
+                    _ultimaBaseDatosConectada = bd
+                End If
             End SyncLock
             Return (False, srv, bd)
         End Try
@@ -265,7 +432,7 @@ Public Class Conexion
     ''' </summary>
     Public Shared Function ProbarConexion(ByVal cadena As String) As (Exito As Boolean, Mensaje As String)
         Try
-            Dim sb As New SqlConnectionStringBuilder(cadena)
+            Dim sb As SqlConnectionStringBuilder = NormalizarBuilder(cadena, False)
             sb.ConnectTimeout = 5
             Using testCnx As New SqlConnection(sb.ConnectionString)
                 testCnx.Open()
@@ -278,69 +445,84 @@ Public Class Conexion
         End Try
     End Function
 
+    Private Shared Sub RespaldarArchivoProtegidoSiExiste(ByVal rutaArchivo As String, ByVal timestamp As String)
+        If String.IsNullOrWhiteSpace(rutaArchivo) OrElse Not File.Exists(rutaArchivo) Then Exit Sub
+        Dim contenidoExistente As String = File.ReadAllText(rutaArchivo, Encoding.UTF8)
+        If String.IsNullOrWhiteSpace(contenidoExistente) Then Exit Sub
+
+        Dim eraPlano As Boolean = False
+        Dim contenidoPlano As String = DescifrarTextoConfig(contenidoExistente, eraPlano)
+        Dim contenidoSeguro As String = If(eraPlano, CifrarTextoConfig(contenidoPlano), contenidoExistente.Trim())
+        File.WriteAllText(rutaArchivo & "." & timestamp & ".bak", contenidoSeguro, Encoding.UTF8)
+        DepurarBackupsConfig(Path.GetDirectoryName(rutaArchivo), Path.GetFileName(rutaArchivo))
+    End Sub
+
     ''' <summary>
-    ''' Guarda y aplica una nueva cadena de conexión, realizando un respaldo de los archivos originales.
+    ''' Guarda y aplica una nueva cadena de conexión protegida con Windows DPAPI.
     ''' </summary>
     Public Shared Function GuardarNuevaConexion(ByVal nuevaCadena As String) As (Exito As Boolean, Mensaje As String)
         Try
             If String.IsNullOrWhiteSpace(nuevaCadena) Then
                 Return (False, "La cadena de conexión no puede estar vacía.")
             End If
-            ' Validar sintaxis de cadena de conexión antes de persistir
-            Dim sbValid As New SqlConnectionStringBuilder(nuevaCadena)
+            ' Validar sintaxis y normalizar parámetros TLS/LAN antes de persistir
+            Dim sbValid As SqlConnectionStringBuilder = NormalizarBuilder(nuevaCadena, False)
+            If String.IsNullOrWhiteSpace(sbValid.DataSource) OrElse String.IsNullOrWhiteSpace(sbValid.InitialCatalog) Then
+                Return (False, "Debe especificar Servidor / Host y Base de Datos válidos.")
+            End If
             Dim cadenaValidada As String = sbValid.ConnectionString
+            Dim cadenaCifrada As String = CifrarTextoConfig(cadenaValidada)
 
-            Dim timestamp As String = DateTime.Now.ToString("yyyyMMdd_HHmmss")
+            Dim timestamp As String = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff")
+            Dim esPortable As Boolean = Utilitarios.EsModoPortable()
+            Dim guardadoPortable As Boolean = False
 
-            ' 1. Guardar en LocalApplicationData (siempre escribible sin privilegios de administrador en Windows)
-            Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
-            Dim dirUsuario As String = Path.GetDirectoryName(rutaUsuarioCfg)
-            If Not String.IsNullOrWhiteSpace(dirUsuario) AndAlso Not Directory.Exists(dirUsuario) Then
-                Directory.CreateDirectory(dirUsuario)
+            If esPortable Then
+                ' En modo portable: guardar exclusivamente dentro de la carpeta portable (sin alterar el perfil del equipo anfitrión)
+                Try
+                    Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
+                    Dim dirPort As String = Path.GetDirectoryName(rutaPortableCfg)
+                    If Not String.IsNullOrWhiteSpace(dirPort) AndAlso Not Directory.Exists(dirPort) Then
+                        Directory.CreateDirectory(dirPort)
+                    End If
+                    RespaldarArchivoProtegidoSiExiste(rutaPortableCfg, timestamp)
+                    File.WriteAllText(rutaPortableCfg, cadenaCifrada, Encoding.UTF8)
+                    guardadoPortable = True
+                Catch exPortable As Exception
+                    RegistroErrores.RegistrarError(exPortable, "Guardar Configuración Portable SQL")
+                End Try
             End If
-            If File.Exists(rutaUsuarioCfg) Then
-                File.Copy(rutaUsuarioCfg, rutaUsuarioCfg & "." & timestamp & ".bak", True)
-                DepurarBackupsConfig(dirUsuario, Path.GetFileName(rutaUsuarioCfg))
+
+            If Not guardadoPortable Then
+                ' 1. Guardar en LocalApplicationData (siempre escribible sin privilegios de administrador en Windows)
+                Dim rutaUsuarioCfg As String = ObtenerRutaConfigPersonalizada()
+                Dim dirUsuario As String = Path.GetDirectoryName(rutaUsuarioCfg)
+                If Not String.IsNullOrWhiteSpace(dirUsuario) AndAlso Not Directory.Exists(dirUsuario) Then
+                    Directory.CreateDirectory(dirUsuario)
+                End If
+                RespaldarArchivoProtegidoSiExiste(rutaUsuarioCfg, timestamp)
+                File.WriteAllText(rutaUsuarioCfg, cadenaCifrada, Encoding.UTF8)
+
+                ' 2. Copia best-effort en directorio base (instalaciones portables o desarrollo)
+                Try
+                    Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
+                    If Not String.Equals(rutaPortableCfg, rutaUsuarioCfg, StringComparison.OrdinalIgnoreCase) Then
+                        Dim dirPort As String = Path.GetDirectoryName(rutaPortableCfg)
+                        If Not String.IsNullOrWhiteSpace(dirPort) AndAlso Not Directory.Exists(dirPort) Then
+                            Directory.CreateDirectory(dirPort)
+                        End If
+                        RespaldarArchivoProtegidoSiExiste(rutaPortableCfg, timestamp)
+                        File.WriteAllText(rutaPortableCfg, cadenaCifrada, Encoding.UTF8)
+                    End If
+                Catch exCopy As Exception
+                    RegistroErrores.RegistrarError(exCopy, "Guardar Copia Base Configuración SQL")
+                End Try
             End If
-            File.WriteAllText(rutaUsuarioCfg, cadenaValidada)
 
-            ' 2. Copia best-effort en directorio base (instalaciones portables o desarrollo)
-            Try
-                Dim rutaPortableCfg As String = ObtenerRutaConfigPortable()
-                If Not String.Equals(rutaPortableCfg, rutaUsuarioCfg, StringComparison.OrdinalIgnoreCase) Then
-                    If File.Exists(rutaPortableCfg) Then
-                        File.Copy(rutaPortableCfg, rutaPortableCfg & "." & timestamp & ".bak", True)
-                        DepurarBackupsConfig(Path.GetDirectoryName(rutaPortableCfg), Path.GetFileName(rutaPortableCfg))
-                    End If
-                    File.WriteAllText(rutaPortableCfg, cadenaValidada)
-                End If
-            Catch
-            End Try
-
-            ' 3. Actualizar también en el archivo XML de configuración (.dll.config) si es escribible
-            Try
-                Dim rutaXml As String = ObtenerRutaArchivoConfigXml()
-                If File.Exists(rutaXml) Then
-                    Dim rutaOriginalBak As String = rutaXml & ".original.bak"
-                    If Not File.Exists(rutaOriginalBak) Then
-                        File.Copy(rutaXml, rutaOriginalBak, False)
-                    End If
-                    File.Copy(rutaXml, rutaXml & "." & timestamp & ".bak", True)
-                    DepurarBackupsConfig(Path.GetDirectoryName(rutaXml), Path.GetFileName(rutaXml))
-
-                    Dim doc As New XmlDocument()
-                    doc.Load(rutaXml)
-                    Dim node As XmlNode = doc.SelectSingleNode("//connectionStrings/add[@name='MantencionConnectionString']")
-                    If node IsNot Nothing AndAlso node.Attributes("connectionString") IsNot Nothing Then
-                        node.Attributes("connectionString").Value = cadenaValidada
-                        doc.Save(rutaXml)
-                    End If
-                End If
-            Catch
-            End Try
-
-            ' 4. Invalidar el caché en memoria para que tome efecto inmediato en caliente
+            ' 3. Invalidar el pool SQL y la caché en memoria para que tome efecto inmediato en caliente
+            SqlConnection.ClearAllPools()
             SyncLock _estadoLock
+                _configGeneracion += 1
                 _connectionStringCache = Nothing
                 _poolPrecalentadoIntentado = False
                 _ultimoEstadoConectado = Nothing
@@ -353,7 +535,7 @@ Public Class Conexion
             FrmResumenes.InvalidarCacheJerarquia()
             ObtenerConnectionString()
 
-            Return (True, "La configuración de conexión fue guardada y respaldada exitosamente.")
+            Return (True, "La configuración de conexión fue guardada de forma protegida (DPAPI) exitosamente.")
         Catch ex As Exception
             RegistroErrores.RegistrarError(ex, "Guardar Nueva Conexión SQL")
             Return (False, "Error al guardar configuración: " & ex.Message)
@@ -378,10 +560,18 @@ Public Class Conexion
     End Sub
 
     ''' <summary>
-    ''' Restaura los valores de conexión de fábrica de Cambiaso Hnos. S.A.C. (SrvMagicInfo).
+    ''' Genera la cadena de conexión correspondiente al entorno de Producción o Pruebas preservando servidor/credenciales vigentes.
     ''' </summary>
-    Public Shared Function RestaurarConexionOriginal() As (Exito As Boolean, Mensaje As String)
-        Return GuardarNuevaConexion(DefaultConnectionString)
+    Public Shared Function ObtenerCadenaPorEntorno(ByVal esPruebas As Boolean, Optional ByVal preservarServidorYCredenciales As Boolean = True) As String
+        Dim defSb As New SqlConnectionStringBuilder(DefaultConnectionString)
+        Dim actualSb As SqlConnectionStringBuilder = If(preservarServidorYCredenciales, ObtenerParametrosActuales(), New SqlConnectionStringBuilder(DefaultConnectionString))
+        Dim targetSb As New SqlConnectionStringBuilder(actualSb.ConnectionString)
+
+        If String.IsNullOrWhiteSpace(targetSb.DataSource) Then targetSb.DataSource = defSb.DataSource
+        If String.IsNullOrWhiteSpace(targetSb.UserID) Then targetSb.UserID = defSb.UserID
+        If String.IsNullOrEmpty(targetSb.Password) Then targetSb.Password = defSb.Password
+        targetSb.InitialCatalog = If(esPruebas, BaseCatalogoPruebas, BaseCatalogoProduccion)
+        Return NormalizarBuilder(targetSb.ConnectionString, False).ConnectionString
     End Function
 
     Public Sub Conectar(ByVal cnx As SqlConnection)
@@ -391,23 +581,18 @@ Public Class Conexion
         If String.IsNullOrEmpty(cnx.ConnectionString) Then
             cnx.ConnectionString = ObtenerConnectionString()
         End If
+        Dim gen As Integer
+        SyncLock _estadoLock
+            gen = _configGeneracion
+        End SyncLock
         cnx.Open()
         SyncLock _estadoLock
-            _ultimoEstadoConectado = True
-            _ultimoServidorConectado = cnx.DataSource
-            _ultimaBaseDatosConectada = cnx.Database
-        End SyncLock
-    End Sub
-
-    Public Sub Desconectar(ByVal cnx As SqlConnection)
-        If cnx Is Nothing Then Exit Sub
-        Try
-            If cnx.State <> ConnectionState.Closed Then
-                cnx.Close()
+            If _configGeneracion = gen Then
+                _ultimoEstadoConectado = True
+                _ultimoServidorConectado = cnx.DataSource
+                _ultimaBaseDatosConectada = cnx.Database
             End If
-            cnx.Dispose()
-        Catch ex As Exception
-        End Try
+        End SyncLock
     End Sub
 
 End Class

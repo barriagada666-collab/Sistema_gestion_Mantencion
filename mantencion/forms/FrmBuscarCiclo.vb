@@ -2,6 +2,7 @@ Public Class FrmBuscarCiclo
 
     Private Sub FrmBuscarCiclo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Dim mant_prev As New MantPreventiva
@@ -27,6 +28,12 @@ Public Class FrmBuscarCiclo
             e.Handled = True
             e.SuppressKeyPress = True
             grillaBuscarCiclo_CellDoubleClick(grillaBuscarCiclo, New DataGridViewCellEventArgs(0, grillaBuscarCiclo.CurrentRow.Index))
+        End If
+    End Sub
+
+    Private Sub FrmBuscarCiclo_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
         End If
     End Sub
 
@@ -60,12 +67,10 @@ Public Class FrmBuscarCiclo
                 End If
 
                 .txtIdCiclo.Text = valCell(0)
-                Dim fIni As DateTime
-                If DateTime.TryParse(valCell(1), fIni) Then .FechaIniCiclo.Value = fIni
+                Utilitarios.AsignarFechaSegura(.FechaIniCiclo, valCell(1))
                 Dim hIni As String = valCell(2)
                 If Not String.IsNullOrWhiteSpace(hIni) Then .HrInicioCiclo.Text = hIni
-                Dim fFin As DateTime
-                If DateTime.TryParse(valCell(3), fFin) Then .fechaFinCicloMp.Value = fFin
+                Utilitarios.AsignarFechaSegura(.fechaFinCicloMp, valCell(3))
                 Dim hFin As String = valCell(4)
                 If Not String.IsNullOrWhiteSpace(hFin) Then .HrFinCiclo.Text = hFin
                 .txtDuracionCiclo.Text = valCell(5)

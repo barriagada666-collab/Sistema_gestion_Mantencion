@@ -76,6 +76,8 @@ Partial Class FrmDetalleOt
         Me.GrillaOtExternasDetalle = New System.Windows.Forms.DataGridView
         Me.Label2 = New System.Windows.Forms.Label
         Me.lblItem = New System.Windows.Forms.Label
+        Me.btnEditarOt = New System.Windows.Forms.Button
+        Me.btnCerrar = New System.Windows.Forms.Button
         Me.grpInfoBase.SuspendLayout()
         Me.Panel1.SuspendLayout()
         Me.TabDetalleInfOt.SuspendLayout()
@@ -106,7 +108,7 @@ Partial Class FrmDetalleOt
         Me.lblNumOt.Name = "lblNumOt"
         Me.lblNumOt.Size = New System.Drawing.Size(50, 16)
         Me.lblNumOt.TabIndex = 1
-        Me.lblNumOt.Text = "Label2"
+        Me.lblNumOt.Text = "-"
         '
         'grpInfoBase
         '
@@ -144,7 +146,7 @@ Partial Class FrmDetalleOt
         Me.lblEstadoOt.Name = "lblEstadoOt"
         Me.lblEstadoOt.Size = New System.Drawing.Size(58, 16)
         Me.lblEstadoOt.TabIndex = 19
-        Me.lblEstadoOt.Text = "Label13"
+        Me.lblEstadoOt.Text = "-"
         '
         'Label12
         '
@@ -164,7 +166,7 @@ Partial Class FrmDetalleOt
         Me.lblDescBreve.Name = "lblDescBreve"
         Me.lblDescBreve.Size = New System.Drawing.Size(58, 16)
         Me.lblDescBreve.TabIndex = 17
-        Me.lblDescBreve.Text = "Label12"
+        Me.lblDescBreve.Text = "-"
         '
         'Label11
         '
@@ -184,7 +186,7 @@ Partial Class FrmDetalleOt
         Me.lblSolicitadoPor.Name = "lblSolicitadoPor"
         Me.lblSolicitadoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblSolicitadoPor.TabIndex = 15
-        Me.lblSolicitadoPor.Text = "Label11"
+        Me.lblSolicitadoPor.Text = "-"
         '
         'Label10
         '
@@ -204,7 +206,7 @@ Partial Class FrmDetalleOt
         Me.lblRecibidoPor.Name = "lblRecibidoPor"
         Me.lblRecibidoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblRecibidoPor.TabIndex = 13
-        Me.lblRecibidoPor.Text = "Label10"
+        Me.lblRecibidoPor.Text = "-"
         '
         'Label9
         '
@@ -218,23 +220,27 @@ Partial Class FrmDetalleOt
         '
         'lblSintomaFalla
         '
+        Me.lblSintomaFalla.AutoEllipsis = True
         Me.lblSintomaFalla.AutoSize = True
         Me.lblSintomaFalla.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblSintomaFalla.Location = New System.Drawing.Point(545, 23)
+        Me.lblSintomaFalla.MaximumSize = New System.Drawing.Size(124, 32)
         Me.lblSintomaFalla.Name = "lblSintomaFalla"
         Me.lblSintomaFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblSintomaFalla.TabIndex = 11
-        Me.lblSintomaFalla.Text = "Label9"
+        Me.lblSintomaFalla.Text = "-"
         '
         'lblTipoFalla
         '
+        Me.lblTipoFalla.AutoEllipsis = True
         Me.lblTipoFalla.AutoSize = True
         Me.lblTipoFalla.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.lblTipoFalla.Location = New System.Drawing.Point(452, 25)
+        Me.lblTipoFalla.Location = New System.Drawing.Point(452, 23)
+        Me.lblTipoFalla.MaximumSize = New System.Drawing.Size(88, 32)
         Me.lblTipoFalla.Name = "lblTipoFalla"
         Me.lblTipoFalla.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoFalla.TabIndex = 10
-        Me.lblTipoFalla.Text = "Label9"
+        Me.lblTipoFalla.Text = "-"
         '
         'Label8
         '
@@ -258,13 +264,15 @@ Partial Class FrmDetalleOt
         '
         'lblTipoDet
         '
+        Me.lblTipoDet.AutoEllipsis = True
         Me.lblTipoDet.AutoSize = True
         Me.lblTipoDet.Font = New System.Drawing.Font("Tahoma", 9.75!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblTipoDet.Location = New System.Drawing.Point(348, 23)
+        Me.lblTipoDet.MaximumSize = New System.Drawing.Size(98, 32)
         Me.lblTipoDet.Name = "lblTipoDet"
         Me.lblTipoDet.Size = New System.Drawing.Size(50, 16)
         Me.lblTipoDet.TabIndex = 7
-        Me.lblTipoDet.Text = "Label7"
+        Me.lblTipoDet.Text = "-"
         '
         'Label6
         '
@@ -284,7 +292,7 @@ Partial Class FrmDetalleOt
         Me.lblDetencion.Name = "lblDetencion"
         Me.lblDetencion.Size = New System.Drawing.Size(50, 16)
         Me.lblDetencion.TabIndex = 5
-        Me.lblDetencion.Text = "Label6"
+        Me.lblDetencion.Text = "-"
         '
         'Label4
         '
@@ -304,7 +312,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaInicio.Name = "lblFechaInicio"
         Me.lblFechaInicio.Size = New System.Drawing.Size(50, 16)
         Me.lblFechaInicio.TabIndex = 3
-        Me.lblFechaInicio.Text = "Label6"
+        Me.lblFechaInicio.Text = "-"
         '
         'Label5
         '
@@ -324,7 +332,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaRecepcion.Name = "lblFechaRecepcion"
         Me.lblFechaRecepcion.Size = New System.Drawing.Size(50, 16)
         Me.lblFechaRecepcion.TabIndex = 1
-        Me.lblFechaRecepcion.Text = "Label4"
+        Me.lblFechaRecepcion.Text = "-"
         '
         'Label3
         '
@@ -364,7 +372,7 @@ Partial Class FrmDetalleOt
         Me.lblDescTecnica.Name = "lblDescTecnica"
         Me.lblDescTecnica.Size = New System.Drawing.Size(58, 16)
         Me.lblDescTecnica.TabIndex = 11
-        Me.lblDescTecnica.Text = "Label19"
+        Me.lblDescTecnica.Text = "-"
         '
         'lblFalla
         '
@@ -374,7 +382,7 @@ Partial Class FrmDetalleOt
         Me.lblFalla.Name = "lblFalla"
         Me.lblFalla.Size = New System.Drawing.Size(58, 16)
         Me.lblFalla.TabIndex = 10
-        Me.lblFalla.Text = "Label19"
+        Me.lblFalla.Text = "-"
         '
         'lblCerradoPor
         '
@@ -384,7 +392,7 @@ Partial Class FrmDetalleOt
         Me.lblCerradoPor.Name = "lblCerradoPor"
         Me.lblCerradoPor.Size = New System.Drawing.Size(58, 16)
         Me.lblCerradoPor.TabIndex = 9
-        Me.lblCerradoPor.Text = "Label19"
+        Me.lblCerradoPor.Text = "-"
         '
         'lblDuracion
         '
@@ -394,7 +402,7 @@ Partial Class FrmDetalleOt
         Me.lblDuracion.Name = "lblDuracion"
         Me.lblDuracion.Size = New System.Drawing.Size(58, 16)
         Me.lblDuracion.TabIndex = 8
-        Me.lblDuracion.Text = "Label19"
+        Me.lblDuracion.Text = "-"
         '
         'lblFechaCierre
         '
@@ -404,7 +412,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaCierre.Name = "lblFechaCierre"
         Me.lblFechaCierre.Size = New System.Drawing.Size(58, 16)
         Me.lblFechaCierre.TabIndex = 7
-        Me.lblFechaCierre.Text = "Label19"
+        Me.lblFechaCierre.Text = "-"
         '
         'lblFechaTermino
         '
@@ -414,7 +422,7 @@ Partial Class FrmDetalleOt
         Me.lblFechaTermino.Name = "lblFechaTermino"
         Me.lblFechaTermino.Size = New System.Drawing.Size(58, 16)
         Me.lblFechaTermino.TabIndex = 6
-        Me.lblFechaTermino.Text = "Label19"
+        Me.lblFechaTermino.Text = "-"
         '
         'Label18
         '
@@ -634,14 +642,38 @@ Partial Class FrmDetalleOt
         Me.lblItem.Name = "lblItem"
         Me.lblItem.Size = New System.Drawing.Size(58, 16)
         Me.lblItem.TabIndex = 5
-        Me.lblItem.Text = "Label19"
+        Me.lblItem.Text = "-"
+        '
+        'btnEditarOt
+        '
+        Me.btnEditarOt.Image = Global.mantencion.My.Resources.Resources.icono_escritura_2
+        Me.btnEditarOt.Location = New System.Drawing.Point(460, 526)
+        Me.btnEditarOt.Name = "btnEditarOt"
+        Me.btnEditarOt.Size = New System.Drawing.Size(118, 29)
+        Me.btnEditarOt.TabIndex = 6
+        Me.btnEditarOt.Text = "Editar OT"
+        Me.btnEditarOt.UseVisualStyleBackColor = True
+        '
+        'btnCerrar
+        '
+        Me.btnCerrar.DialogResult = System.Windows.Forms.DialogResult.Cancel
+        Me.btnCerrar.Image = Global.mantencion.My.Resources.Resources._16__Exit_
+        Me.btnCerrar.Location = New System.Drawing.Point(584, 526)
+        Me.btnCerrar.Name = "btnCerrar"
+        Me.btnCerrar.Size = New System.Drawing.Size(106, 29)
+        Me.btnCerrar.TabIndex = 7
+        Me.btnCerrar.Text = "Cerrar"
+        Me.btnCerrar.UseVisualStyleBackColor = True
         '
         'FrmDetalleOt
         '
         Me.AutoScaleDimensions = New System.Drawing.SizeF(6.0!, 13.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.BackColor = System.Drawing.Color.FromArgb(229, 235, 235)
-        Me.ClientSize = New System.Drawing.Size(702, 528)
+        Me.CancelButton = Me.btnCerrar
+        Me.ClientSize = New System.Drawing.Size(702, 566)
+        Me.Controls.Add(Me.btnCerrar)
+        Me.Controls.Add(Me.btnEditarOt)
         Me.Controls.Add(Me.lblItem)
         Me.Controls.Add(Me.Label2)
         Me.Controls.Add(Me.TabDetalleInfOt)
@@ -715,4 +747,6 @@ Partial Class FrmDetalleOt
     Friend WithEvents GrillaOtExternasDetalle As System.Windows.Forms.DataGridView
     Friend WithEvents Label2 As System.Windows.Forms.Label
     Friend WithEvents lblItem As System.Windows.Forms.Label
+    Friend WithEvents btnEditarOt As System.Windows.Forms.Button
+    Friend WithEvents btnCerrar As System.Windows.Forms.Button
 End Class

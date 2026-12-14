@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
-    Script automatizado para publicar o actualizar el instalador oficial en GitHub Releases.
-    Sistema de Gestión Departamento Mantención - Cambiaso Hnos. S.A.C.
+    Script automatizado para publicar o actualizar el Instalador Windows (.exe) y
+    el Paquete Portable (.zip) en GitHub Releases (.NET 11 + Inno Setup 7).
+    Sistema de Gestión Departamento Mantención — Cambiaso Hnos. S.A.C.
 #>
 
 [CmdletBinding()]
@@ -9,6 +10,7 @@ param(
     [string]$Token = $env:GITHUB_TOKEN,
     [string]$TagName,
     [string]$ReleaseName,
+    [string]$TargetBranch,
     [string]$Repo = "barriagada666-collab/Sistema_gestion_Mantencion"
 )
 
@@ -24,11 +26,14 @@ if (-not (Test-Path (Join-Path $rootDir "mantencion\mantencion.vbproj"))) {
 }
 
 $versionFile = Join-Path $rootDir "VERSION.txt"
-$appVersion = if (Test-Path $versionFile) { (Get-Content -Path $versionFile -Raw).Trim().TrimStart('v', 'V') } else { "2026.2.0" }
+$appVersion = if (Test-Path $versionFile) { (Get-Content -Path $versionFile -Raw).Trim().TrimStart('v', 'V') } else { "2026.3.0" }
 if ([string]::IsNullOrWhiteSpace($TagName)) { $TagName = "v$appVersion" }
-if ([string]::IsNullOrWhiteSpace($ReleaseName)) { $ReleaseName = "Sistema de Gestión Mantención $TagName LTS" }
+if ([string]::IsNullOrWhiteSpace($ReleaseName)) { $ReleaseName = "Sistema de Gestión Mantención $TagName (.NET 11)" }
+if ([string]::IsNullOrWhiteSpace($TargetBranch)) {
+    $TargetBranch = (& git -C $rootDir branch --show-current 2>$null).Trim()
+    if ([string]::IsNullOrWhiteSpace($TargetBranch)) { $TargetBranch = "main" }
+}
 
-# Si no se pasó por parámetro o variable de entorno, buscar en archivo local no versionado .github_token
 if ([string]::IsNullOrWhiteSpace($Token)) {
     $tokenFile = Join-Path $rootDir ".github_token"
     if (Test-Path $tokenFile) {
@@ -42,135 +47,146 @@ if ([string]::IsNullOrWhiteSpace($Token)) {
     exit 1
 }
 
-Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  PUBLICADOR EN GITHUB RELEASES - SISTEMA DE MANTENCION" -ForegroundColor Cyan
-Write-Host "  Repositorio: $Repo" -ForegroundColor Cyan
-Write-Host "  Versión Tag: $TagName" -ForegroundColor Cyan
-Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host ""
-
-$installerPath = Join-Path $rootDir "Instalador\Instalador_Sistema_Mantencion_$TagName.exe"
-if (-not (Test-Path $installerPath)) {
-    Write-Host "[INFO] El instalador no existe localmente. Compilándolo primero..." -ForegroundColor Yellow
-    $compilerScript = Join-Path $scriptDir "Compilar_Instalador.ps1"
-    & pwsh -ExecutionPolicy Bypass -File $compilerScript
-    if (-not (Test-Path $installerPath)) {
-        Write-Host "[ERROR] No se pudo generar el instalador en: $installerPath" -ForegroundColor Red
-        exit 1
+$debugPath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_DEBUG.zip"
+$installerPath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_SETUP_ZERO_DEPENDENCIES.exe"
+$portablePath = Join-Path $rootDir "Instalador\Sistema_Mantencion_${TagName}_PORTABLE_ZERO_DEPENDENCIES.zip"
+if (-not (Test-Path $debugPath) -or -not (Test-Path $installerPath) -or -not (Test-Path $portablePath)) {
+    Write-Host "[INFO] Generando las 3 distribuciones oficiales primero (incluye compuerta de pruebas)..." -ForegroundColor Yellow
+    & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $scriptDir "Compilar_Instalador.ps1")
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} else {
+    Write-Host "[INFO] Ejecutando compuerta obligatoria de pruebas automatizadas antes de publicar..." -ForegroundColor Yellow
+    $dotnetCmd = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
+    if (-not (Test-Path $dotnetCmd)) { $dotnetCmd = "dotnet" }
+    & $dotnetCmd test (Join-Path $rootDir "mantencion.sln") -c Release --filter "Category!=RequiresSqlServer" --nologo
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[ERROR] Compuerta de pruebas falló (código $LASTEXITCODE). Publicación abortada." -ForegroundColor Red
+        exit $LASTEXITCODE
     }
 }
 
-$item = Get-Item $installerPath
-$hash = (Get-FileHash $installerPath -Algorithm SHA256).Hash
-$sizeMb = [Math]::Round($item.Length / 1MB, 2)
+$dbgItem = Get-Item $debugPath
+$dbgHash = (Get-FileHash $debugPath -Algorithm SHA256).Hash
+$dbgSizeMb = [Math]::Round($dbgItem.Length / 1MB, 2)
 
-# Generar archivo de checksums si no existe
+$exeItem = Get-Item $installerPath
+$exeHash = (Get-FileHash $installerPath -Algorithm SHA256).Hash
+$exeSizeMb = [Math]::Round($exeItem.Length / 1MB, 2)
+
+$zipItem = Get-Item $portablePath
+$zipHash = (Get-FileHash $portablePath -Algorithm SHA256).Hash
+$zipSizeMb = [Math]::Round($zipItem.Length / 1MB, 2)
+
 $checksumsPath = Join-Path $rootDir "Instalador\checksums_sha256.txt"
 $checksumInfo = @"
-Archivo: $($item.Name)
-Tamaño: $sizeMb MB ($($item.Length) bytes)
+Versión: $appVersion
 Fecha Generación: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
-Plataforma: Microsoft .NET 8 LTS (Windows x64 - Autocontenido)
+Plataforma: Microsoft .NET 11 (Windows 10/11 x64 — Zero-Dependency · Inno Setup 7)
 Algoritmo: SHA-256
-Hash: $hash
+
+[Compilación Debug]
+Archivo: $($dbgItem.Name)
+Tamaño: $dbgSizeMb MB ($($dbgItem.Length) bytes)
+Hash: $dbgHash
+
+[Paquete Portable Zero-Dependency]
+Archivo: $($zipItem.Name)
+Tamaño: $zipSizeMb MB ($($zipItem.Length) bytes)
+Hash: $zipHash
+
+[Instalador Windows Zero-Dependency]
+Archivo: $($exeItem.Name)
+Tamaño: $exeSizeMb MB ($($exeItem.Length) bytes)
+Hash: $exeHash
 "@
-Set-Content -Path $checksumsPath -Value $checksumInfo
+Set-Content -Path $checksumsPath -Value $checksumInfo -Encoding UTF8
 
 $headers = @{
-    "Authorization" = "token $Token"
-    "Accept" = "application/vnd.github.v3+json"
+    "Authorization" = "Bearer $Token"
+    "Accept" = "application/vnd.github+json"
     "User-Agent" = "PowerShell-GitHub-Release-Publisher"
 }
 
-# 1. Verificar si el Release ya existe
-Write-Host "[1/3] Verificando estado del Release '$TagName' en GitHub..." -ForegroundColor Yellow
 $release = $null
 try {
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/$TagName" -Headers $headers -Method Get
-    Write-Host "       Release existente detectado (ID: $($release.id))." -ForegroundColor Green
 } catch {
-    # No existe, proceder a crearlo
 }
 
 $releaseBody = @"
-## Sistema de Gestión Departamento Mantención — $TagName LTS
+## Sistema de Gestión Departamento Mantención — $TagName (.NET 11)
 **Cambiaso Hnos. S.A.C. — División de Mantención Industrial**
 
 ---
 
 ### Características Principales
-- **Operación Integral:** Módulos de Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos, Personal, Estadísticas y Auditoría bajo interfaz corporativa unificada.
-- **Administración y Perfiles:** Gestión de usuarios, permisos por módulo y parámetros de conexión SQL restringidos a administradores.
-- **Reportes y Exportación:** Generación directa de informes en Excel y PDF en formato apaisado.
-- **Edición Windows Exclusiva (64 bits):** Instalador autocontenido para Windows 10 y Windows 11, sin requisitos adicionales.
+- **Plataforma .NET 11 + Inno Setup 7:** Ejecutable nativo para Windows 10 y Windows 11 (`64 bits`), 100% autocontenido (Zero-Dependency).
+- **Operación Integral:** Módulos de Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos, Personal (CRUD completo y gestión por lotes), Estadísticas y Auditoría.
+- **Reportes Integrados:** Exportación directa a Excel y PDF en formato apaisado sin software adicional.
+- **Modo Instalado y Modo Portable:** Instalador estándar con registro de versión/fecha de instalación y paquete portable descomprimible en cualquier carpeta.
 
 ---
 
-### Descarga Oficial (Windows 64 bits)
-- **Instalador Windows:** $($item.Name) ($sizeMb MB · SHA-256: `$hash`)
-- **Paquete NuGet y Verificación:** disponibles en los Assets del Release y en `/Instalador`.
+### Descarga Oficial (Windows 64 bits) & Verificación SHA-256
+| Formato | Archivo | Tamaño | SHA-256 |
+| :--- | :--- | :---: | :--- |
+| **Compilación Debug (PDB)** | ``$($dbgItem.Name)`` | $dbgSizeMb MB | ``$dbgHash`` |
+| **Paquete Portable Zero-Dep (`x64`)** | ``$($zipItem.Name)`` | $zipSizeMb MB | ``$zipHash`` |
+| **Instalador Setup Zero-Dep (`x64`)** | ``$($exeItem.Name)`` | $exeSizeMb MB | ``$exeHash`` |
 "@
 
+$notesPath = Join-Path $rootDir "RELEASE_NOTES.md"
+if (Test-Path $notesPath) {
+    $releaseBody = (Get-Content -Path $notesPath -Raw) + "`r`n`r`n---`r`n" + $releaseBody
+}
+
 if ($null -eq $release) {
-    Write-Host "[2/3] Creando nuevo Release '$TagName' en GitHub..." -ForegroundColor Yellow
     $createData = @{
         tag_name = $TagName
-        target_commitish = "main"
+        target_commitish = $TargetBranch
         name = $ReleaseName
         body = $releaseBody
         draft = $false
         prerelease = $false
-    } | ConvertTo-Json
-
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases" -Headers $headers -Method Post -Body $createData -ContentType "application/json; charset=utf-8"
-    Write-Host "       Release creado exitosamente (ID: $($release.id))." -ForegroundColor Green
+    } | ConvertTo-Json -Depth 5
+    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($createData)
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases" -Headers $headers -Method Post -Body $bodyBytes -ContentType "application/json; charset=utf-8"
 } else {
-    Write-Host "[2/3] Actualizando descripción del Release '$TagName'..." -ForegroundColor Yellow
     $updateData = @{
         name = $ReleaseName
         body = $releaseBody
-    } | ConvertTo-Json
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/$($release.id)" -Headers $headers -Method Patch -Body $updateData -ContentType "application/json; charset=utf-8"
-    Write-Host "       Release actualizado exitosamente." -ForegroundColor Green
+    } | ConvertTo-Json -Depth 5
+    $bodyBytes = [System.Text.Encoding]::UTF8.GetBytes($updateData)
+    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/$($release.id)" -Headers $headers -Method Patch -Body $bodyBytes -ContentType "application/json; charset=utf-8"
 }
 
-# 2. Eliminar assets previos con el mismo nombre si existen
-if ($release.assets -and $release.assets.Count -gt 0) {
+$assetNames = @($dbgItem.Name, $exeItem.Name, $zipItem.Name, "checksums_sha256.txt", "RELEASE_NOTES.md")
+if ($release.assets) {
     foreach ($asset in $release.assets) {
-        if ($asset.name -eq $item.Name -or $asset.name -eq "checksums_sha256.txt") {
-            Write-Host "       Eliminando versión anterior del asset: $($asset.name)..." -ForegroundColor Gray
+        if ($assetNames -contains $asset.name) {
             Invoke-RestMethod -Uri $asset.url -Headers $headers -Method Delete | Out-Null
         }
     }
 }
 
-# 3. Subir el Instalador ejecutable
-Write-Host "[3/3] Subiendo instalador ejecutable ($sizeMb MB) hacia GitHub Releases..." -ForegroundColor Yellow
-$uploadUri = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$($item.Name)"
-$uploadHeaders = @{
-    "Authorization" = "token $Token"
-    "Accept" = "application/vnd.github.v3+json"
-    "Content-Type" = "application/octet-stream"
-    "User-Agent" = "PowerShell-GitHub-Release-Publisher"
+$uploads = @(
+    @{ Path = $debugPath; Name = $dbgItem.Name; Type = "application/zip" },
+    @{ Path = $portablePath; Name = $zipItem.Name; Type = "application/zip" },
+    @{ Path = $installerPath; Name = $exeItem.Name; Type = "application/octet-stream" },
+    @{ Path = $checksumsPath; Name = "checksums_sha256.txt"; Type = "text/plain" }
+)
+if (Test-Path $notesPath) {
+    $uploads += @{ Path = $notesPath; Name = "RELEASE_NOTES.md"; Type = "text/markdown" }
+}
+foreach ($uploadSpec in $uploads) {
+    $uUri = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=$($uploadSpec.Name)"
+    $uHdr = @{
+        "Authorization" = "Bearer $Token"
+        "Accept" = "application/vnd.github+json"
+        "Content-Type" = $uploadSpec.Type
+        "User-Agent" = "PowerShell-GitHub-Release-Publisher"
+    }
+    Invoke-RestMethod -Uri $uUri -Headers $uHdr -Method Post -InFile $uploadSpec.Path -TimeoutSec 1200 | Out-Null
 }
 
-$uploadedExe = Invoke-RestMethod -Uri $uploadUri -Headers $uploadHeaders -Method Post -InFile $installerPath -TimeoutSec 1200
-
-# Subir checksums_sha256.txt
-$uploadUriTxt = "https://uploads.github.com/repos/$Repo/releases/$($release.id)/assets?name=checksums_sha256.txt"
-$uploadHeadersTxt = @{
-    "Authorization" = "token $Token"
-    "Accept" = "application/vnd.github.v3+json"
-    "Content-Type" = "text/plain"
-    "User-Agent" = "PowerShell-GitHub-Release-Publisher"
-}
-$uploadedTxt = Invoke-RestMethod -Uri $uploadUriTxt -Headers $uploadHeadersTxt -Method Post -InFile $checksumsPath -TimeoutSec 120
-
-Write-Host ""
-Write-Host "==========================================================" -ForegroundColor Green
-Write-Host "  PUBLICACIÓN EXITOSA EN GITHUB RELEASES!" -ForegroundColor Green
-Write-Host "  Release URL : $($release.html_url)" -ForegroundColor White
-Write-Host "  Instalador  : $($uploadedExe.browser_download_url)" -ForegroundColor Yellow
-Write-Host "  Tamaño      : $sizeMb MB ($($item.Length) bytes)" -ForegroundColor White
-Write-Host "  Checksum    : $hash" -ForegroundColor White
-Write-Host "==========================================================" -ForegroundColor Green
+Write-Host "[OK] Publicación exitosa en: $($release.html_url)" -ForegroundColor Green

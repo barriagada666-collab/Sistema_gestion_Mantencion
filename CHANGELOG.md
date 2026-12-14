@@ -1,81 +1,123 @@
 # Historial de Cambios (Changelog)
 
-Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mantención** se documentan en este archivo bajo versionado corporativo (`YYYY.M.P` LTS) para entornos **Windows 10 / 11 (64 bits)**.
+Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mantención** se documentan en este archivo bajo versionado corporativo (`YYYY.M.P`) para entornos **Windows 10 / 11 (64 bits)**.
+
+---
+
+## [2026.3.6] — 2026-12-14
+
+### Integridad Total de Fechas en Excel/PDF, Reparación de las 7 Plantillas `.xls`, Cero Advertencias y Consolidación en `main`
+- **Centralización Invariante de Fechas y Formateo Excel COM / SpreadsheetML / PDF (`Utilitarios.vb`):** Incorporación de `TryParseFechaParaExportExcel`, `TryParseHoraSegura`, `PrepararValorExcelCom`, `PrepararMatrizExcelCom`, `AplicarFormatoFechasColsEnRangoExcel`, `EscribirFechaExcelCom`, `AsignarCeldaTextoOFechaExcelCom`, `FormatearValorParaPdfOTexto`, `AplicarFormatoFechasEnGrilla` (enlazado a `AjustarColumnasGrilla`) y `ConfigurarPageSetupHorizontalExcel`. Todas las fechas exportadas hacia Excel COM se escriben como número serial `ToOADate()` con `NumberFormat` explícito (`dd-mm-yyyy` o `dd-mm-yyyy hh:mm`) sin conversión ambigua bajo configuraciones regionales `en-US` (`LCID 1033`), preservando fechas a medianoche `"dd-MM-yyyy 0:00:00"` sin hora redundante salvo columnas horarias.
+- **Exportaciones Corregidas y Optimizadas en Informes y Formularios:**
+  - `OT.vb` & `InfOt.vb`: Matriz tipada en `LlenarHojaInfOt`, ajuste automático de filas (`AutoFit`), `PrintArea` dinámica `$A$1:$O${filaFin}` y formateo invariante en PDF nativo/fallback `iTextSharp`.
+  - `Informes.vb`: Correcciones en `ConvertirTablaARegistrosGantt`, `ExportarInfGanttInterno`, `expInfAuditoria`, `ConstruirHojaEstadisticasAuditoria`, `expInfEstadistica`, `expInfDatosTecnicos` y `expInfListadoCiclo`; inserción por lotes en rangos Excel, anchos mínimos de columnas fecha (`E >= 16` en estadístico, `I = 34` en Gantt) y tipado estricto mediante `Utilitarios.ExcelColumna` eliminando 8 advertencias `BC42017`.
+  - `MantPreventiva.vb` & **9 formularios**: Deduplicación en `LlenarCabeceraCicloInfMp`, `EscribirFechaExcelCom` en cabecera/ciclos MP, eliminación de fila sobrante y sustitución de `DateTime.TryParse` dependientes de cultura en `FrmAdminAuditoria`, `FrmBuscarCiclo`, `FrmDetalleOt`, `FrmInfMantPrevCiclosMaq`, `FrmInfOT`, `FrmPersonal`, `FrmPlanificarCiclos`, `FrmResumenes` y `frm_OT`.
+- **Auditoría y Corrección de las 7 Plantillas Excel (`mantencion/plantillas/*.xls`):** Limpieza de `PrintArea` fijos que truncaban PDFs (`inf_ot.xls`, `inf_auditoria.xls`, `inf_datos_tecnicos.xls`, `inf_estadistico.xls`, `inf_listado_ciclo_mp.xls`, `inf_MP.xls`), eliminación de formatos corruptos (`dd-mm-yy;@` en `InfGantt.xls`), normalización de `NumberFormat` (`dd-mm-yyyy` / `dd-mm-yyyy hh:mm` / `@`) y ampliación de columnas estrechas evitando `###`.
+- **Seguridad de Dependencias (`NU1903`):** Fijación de `Microsoft.Bcl.Cryptography` versión `10.0.16` en `mantencion.vbproj` y `ConfigurarServidor.csproj` (`0` paquetes vulnerables en toda la solución).
+- **Suite de Regresión `ExportDateIntegrityTests.cs` (`13/13` Pruebas Correctas):** Validación automatizada offline y en vivo (SQL Server `SrvMagicInfo` + Microsoft Excel COM bajo cultura `en-US`) de todos los informes, exportaciones nativas SpreadsheetML/PDF y plantillas `.xls`.
+- **Unificación en Rama Principal `main`:** Consolidación de la migración `.NET 11`, auditoría integral y distribución triple oficial desde `migracion-net11` hacia `main`.
+
+---
+
+## [2026.3.5] — 2026-12-08
+
+### Auditoría Integral Multiagente, Calidad de Código, Pruebas xUnit y Empaquetado Triple
+- **Seguridad DPAPI y Autorización en Capa de Datos y Formularios (`fail-closed`):** El cifrado DPAPI ya no degrada a texto plano ante errores de criptografía ni elimina archivos legados antes de validar el guardado; se implementó autorización fail-closed `Usuario.TienePermisoModulo` eliminando dependencias de estado visual `ToolStripMenuItem.Enabled` en los formularios, más guardas de servicio en `Personal` (`IngPersonal`, `UpdPersonal`, `DelPersonal`, `ActualizarEstadoLote`, `ReasignarLaboralLote`, `EliminarPersonalLote`), `OT`, `MantPreventiva`, `Planta`, `Cargo`, `Seccion`, `DatosTecnicos`, `Nodo` y `Usuario` bloqueando operaciones no autorizadas, escalamiento de perfiles y autoedición de permisos.
+- **Cero Advertencias Reales, Limpieza de Código Muerto y Unificación UI:** Se tipó genéricamente `Utilitarios.LiberarObjetoCom(Of T As Class)` eliminando **70 advertencias ocultas `BC41999`** (compilación Debug y Release con `-p:NoWarn=""` logrando `0 errores, 0 advertencias`); se eliminaron **27 métodos muertos heredados** sin referencias activas (`OT.AnularOt` y escrituras simples legadas, métodos simples de `MantPreventiva`, `Nodo.CRG_NODO`, `Utilitarios.InicializarRangoMesActual`, `Informes.ConvertirGrillasARegistrosGantt`); se unificaron los 6 formularios `FrmDetalleOt*` en `OT.CargarDetalleResumenEnGrilla` (eliminando duplicación y fugas de `DataSet`), se centralizó el caché de fuentes en `Utilitarios.ObtenerFuenteCache` y se garantizó disposición determinista en `InfOt`, `FrmAdminNodos`, `FrmAdminTareasNodo` y `FrmDatosTecnicosNodo`.
+- **Transaccionalidad Atómica (`SqlTransaction`) y Reglas de Negocio:** Consolidación transaccional para guardado completo de OT (`OT.GuardarOtCompleta`), alta/actualización/planificación de ciclos MP (`IngMantPreventivaCompleta`, `GuardarCicloMpCompleto`, `PlanificarCiclosCompleto`) con rollbacks ante errores parciales; desvinculación del estado estático compartido en `FrmVerDatosTecnicos`; sincronización de ordenamiento con `.Tag` en `FrmCartaGantt`; y eliminación de filas `nula` inflando `OTs Abiertas` en `FrmResumenes`.
+- **Resiliencia COM/Excel/PDF y Cultura `es-CL`:** Sanitización reforzada de fórmulas DDE (`=`, `+`, `-`, `@`, espacios, tabuladores) y caracteres de control en `Utilitarios.SanitizarValorExcel`, escrituras PDF atómicas con respaldo nativo `iTextSharp`, liberación determinista de objetos COM y corrección de `TrySafeInt("1.000")`, `SafeSqlDateEnd` (`.997`) y `_imagenesOriginales` en botones primarios.
+- **Optimización SQL y Árboles Diferidos (*Lazy TreeView*):** Vía rápida sin CTE recursiva para consultas raíz (`id <= 1`) en `CrgDatosGanttDetallado` (`1.253 ms → 13 ms`) y `InfCiclosMaquinasMp` (`919 ms → 20 ms`); materialización bajo demanda (`BeforeExpand` + búsqueda en caché completa) reduciendo nodos HWND iniciales (`150 ms`), y `CRG_NODOS_DST` en `~17,1 ms/iter`.
+- **Respaldo y Migración DBA en `SrvMagicInfo` (`mantencion_debug` y `mantencion`):** Previos respaldos `COPY_ONLY` verificados con `CHECKSUM`, se aplicó la migración idempotente [migracion_dba_v2026.3.5.sql](docs/sql/migracion_dba_v2026.3.5.sql) (con reversión documentada en [rollback_dba_v2026.3.5.sql](docs/sql/rollback_dba_v2026.3.5.sql)) ampliando `dbo.usuario.clave` y los SPs asociados a `NVARCHAR(255)`, creando índices no agrupados de alto impacto (`IX_nodo_nodo_padre`, `IX_orden_trabajo_fecha_inicio`, `IX_orden_trabajo_hist_fecha_inicio`, `IX_auditoria_fecha_op`), añadiendo claves primarias en las 4 tablas faltantes (`detalle_pedido`, `personal_sta`, `turnos_personal`, `valor_moneda`) y reconciliando `idnodo = 135`.
+- **Suite Formal `mantencion.Tests` (xUnit) y Empaquetado Triple:** Creación de proyecto de pruebas unitarias, seguridad, UI/UX (40 formularios y 148 botones), CLI e integración SQL integrado en `mantencion.sln` como compuerta bloqueante en CI (`build-and-package.yml`), generando las 3 distribuciones oficiales (`DEBUG.zip`, `PORTABLE_ZERO_DEPENDENCIES.zip`, `SETUP_ZERO_DEPENDENCIES.exe`) con `checksums_sha256.txt` y `RELEASE_NOTES.md`.
+
+---
+
+## [2026.3.4] — 2026-12-07
+
+### Inicio de Sesión Simplificado y Menú Contextual Ver/Editar OT en Informes
+- **Inicio de Sesión Limpio:** Se retiró el selector de servidor/base de datos y el botón de configuración de red de la ventana de **Inicio de Sesión** (`Login`), dejando la pantalla compacta y canalizando el ajuste externo hacia **`Configurar Servidor SQL.exe`** (y la administración interna hacia **Mantenedores → Configurar Servidor BD**).
+- **Menú Contextual con Clic Derecho en Informe y Detalles de OT:** Implementación centralizada en `OT.ConfigurarMenuContextualOt` sobre `FrmInfOT` y los 6 formularios de detalle de resumen (`FrmDetalleOTDia`, `FrmDetalleOtEstado`, `FrmDetalleOtPendientes`, `FrmDetalleOTPorTecnico`, `FrmDetalleOtTipoFalla`, `FrmDetalleOtTurno`), permitiendo seleccionar automáticamente la fila bajo el cursor y elegir **Visualizar OT**, **Editar OT** (con control de permiso `PermisoModificarOt`) o **Copiar N° OT**.
+- **Edición Directa desde Carga y Ficha de Detalle (`FrmDetalleOt`):** Refactorización de `frm_OT.CargarOrdenTrabajoExistente` para abrir directamente cualquier OT seleccionada desde informes (sin confirmación redundante) y adición de los botones **Editar OT** y **Cerrar** en `FrmDetalleOt` (corrigiendo además la precedencia del `num_ot` pasado explícitamente sobre la fila previa de `FrmInfOT`).
+
+---
+
+## [2026.3.3] — 2026-12-07
+
+### Base por Defecto Configurada y Utilidad Independiente `Configurar Servidor SQL.exe`
+- **Conexión Predeterminada al Entorno Objetivo:** Configuración predeterminada de fábrica en código y archivo `.config` apuntando a la instancia operativa solicitada con normalización explícita de parámetros TLS (`Trust Server Certificate` y `Encrypt=Optional`).
+- **Utilidad Independiente Ligera (`Configurar Servidor SQL.exe`):** Nuevo ejecutable compacto (`~111 KB` compartiendo el runtime `.NET 11` en la misma carpeta de instalación y paquete portable, con acceso directo en Menú Inicio), compatible con interfaz gráfica y parámetros silenciosos (`--produccion`, `--pruebas`, `--original`), sincronizado directamente con el mismo archivo cifrado **Windows DPAPI** (`conexion_servidor.dpapi.cfg`).
+- **Depuración Unificada `.deps.json`:** Extensión de `depurar_publicacion.py` para limpiar todos los manifiestos `*.deps.json` de la carpeta publicada (incluyendo `Configurar Servidor SQL.deps.json`) manteniendo compatibilidad limpia en arranque dual.
+
+---
+
+## [2026.3.2] — 2026-12-03
+
+### Selector Directo de Conexión en Inicio de Sesión y Aislamiento DPAPI
+- **Elección Directa de Conexión desde Login:** Se incorporó el selector **`Conectarse a:`** y botón de configuración avanzada directamente en **Inicio de Sesión** junto a botones rápidos de entorno (**Producción** / **Pruebas**) en **Configuración de Servidor BD**, permitiendo elegir la base de datos o servidor SQL antes de autenticarse sin reiniciar innecesariamente la ventana de acceso.
+- **Aislamiento de Configuración Cifrada (`.dpapi.cfg`):** La configuración protegida mediante Windows DPAPI pasa a guardarse en archivo dedicado (`conexion_servidor.dpapi.cfg`), evitando conflictos de lectura con instalaciones anteriores y reseteando con seguridad ante cadenas dañadas o inválidas (`EsErrorDeConexionSql` reconoce también `ArgumentException`/`FormatException` de cadena inicial).
+
+---
+
+## [2026.3.1] — 2026-12-03
+
+### Endurecimiento de Seguridad, Estabilización de Formularios y Limpieza Integral (.NET 11)
+- **Seguridad y Protección de Credenciales (DPAPI + Fail-Closed):** Cifrado mediante Windows DPAPI (`ProtectedData` por usuario actual) para configuraciones de conexión personalizadas, preservación estricta de opciones TLS en cadena de conexión, protección fail-closed y bloqueo anti-escalamiento de privilegios en administración de usuarios, personal, auditoría y configuración de servidor.
+- **Integridad de Datos y Backend:** Conversión integral de conexiones manuales a bloques deterministas `Using SqlConnection` en `Conexion`, `Nodo`, `OT`, `MantPreventiva` y `FrmResumenes`; análisis invariante a cultura regional (`InvariantCulture`) para decimales/fechas y sanitización de fórmulas Excel y XML.
+- **Auditoría Completa UI/UX y Depuración (`40` Formularios Activos):** Eliminación del visor legado de reportes sin uso, corrección de solapamientos de controles y encabezados, adición de iconos, `ToolTip`s descriptivos, atajos `Esc`/`Enter` y validaciones de permisos de escritura en mantenedores y buscadores; incorporación de temporizadores *debounce* en consultas jerárquicas y de Carta Gantt.
+- **Documentación, Capturas y Empaquetado Zero-Dependency:** Actualización de los 4 gráficos HiDPI del instalador, unificación de las 40 capturas visuales y carrusel animado (`carrusel_mockups.gif`) exclusivamente bajo estética **Windows 10/11**, y compilación limpia en **Debug**, **Release** (`.NET 11`) e **Inno Setup 7** (`0` errores, `0` advertencias, `0` logs de error).
+
+---
+
+## [2026.3.0] — 2026-12-01
+
+### Migración Completa a .NET 11 e Inno Setup 7 (Zero-Dependency + Paquete Portable)
+- **Migración a Microsoft .NET 11 (`net11.0-windows`):** Actualización completa del proyecto, ensamblado y runtime a `.NET 11.0` (`64 bits`) con **0 errores y 0 advertencias reales** en **Debug** y **Release** (cumpliendo todos los analizadores WinForms de `.NET 11`: `WFO1000`, `WFO2000`, `WFO3002` y eliminando la dependencia redundante `NU1510`).
+- **Dependencias modernas sin `BinaryFormatter`:** Eliminación definitiva de `EnableUnsafeBinaryFormatterSerialization`, reemplazo del driver heredado de datos por **`Microsoft.Data.SqlClient 8.0.0`** (con normalización segura TLS/LAN) y actualización del motor PDF nativo a **`iTextSharp.LGPLv2.Core 3.8.8`**.
+- **Migración a Inno Setup 7 (`7.1+`) con `0` advertencias:** Asistente moderno adaptable al tema claro/oscuro de Windows (`WizardStyle=modern dynamic`), motor nativo 64 bits con compresión LZMA2 Ultra64, descripciones genéricas simplificadas y eliminación de directivas obsoletas.
+- **Distribución simplificada Zero-Dependency (Instalador + Paquete Portable):** Generación exclusiva del **Instalador Windows (`.exe`)** y del **Paquete Portable (`.zip`)** con soporte nativo de modo portable (`portable.mode`: configuración y logs contenidos en la propia carpeta portable e identificación dedicada en **Acerca de**).
+- **Gráficas y capturas renovadas:** Regeneración automatizada de las 4 gráficas HiDPI del instalador (`wizard_banner` 1x/2x y `wizard_small` 1x/2x) junto a nuevas capturas `.NET 11` (`01_Inicio.png`, `41_FrmAcercaDe.png`) y carrusel animado actualizado.
+- **Limpieza, seguridad y pruebas nativas `.NET 11`:** Eliminación de recursos sin uso, endurecimiento de lanzadores `.bat`/`.vbs` (reemplazando evaluación dinámica por ejecución segura `-File`), actualización de scripts de diagnóstico/pruebas a `.NET 11` y validación integral del instalador, paquete portable, 41 formularios y 144 botones con `0` errores en log.
 
 ---
 
 ## [2026.2.3 LTS] — 2026-11-24
 
 ### Edición Exclusiva Windows (`64 bits`), Gráficas del Instalador y Limpieza CI/CD
-- **Eliminación completa de componentes heredados multiplataforma:** Se removieron íntegramente scripts, lanzadores, recursos, configuraciones de almacenamiento y artefactos ajenos a Windows tanto del código fuente, instaladores, documentación y flujo de integración continua como de Releases, Artefactos y Cachés publicados.
-- **Pipeline CI/CD Windows optimizado:** Flujo dedicado para Windows (`x64`) con compilación limpia de verificación en **Debug** y **Release**, publicación autocontenida, empaquetado NuGet e instalador oficial Inno Setup 6.
-- **Gráficas del instalador renovadas y automatizadas:** `Actualizar_Version.ps1` ahora regenera automáticamente los banners corporativos del asistente (`wizard_banner.bmp` y `wizard_banner_2x.bmp`) sincronizados con `VERSION.txt`, junto con descripciones simplificadas en `InfoSoftware.rtf` y `Setup_Mantencion.iss`.
-- **Seguridad en utilidades de publicación:** Se reforzó el script de carga a GitHub para manejar credenciales únicamente en memoria sin incrustar tokens en URLs remotas.
-- **Compilación estricta, pruebas y documentación renovada:** Validación completa de compilación `0` errores / `0` advertencias sin supresiones globales, pruebas funcionales del ciclo de vida del instalador y renovación integral de `README.md`, capturas (`41_FrmAcercaDe.png`), carrusel y guías en `/docs`.
+- **Eliminación completa de componentes heredados multiplataforma:** Remoción íntegra de scripts, lanzadores, recursos y artefactos ajenos a Windows en el código fuente, instaladores, documentación y flujo CI/CD.
+- **Gráficas del instalador automatizadas:** Regeneración automática de banners corporativos sincronizados con `VERSION.txt` y descripciones simplificadas.
+- **Seguridad en publicación:** Manejo seguro de credenciales en memoria en scripts de sincronización GitHub.
 
 ---
 
 ## [2026.2.2 LTS] — 2026-11-24
 
 ### Gestión Integral de Personal (CRUD Completo y Lotes)
-- **Padrón completo integrado en `Mantenedores → Personal`:** Carga unificada de todo el personal (activos e inactivos) con búsqueda en vivo por RUT, nombres, apellidos, alias, código interno, correo, planta, sección o cargo, combinable con filtros por **Estado**, **Planta**, **Sección** y **Cargo**, además de contador resumen en tiempo real.
-- **CRUD completo en una sola vista:** Botones con icono y etiqueta clara (**Ingresar**, **Actualizar**, **Eliminar**, **Nuevo / Limpiar**, **Crear Usuario**, **Excel**, **PDF** y **Salir**), carga instantánea de cualquier fila al formulario superior con bloqueo seguro del RUT en modo edición e indicador visual de modo activo.
-- **Compatibilidad total con RUT terminados en dígito verificador `K`:** Actualización transaccional auditada que corrige el error de conversión al editar trabajadores cuyo dígito verificador es `K`.
-- **Gestión por lotes mediante checkboxes (`Sel.`):** Selección individual o masiva (**Sel. visibles** / clic en cabecera / tecla Espacio) persistente al cambiar filtros, con acciones masivas transaccionales y auditadas: **Activar Lote**, **Desactivar Lote**, **Reasignar Laboral** (Planta, Sección y/o Cargo con opción *«— Sin cambios —»*), **Eliminar Lote** (protegiendo automáticamente registros con historial operativo y ofreciendo desactivación en un clic) y **Limpiar Sel.**
-- **Exportación inteligente a Excel y PDF:** Exporta automáticamente el lote marcado mediante checkboxes (o todo el listado filtrado si no hay selección activa).
-
-### Auditoría Técnica, Seguridad, Compilación y Documentación
-- **Compilación estricta (`0` errores, `0` advertencias reales sin supresiones):** Eliminación completa de `<NoWarn>42016,42017,42019</NoWarn>` tras corregir las 236 advertencias implícitas y de enlace tardío COM en reportes Excel y formularios OT/MP/Login mediante auxiliares tipados compartidos.
-- **Defensa en profundidad y eficiencia GDI:** Validación directa de permisos de módulo dentro de **Gestión de Personal** y **Administración de Usuarios**, validación de rango numérico (`máx. 9 dígitos`) para código interno y reutilización cacheada de fuentes de estado en grilla con liberación al cerrar.
-- **Documentación y README corporativos actualizados:** Renovación de [README.md](README.md), carrusel animado (`41` vistas), [Arquitectura Técnica](docs/ARQUITECTURA_TECNICA.md), [Manual Funcional](docs/MANUAL_FUNCIONAL.md), [Guía de Compilación](docs/GUIA_COMPILACION.md), [Guía de Despliegue](docs/GUIA_DESPLIEGUE.md) y [Paquetes Oficiales](Instalador/README.md).
+- **Padrón completo integrado en `Mantenedores → Personal`:** Carga unificada de todo el personal (activos e inactivos) con búsqueda en vivo, filtros combinables por **Estado**, **Planta**, **Sección** y **Cargo**, y contador resumen en tiempo real.
+- **CRUD completo y compatibilidad con RUT dígito verificador `K`:** Operación completa en pantalla única con actualización transaccional auditada y protección de registros con historial operativo.
+- **Gestión por lotes con checkboxes (`Sel.`):** Activar, desactivar, reasignar Planta/Sección/Cargo y eliminar masivamente con exportación selectiva a Excel y PDF.
+- **Compilación estricta (`0` errores, `0` advertencias):** Eliminación de supresiones globales tras corregir 236 advertencias implícitas y de enlace tardío COM.
 
 ---
 
 ## [2026.2.1 LTS] — 2026-11-23
 
 ### Auditoría, Seguridad, Limpieza y Estabilidad
-- **Limpieza de código y control estricto de advertencias:** Eliminación de clase no utilizada sin referencias y depuración de supresiones de compilación para exponer cualquier advertencia real futura, manteniendo **0 errores y 0 advertencias** en **Debug** y **Release**.
-- **Coherencia de caché en caliente:** Invalidación automática de cachés de nodos, personal y jerarquía estadística tanto al cambiar de servidor de datos como al cerrar sesión.
-- **Refuerzo de autorización (Defensa en Profundidad):** Validación adicional de perfil Administrador al guardar cambios de conexión y sincronización visual inmediata de permisos en la gestión de personal.
-- **Normalización ortográfica de interfaz:** Corrección de tildes y consistencia tipográfica en títulos de formularios, pestañas y mensajes de validación.
-
-### Documentación Completa
-- Incorporación de documentación profesional separada por audiencia: [Arquitectura Técnica](docs/ARQUITECTURA_TECNICA.md), [Manual Funcional](docs/MANUAL_FUNCIONAL.md), [Guía de Compilación](docs/GUIA_COMPILACION.md) y [Guía de Despliegue](docs/GUIA_DESPLIEGUE.md).
+- Limpieza de código muerto, invalidación integral de cachés en caliente, refuerzo de permisos de Administrador y normalización ortográfica de interfaz.
+- Incorporación de guías técnicas, funcionales, de compilación y de despliegue en `/docs`.
 
 ---
 
 ## [2026.2.0 LTS] — 2026-11-20
 
-### Versionado, Identificación e Interfaz Principal
-- **Control centralizado de versiones (`v2026.2.0 LTS`):** Fuente única de verdad para ensamblado, compilación `.NET`, paquete NuGet, asistente e instalador Windows y flujo CI/CD en GitHub Actions, con utilidad dedicada para incrementar versiones de compilación sin ediciones manuales dispersas.
-- **Nueva opción `Acerca de` en el menú principal:** Ventana modal corporativa accesible para todos los perfiles de usuario que muestra la versión instalada, la compilación/arquitectura en ejecución, la ruta instalada y el **día y hora exacta de instalación** registrados automáticamente por el instalador.
-- **Indicador de versión en esquina inferior derecha:** La barra inferior muestra de forma permanente la versión activa, permitiendo abrir **Acerca de** directamente al hacer clic.
-
-### Mejoras Funcionales y Visuales
-- **Rangos de fecha por defecto `[Ayer .. Hoy]`:** Todos los selectores de período en informes de OT, resúmenes, informes preventivos (individual y varias máquinas), auditoría de eventos y calendario de turnos se inicializan por defecto un día antes de hoy como fecha de inicio y el día de hoy como fecha de término, manteniendo dicho rango al limpiar filtros.
-- **Barras de Carta Gantt y exportación en color sólido puro:** Se eliminó el texto superpuesto de horas/identificadores sobre las barras coloreadas tanto en la grilla interactiva de Carta Gantt como en la exportación horizontal a Excel y PDF, manteniendo los colores semánticos, información emergente y columnas de detalle sin recorte de cabeceras.
-- **Estabilidad de selección múltiple en recargas sucesivas:** Preservación consistente de índices de columnas al recargar búsquedas en grillas con columna de selección por casillas.
+### Versionado, Identificación y Mejoras Funcionales
+- **Control centralizado de versiones (`VERSION.txt`)**, ventana **Acerca de** con fecha y hora exacta de instalación e indicador permanente de versión en esquina inferior derecha.
+- **Rangos de fecha por defecto `[Ayer .. Hoy]`** en todos los formularios de informes, auditoría y turnos.
+- **Carta Gantt en color sólido puro:** Eliminación de textos superpuestos en celdas coloreadas tanto en vista interactiva como en exportación Excel y PDF.
 
 ---
 
 ## [2026.1 LTS] — 2026-11-19
 
-### Novedades y Mejoras Funcionales
-- **Carta Gantt con selección múltiple y búsqueda directa:** Casillas selectoras para generar o filtrar la Carta Gantt sobre un ciclo puntual o varios ciclos elegidos (`Solo Marcados`), consulta directa por **N° de Mantención (`N° MP`)**, **ID de Ciclo**, máquina o estado, escala temporal ajustable, desplazamiento sincronizado, soporte multi-año ampliado y panel inferior de tareas.
-- **Informes de Mantención Preventiva (Máquina Individual y Varias Máquinas):** Búsqueda por fecha de inicio dentro del rango consultado, ordenamiento desde la mantención preventiva creada más recientemente, carga completa de tareas realizadas y pendientes por máquina, y selección flexible por equipo individual o múltiples equipos.
-- **Gestión integral de usuarios, perfiles y permisos:** Soporte completo para creación, edición y eliminación de perfiles personalizados, asignación granular de permisos por módulo y acceso al menú de configuración SQL restringido al perfil Administrador.
-- **Estado de conexión visible e intuitivo:** Indicador luminoso de estado de servidor activo en la barra principal y en la ventana de configuración de base de datos, con reinicio controlado tras aplicar cambios de conexión.
-- **Identidad visual unificada:** Nueva pantalla de arranque corporativa, cabecera institucional en inicio de sesión, paleta unificada de alto contraste y normalización de iconos y botones en todos los formularios del sistema.
-
-### Exportación y Reportes
-- **Exportación unificada de Carta Gantt e informes en Excel y PDF:** Hojas de resumen, calendario individual y calendario multi-máquina alineadas entre vista previa y exportación, con formato horizontal adaptado, fechas preservadas y encabezados legibles en rangos cortos o extensos.
-- **Exportación a PDF en formato horizontal completo:** Visor e exportador nativo sin dependencias externas adaptado automáticamente al ancho completo de página horizontal para reportes extensos.
-- **Plantillas Excel institucionales:** Homologación de estilos y colores corporativos en todas las plantillas de informes con respaldo libre de Office para equipos sin Excel instalado.
-
-### Correcciones y Estabilización
-- Eliminación del error por exceso de columnas en rangos multi-año de Carta Gantt y soporte para calendarios superiores a 256 columnas en exportaciones Excel/PDF.
-- Eliminación de recortes y superposiciones de iconos/textos en botones y grillas a distintas escalas de pantalla (DPI).
-- Validación segura de entradas numéricas, fechas y selección de filas/celdas en todos los buscadores y formularios.
-- Corrección de carga de detalle en resúmenes de OT, tareas realizadas/pendientes de MP y actualización automática de formularios de Gantt ya abiertos.
-- Optimización de apertura de formularios, carga de árbol jerárquico de activos en un único recorrido y generación ágil de impresión/PDF.
-- Empaquetado autocontenido `.NET 8 LTS` para **Windows (`x64`)** con compilación limpia de 0 errores y 0 advertencias.
+### Novedades y Estabilización
+- Carta Gantt con selección múltiple (`Solo Marcados`), búsqueda directa por `N° MP` / `ID Ciclo` y soporte multi-año (`>1000` columnas diarias).
+- Informes de Mantención Preventiva (individual y varias máquinas), exportación horizontal completa a Excel y PDF sin dependencias externas, y administración granular de usuarios y 21 permisos.

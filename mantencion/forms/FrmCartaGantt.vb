@@ -22,11 +22,66 @@ Public Class FrmCartaGantt
     Private _sincronizandoScroll As Boolean = False
     Private _sincronizandoSeleccion As Boolean = False
     Private _cargandoControles As Boolean = False
+    Private _consultarTareasEnBd As Boolean = True
     Private _escalaDiaPx As Integer = 56
     Private _idNodoContexto As Integer = 1
     Private _fechaBaseDesde As DateTime = DateTime.Today
     Private _fechaBaseHasta As DateTime = DateTime.Today
     Private _ultimoTituloBase As String = "Carta Gantt de Mantención"
+    Private _timerFiltros As Timer
+    Private Shared ReadOnly _fntCeldaGantt As New Font("Segoe UI", 8.0F, FontStyle.Bold)
+    Private Shared ReadOnly _fntEstado As New Font("Segoe UI", 8.5F, FontStyle.Bold)
+    Private Shared ReadOnly _estiloBarraPendiente As New DataGridViewCellStyle() With {
+        .BackColor = Utilitarios.ColorPrimario,
+        .ForeColor = Color.White,
+        .SelectionBackColor = Utilitarios.ColorPrimario,
+        .SelectionForeColor = Color.White
+    }
+    Private Shared ReadOnly _estiloBarraTerminado As New DataGridViewCellStyle() With {
+        .BackColor = Color.FromArgb(21, 128, 61),
+        .ForeColor = Color.White,
+        .SelectionBackColor = Color.FromArgb(21, 128, 61),
+        .SelectionForeColor = Color.White
+    }
+    Private Shared ReadOnly _estiloBarraVencido As New DataGridViewCellStyle() With {
+        .BackColor = Utilitarios.ColorGanttBarra,
+        .ForeColor = Color.White,
+        .SelectionBackColor = Utilitarios.ColorGanttBarra,
+        .SelectionForeColor = Color.White
+    }
+    Private Shared ReadOnly _estiloEstadoPendiente As New DataGridViewCellStyle() With {
+        .Font = _fntEstado,
+        .ForeColor = Utilitarios.ColorPrimario
+    }
+    Private Shared ReadOnly _estiloEstadoTerminado As New DataGridViewCellStyle() With {
+        .Font = _fntEstado,
+        .ForeColor = Color.FromArgb(21, 128, 61)
+    }
+    Private Shared ReadOnly _estiloEstadoVencido As New DataGridViewCellStyle() With {
+        .Font = _fntEstado,
+        .ForeColor = Utilitarios.ColorGanttBarra
+    }
+
+    Private Sub LimpiarCacheTareas()
+        If _cacheTareas.Count = 0 Then Exit Sub
+        Dim dtBound As DataTable = TryCast(dgvTareasCicloDetalle.DataSource, DataTable)
+        dgvTareasCicloDetalle.DataSource = Nothing
+        For Each kv In _cacheTareas
+            If kv.Value IsNot Nothing AndAlso kv.Value IsNot dtBound Then
+                Try
+                    kv.Value.Dispose()
+                Catch
+                End Try
+            End If
+        Next
+        If dtBound IsNot Nothing Then
+            Try
+                dtBound.Dispose()
+            Catch
+            End Try
+        End If
+        _cacheTareas.Clear()
+    End Sub
 
     Private Sub FrmCartaGantt_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
@@ -34,6 +89,11 @@ Public Class FrmCartaGantt
         Dim informes As New Informes()
 
         Try
+            If _timerFiltros Is Nothing Then
+                _timerFiltros = New Timer() With {.Interval = 250}
+                AddHandler _timerFiltros.Tick, AddressOf TimerFiltros_Tick
+            End If
+            Me.CancelButton = btnSalirGantt
             grillaInfoGantt.SuspendLayout()
             grillaGraficoGantt.SuspendLayout()
             Utilitarios.HabilitarDobleBuffer(grillaInfoGantt)
@@ -58,13 +118,7 @@ Public Class FrmCartaGantt
             cmbFiltroEstado.SelectedIndex = 0
             _cargandoControles = False
 
-            If form = "FrmInfMantPrev" Then
-                RecargarDesdeOrigen()
-            ElseIf form = "FrmInfMantPrevCiclosMaq" Then
-                RecargarDesdeOrigen()
-            Else
-                RecargarDesdeOrigen()
-            End If
+            RecargarDesdeOrigen()
 
             AjustarProporcionSplitters()
         Catch ex As Exception
@@ -74,8 +128,16 @@ Public Class FrmCartaGantt
             grillaGraficoGantt.ResumeLayout(False)
             grillaInfoGantt.ResumeLayout(False)
             Me.ResumeLayout(True)
-            Utilitarios.OptimizarMemoria()
         End Try
+    End Sub
+
+    Private Sub FrmCartaGantt_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        LimpiarCacheTareas()
+        If _timerFiltros IsNot Nothing Then
+            _timerFiltros.Stop()
+            _timerFiltros.Dispose()
+            _timerFiltros = Nothing
+        End If
     End Sub
 
     Public Sub RecargarDesdeOrigen()
@@ -175,10 +237,11 @@ Public Class FrmCartaGantt
         End Try
     End Sub
 
-    Public Sub EstablecerDatosGantt(ByVal registros As List(Of RegistroCicloGantt), Optional ByVal idNodoContexto As Integer = 1)
+    Public Sub EstablecerDatosGantt(ByVal registros As List(Of RegistroCicloGantt), Optional ByVal idNodoContexto As Integer = 1, Optional ByVal consultarTareasEnBd As Boolean = True)
         _todosLosCiclos = If(registros IsNot Nothing, registros, New List(Of RegistroCicloGantt)())
         If idNodoContexto > 0 Then _idNodoContexto = idNodoContexto
-        _cacheTareas.Clear()
+        _consultarTareasEnBd = consultarTareasEnBd
+        LimpiarCacheTareas()
 
         _cargandoControles = True
         Try
@@ -301,8 +364,8 @@ Public Class FrmCartaGantt
 
             ' Resguarda rangos extremos para no saturar columnas de DataGridView (máx. 1100 días, priorizando los más recientes)
             Const maxDiasGantt As Integer = 1100
-            If DateDiff(DateInterval.Day, fechaIni, fechaFin) > maxDiasGantt Then
-                fechaIni = fechaFin.AddDays(-maxDiasGantt)
+            If DateDiff(DateInterval.Day, fechaIni, fechaFin) >= maxDiasGantt Then
+                fechaIni = fechaFin.AddDays(-(maxDiasGantt - 1))
             End If
 
             lblDesdeGantt.Text = fechaIni.ToString("dd-MM-yyyy")
@@ -318,8 +381,6 @@ Public Class FrmCartaGantt
             Dim esCulture As New Globalization.CultureInfo("es-CL")
             Dim totalDiasCols As Integer = CInt(DateDiff(DateInterval.Day, fechaIni, fechaFin)) + 1
             Dim colsGantt As New List(Of DataGridViewColumn)(Math.Max(1, totalDiasCols))
-            Dim fntCeldaGantt As New Font("Segoe UI", 8.0F, FontStyle.Bold)
-            Dim fntEstado As New Font("Segoe UI", 8.5F, FontStyle.Bold)
 
             While diaCursor <= fechaFin
                 Dim diaSem As String = ObtenerAbrevDia(diaCursor.DayOfWeek)
@@ -336,7 +397,7 @@ Public Class FrmCartaGantt
                     .SortMode = DataGridViewColumnSortMode.NotSortable
                 }
                 colG.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
-                colG.DefaultCellStyle.Font = fntCeldaGantt
+                colG.DefaultCellStyle.Font = _fntCeldaGantt
 
                 colsGantt.Add(colG)
                 colPorFecha(diaCursor.Date) = colIdx
@@ -376,6 +437,7 @@ Public Class FrmCartaGantt
                 Dim rIdx As Integer = grillaInfoGantt.Rows.Add()
                 Dim rowInfo As DataGridViewRow = grillaInfoGantt.Rows(rIdx)
                 rowInfo.Height = 28
+                rowInfo.Tag = reg
 
                 rowInfo.Cells(0).Value = reg.IdCiclo
                 rowInfo.Cells(1).Value = reg.ItemMaquina
@@ -394,16 +456,9 @@ Public Class FrmCartaGantt
 
                 Dim esTerm As Boolean = String.Equals(reg.Estado, "Terminado", StringComparison.OrdinalIgnoreCase)
                 Dim esVencido As Boolean = (Not esTerm) AndAlso (reg.FechaTermino.Date < hoy)
-                Dim colorBarra As Color = If(esTerm, colorTerminado, If(esVencido, colorVencido, colorPendiente))
+                Dim estiloBarra As DataGridViewCellStyle = If(esTerm, _estiloBarraTerminado, If(esVencido, _estiloBarraVencido, _estiloBarraPendiente))
 
-                rowInfo.Cells(8).Style.Font = fntEstado
-                If esTerm Then
-                    rowInfo.Cells(8).Style.ForeColor = colorTerminado
-                ElseIf esVencido Then
-                    rowInfo.Cells(8).Style.ForeColor = colorVencido
-                Else
-                    rowInfo.Cells(8).Style.ForeColor = Utilitarios.ColorPrimario
-                End If
+                rowInfo.Cells(8).Style = If(esTerm, _estiloEstadoTerminado, If(esVencido, _estiloEstadoVencido, _estiloEstadoPendiente))
 
                 Dim tipTexto As String = String.Format("MP #{0} · Ciclo #{1} ({2}){3}Sección: {4} | Máquina: {5}{3}Inicio: {6:dd-MM-yyyy HH:mm} | Término: {7:dd-MM-yyyy HH:mm} ({8:N1} hrs){3}Obs: {9}",
                                                        reg.IdMant, reg.IdCiclo, reg.Estado, Environment.NewLine,
@@ -415,6 +470,7 @@ Public Class FrmCartaGantt
                 Dim rGrafIdx As Integer = grillaGraficoGantt.Rows.Add()
                 Dim rowGraf As DataGridViewRow = grillaGraficoGantt.Rows(rGrafIdx)
                 rowGraf.Height = 28
+                rowGraf.Tag = reg
 
                 Dim dStart As DateTime = Utilitarios.SafeSqlDateTime(reg.FechaInicio).Date
                 Dim dEnd As DateTime = Utilitarios.SafeSqlDateTime(reg.FechaTermino).Date
@@ -427,10 +483,7 @@ Public Class FrmCartaGantt
                         Dim jBar As Integer
                         If colPorFecha.TryGetValue(dCur, jBar) Then
                             Dim celBar As DataGridViewCell = rowGraf.Cells(jBar)
-                            celBar.Style.BackColor = colorBarra
-                            celBar.Style.ForeColor = Color.White
-                            celBar.Style.SelectionBackColor = colorBarra
-                            celBar.Style.SelectionForeColor = Color.White
+                            celBar.Style = estiloBarra
                             celBar.ToolTipText = tipTexto
                             celBar.Value = String.Empty
                         End If
@@ -510,13 +563,24 @@ Public Class FrmCartaGantt
         dgvTareasCicloDetalle.DataSource = Nothing
     End Sub
 
+    Private Function ObtenerRegistroDeFila(ByVal rowIdx As Integer) As RegistroCicloGantt
+        If rowIdx >= 0 AndAlso rowIdx < grillaInfoGantt.RowCount Then
+            Dim regTag As RegistroCicloGantt = TryCast(grillaInfoGantt.Rows(rowIdx).Tag, RegistroCicloGantt)
+            If regTag IsNot Nothing Then Return regTag
+        End If
+        If rowIdx >= 0 AndAlso rowIdx < _registrosVisibles.Count Then
+            Return _registrosVisibles(rowIdx)
+        End If
+        Return Nothing
+    End Function
+
     Private Sub MostrarDetalleFila(ByVal rowIdx As Integer)
-        If rowIdx < 0 OrElse rowIdx >= _registrosVisibles.Count Then
+        Dim reg As RegistroCicloGantt = ObtenerRegistroDeFila(rowIdx)
+        If reg Is Nothing Then
             LimpiarDetalleInferior()
             Exit Sub
         End If
 
-        Dim reg As RegistroCicloGantt = _registrosVisibles(rowIdx)
         lblDetalleCicloTitulo.Text = String.Format("MP #{0}  ·  Ciclo #{1}  ·  Estado: {2}  ·  Tipo: {3}  |  {4}  /  {5}  |  Del {6:dd-MM-yyyy HH:mm} al {7:dd-MM-yyyy HH:mm} ({8:N1} hrs)",
                                                    reg.IdMant, reg.IdCiclo,
                                                    If(String.IsNullOrWhiteSpace(reg.Estado), "-", reg.Estado),
@@ -526,7 +590,7 @@ Public Class FrmCartaGantt
                                                    reg.FechaInicio, reg.FechaTermino, reg.Duracion)
         lblDetalleObsCompleta.Text = "Observación: " & If(String.IsNullOrWhiteSpace(reg.Observacion), "(Sin observación registrada)", reg.Observacion)
 
-        If reg.IdMant <= 0 OrElse reg.IdCiclo <= 0 Then
+        If Not _consultarTareasEnBd OrElse reg.IdMant <= 0 OrElse reg.IdCiclo <= 0 Then
             dgvTareasCicloDetalle.DataSource = Nothing
             Exit Sub
         End If
@@ -535,13 +599,15 @@ Public Class FrmCartaGantt
         Dim dtTareas As DataTable = Nothing
         If Not _cacheTareas.TryGetValue(key, dtTareas) Then
             Dim mpSvc As New MantPreventiva()
-            Dim ds As New DataSet()
-            mpSvc.CrgTareasCicloMp(reg.IdMant.ToString(), reg.IdCiclo.ToString(), If(reg.IdNodo > 0, reg.IdNodo.ToString(), String.Empty), ds)
-            If ds.Tables.Count > 0 Then
-                dtTareas = ds.Tables(0)
-            Else
-                dtTareas = New DataTable()
-            End If
+            Using ds As New DataSet()
+                mpSvc.CrgTareasCicloMp(reg.IdMant.ToString(), reg.IdCiclo.ToString(), If(reg.IdNodo > 0, reg.IdNodo.ToString(), String.Empty), ds)
+                If ds.Tables.Count > 0 Then
+                    dtTareas = ds.Tables(0)
+                    ds.Tables.Remove(dtTareas)
+                Else
+                    dtTareas = New DataTable()
+                End If
+            End Using
             _cacheTareas(key) = dtTareas
         End If
 
@@ -551,8 +617,9 @@ Public Class FrmCartaGantt
     End Sub
 
     Private Sub EnfocarBarraHorizontalCiclo(ByVal rowIdx As Integer)
-        If rowIdx < 0 OrElse rowIdx >= _registrosVisibles.Count OrElse grillaGraficoGantt.ColumnCount = 0 Then Exit Sub
-        Dim claveCol As String = _registrosVisibles(rowIdx).FechaInicio.ToString("yyyyMMdd")
+        Dim reg As RegistroCicloGantt = ObtenerRegistroDeFila(rowIdx)
+        If reg Is Nothing OrElse grillaGraficoGantt.ColumnCount = 0 Then Exit Sub
+        Dim claveCol As String = reg.FechaInicio.ToString("yyyyMMdd")
         If grillaGraficoGantt.Columns.Contains(claveCol) Then
             Dim cIdx As Integer = grillaGraficoGantt.Columns(claveCol).Index
             If cIdx >= 0 AndAlso cIdx < grillaGraficoGantt.ColumnCount Then
@@ -561,6 +628,50 @@ Public Class FrmCartaGantt
                 Catch
                 End Try
             End If
+        End If
+    End Sub
+
+    Private Sub grillaInfoGantt_Sorted(ByVal sender As Object, ByVal e As EventArgs) Handles grillaInfoGantt.Sorted
+        If grillaInfoGantt.RowCount = 0 OrElse grillaGraficoGantt.RowCount = 0 Then Exit Sub
+        _sincronizandoSeleccion = True
+        _sincronizandoScroll = True
+        grillaGraficoGantt.SuspendLayout()
+        Try
+            Dim mapaGraf As New Dictionary(Of RegistroCicloGantt, DataGridViewRow)(grillaGraficoGantt.RowCount)
+            For Each rGraf As DataGridViewRow In grillaGraficoGantt.Rows
+                Dim regG As RegistroCicloGantt = TryCast(rGraf.Tag, RegistroCicloGantt)
+                If regG IsNot Nothing AndAlso Not mapaGraf.ContainsKey(regG) Then
+                    mapaGraf(regG) = rGraf
+                End If
+            Next
+
+            Dim nuevasFilasGraf As New List(Of DataGridViewRow)(grillaInfoGantt.RowCount)
+            Dim nuevosVisibles As New List(Of RegistroCicloGantt)(grillaInfoGantt.RowCount)
+            For Each rInf As DataGridViewRow In grillaInfoGantt.Rows
+                If rInf.IsNewRow Then Continue For
+                Dim regI As RegistroCicloGantt = TryCast(rInf.Tag, RegistroCicloGantt)
+                If regI IsNot Nothing Then
+                    nuevosVisibles.Add(regI)
+                    Dim rGraf As DataGridViewRow = Nothing
+                    If mapaGraf.TryGetValue(regI, rGraf) Then
+                        nuevasFilasGraf.Add(rGraf)
+                    End If
+                End If
+            Next
+
+            If nuevasFilasGraf.Count = grillaGraficoGantt.RowCount Then
+                grillaGraficoGantt.Rows.Clear()
+                grillaGraficoGantt.Rows.AddRange(nuevasFilasGraf.ToArray())
+                _registrosVisibles = nuevosVisibles
+            End If
+        Finally
+            grillaGraficoGantt.ResumeLayout(False)
+            _sincronizandoScroll = False
+            _sincronizandoSeleccion = False
+        End Try
+
+        If grillaInfoGantt.CurrentRow IsNot Nothing Then
+            SincronizarSeleccionDesdeInfo(grillaInfoGantt.CurrentRow.Index)
         End If
     End Sub
 
@@ -633,19 +744,33 @@ Public Class FrmCartaGantt
         End Try
     End Sub
 
+    Private Sub ReiniciarDebounceFiltros()
+        If _timerFiltros IsNot Nothing Then
+            _timerFiltros.Stop()
+            _timerFiltros.Start()
+        Else
+            AplicarFiltrosYRenderizar()
+        End If
+    End Sub
+
+    Private Sub TimerFiltros_Tick(ByVal sender As Object, ByVal e As EventArgs)
+        If _timerFiltros IsNot Nothing Then _timerFiltros.Stop()
+        AplicarFiltrosYRenderizar()
+    End Sub
+
     Private Sub txtBuscarNumMp_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarNumMp.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub txtBuscarIdCiclo_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarIdCiclo.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub txtBuscarGantt_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarGantt.TextChanged
         If _cargandoControles Then Exit Sub
-        AplicarFiltrosYRenderizar()
+        ReiniciarDebounceFiltros()
     End Sub
 
     Private Sub cmbFiltroEstado_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles cmbFiltroEstado.SelectedIndexChanged

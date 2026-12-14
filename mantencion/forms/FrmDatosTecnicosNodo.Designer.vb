@@ -40,7 +40,7 @@ Partial Class FrmDatosTecnicosNodo
         Me.ToolTip3 = New System.Windows.Forms.ToolTip(Me.components)
         Me.ToolTip4 = New System.Windows.Forms.ToolTip(Me.components)
         Me.Panel2 = New System.Windows.Forms.Panel
-        Me.btnExpotarExcel = New System.Windows.Forms.Button
+        Me.btnExportarExcel = New System.Windows.Forms.Button
         Me.Label3 = New System.Windows.Forms.Label
         Me.btnAgrDatosTecnicos = New System.Windows.Forms.Button
         Me.ToolTip5 = New System.Windows.Forms.ToolTip(Me.components)
@@ -180,7 +180,7 @@ Partial Class FrmDatosTecnicosNodo
         '
         Me.Panel2.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.Panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
-        Me.Panel2.Controls.Add(Me.btnExpotarExcel)
+        Me.Panel2.Controls.Add(Me.btnExportarExcel)
         Me.Panel2.Controls.Add(Me.btnGuardarDatos)
         Me.Panel2.Controls.Add(Me.btnSalirDatos)
         Me.Panel2.Controls.Add(Me.btnBuscarDatoTecnico)
@@ -190,15 +190,15 @@ Partial Class FrmDatosTecnicosNodo
         Me.Panel2.Size = New System.Drawing.Size(184, 49)
         Me.Panel2.TabIndex = 6
         '
-        'btnExpotarExcel
+        'btnExportarExcel
         '
-        Me.btnExpotarExcel.Image = Global.mantencion.My.Resources.Resources.icono_excel1
-        Me.btnExpotarExcel.Location = New System.Drawing.Point(144, 15)
-        Me.btnExpotarExcel.Name = "btnExpotarExcel"
-        Me.btnExpotarExcel.Size = New System.Drawing.Size(29, 29)
-        Me.btnExpotarExcel.TabIndex = 12
-        Me.ToolTip7.SetToolTip(Me.btnExpotarExcel, "Exportar a Excel")
-        Me.btnExpotarExcel.UseVisualStyleBackColor = True
+        Me.btnExportarExcel.Image = Global.mantencion.My.Resources.Resources.icono_excel1
+        Me.btnExportarExcel.Location = New System.Drawing.Point(144, 15)
+        Me.btnExportarExcel.Name = "btnExportarExcel"
+        Me.btnExportarExcel.Size = New System.Drawing.Size(29, 29)
+        Me.btnExportarExcel.TabIndex = 12
+        Me.ToolTip7.SetToolTip(Me.btnExportarExcel, "Exportar a Excel")
+        Me.btnExportarExcel.UseVisualStyleBackColor = True
         '
         'Label3
         '
@@ -259,13 +259,13 @@ Partial Class FrmDatosTecnicosNodo
         Me.Label1.Name = "Label1"
         Me.Label1.Size = New System.Drawing.Size(190, 15)
         Me.Label1.TabIndex = 11
-        Me.Label1.Text = "Filtro de Busqueda Datos Técnicos"
+        Me.Label1.Text = "Filtro de Búsqueda Datos Técnicos"
         '
         'cmbGrupoDatoTecnico
         '
         Me.cmbGrupoDatoTecnico.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList
         Me.cmbGrupoDatoTecnico.FormattingEnabled = True
-        Me.cmbGrupoDatoTecnico.Items.AddRange(New Object() {"Planta", "Seccion", "Maquina", "Modulo", "Item", "Otros"})
+        Me.cmbGrupoDatoTecnico.Items.AddRange(New Object() {"Todos", "Planta", "Seccion", "Maquina", "Modulo", "Item", "Otros"})
         Me.cmbGrupoDatoTecnico.Location = New System.Drawing.Point(294, 35)
         Me.cmbGrupoDatoTecnico.Name = "cmbGrupoDatoTecnico"
         Me.cmbGrupoDatoTecnico.Size = New System.Drawing.Size(121, 21)
@@ -283,12 +283,12 @@ Partial Class FrmDatosTecnicosNodo
         '
         'id_dato_tecnico
         '
-        Me.id_dato_tecnico.HeaderText = "ID_Dato_Tecnico"
+        Me.id_dato_tecnico.HeaderText = "ID Dato Técnico"
         Me.id_dato_tecnico.Name = "id_dato_tecnico"
         '
         'id_modulo
         '
-        Me.id_modulo.HeaderText = "ID_Modulo"
+        Me.id_modulo.HeaderText = "ID Módulo"
         Me.id_modulo.Name = "id_modulo"
         '
         'desc_modulo
@@ -299,7 +299,7 @@ Partial Class FrmDatosTecnicosNodo
         '
         'desc_dato_tecnico
         '
-        Me.desc_dato_tecnico.HeaderText = "Descripcion_Dato_Tecnico"
+        Me.desc_dato_tecnico.HeaderText = "Descripción Dato Técnico"
         Me.desc_dato_tecnico.Name = "desc_dato_tecnico"
         Me.desc_dato_tecnico.Width = 250
         '
@@ -365,7 +365,7 @@ Partial Class FrmDatosTecnicosNodo
     Friend WithEvents grpFiltroDatosTecnicos As System.Windows.Forms.Panel
     Friend WithEvents Label1 As System.Windows.Forms.Label
     Friend WithEvents Label2 As System.Windows.Forms.Label
-    Friend WithEvents btnExpotarExcel As System.Windows.Forms.Button
+    Friend WithEvents btnExportarExcel As System.Windows.Forms.Button
     Friend WithEvents ToolTip7 As System.Windows.Forms.ToolTip
     Friend WithEvents Label4 As System.Windows.Forms.Label
     Friend WithEvents cmbGrupoDatoTecnico As System.Windows.Forms.ComboBox

@@ -6,6 +6,7 @@ Public Class FrmBuscarTareasMp
 
     Private Sub FrmBuscarTareasMp_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Dim nodo As New Nodo
         Dim formato_grid As New FormatoGrillas
@@ -78,8 +79,8 @@ Public Class FrmBuscarTareasMp
                 Else
                     If DST_TAREAS_MP.Tables.Count = 0 Then Exit Sub
                     .DST_TAREAS = DST_TAREAS_MP.Clone
-                    .DST_TAREAS.Tables(0).Columns.Add("tiempo")
-                    .DST_TAREAS.Tables(0).Columns.Add("observacion_ciclo")
+                    .DST_TAREAS.Tables(0).Columns.Add("Tiempo Tarea(Min)")
+                    .DST_TAREAS.Tables(0).Columns.Add("Observación")
 
                     For i = 0 To grillaTareasNodoMp.RowCount - 1
                         If grillaTareasNodoMp.Rows(i).IsNewRow Then Continue For
@@ -114,5 +115,25 @@ Public Class FrmBuscarTareasMp
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Tareas MP (Agregar Tareas)", True, Me)
         End Try
+    End Sub
+
+    Private Sub grillaTareasNodoMp_CurrentCellDirtyStateChanged(ByVal sender As Object, ByVal e As EventArgs) Handles grillaTareasNodoMp.CurrentCellDirtyStateChanged
+        If grillaTareasNodoMp.IsCurrentCellDirty Then
+            grillaTareasNodoMp.CommitEdit(DataGridViewDataErrorContexts.Commit)
+        End If
+    End Sub
+
+    Private Sub FrmBuscarTareasMp_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grillaTareasNodoMp_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grillaTareasNodoMp.KeyDown
+        If e.KeyCode = Keys.Enter Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            btnAgrTareas_Click(btnAgrTareas, EventArgs.Empty)
+        End If
     End Sub
 End Class

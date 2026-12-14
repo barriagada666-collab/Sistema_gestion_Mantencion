@@ -767,7 +767,7 @@ Partial Class FrmPersonal
         '
         Me.btnRefrescarLista.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.btnRefrescarLista.Cursor = System.Windows.Forms.Cursors.Hand
-        Me.btnRefrescarLista.Image = Global.mantencion.My.Resources.Resources.clear
+        Me.btnRefrescarLista.Image = Global.mantencion.My.Resources.Resources.Plan_Ciclos_16x16
         Me.btnRefrescarLista.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btnRefrescarLista.Location = New System.Drawing.Point(1008, 18)
         Me.btnRefrescarLista.Name = "btnRefrescarLista"

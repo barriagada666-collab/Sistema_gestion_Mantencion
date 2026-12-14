@@ -133,7 +133,7 @@ Partial Class FrmPlanificarCiclos
         'btnCancelar
         '
         Me.btnCancelar.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.btnCancelar.Image = Global.mantencion.My.Resources.Resources._16__Delete_
+        Me.btnCancelar.Image = Global.mantencion.My.Resources.Resources._16__Exit_
         Me.btnCancelar.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btnCancelar.Location = New System.Drawing.Point(368, 450)
         Me.btnCancelar.Name = "btnCancelar"

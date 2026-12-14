@@ -1,6 +1,12 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class Personal
+
+    Private Shared Function ValidarPermisoPersonal(ByVal accion As String, ByRef resp As String) As Boolean
+        If Usuario.TienePermisoModulo(Usuario.PermisoPersonal) Then Return True
+        resp = "No posee permisos para " & accion & "."
+        Return False
+    End Function
 
     Private Shared Function ParsearEnteroSeguro(ByVal valor As String, Optional ByVal valorDefecto As Integer = 0) As Integer
         Dim res As Integer
@@ -89,6 +95,7 @@ Public Class Personal
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not ValidarPermisoPersonal("ingresar personal", resp) Then Exit Sub
 
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         Dim dvLimpio As String = If(dv, String.Empty).Trim().ToUpperInvariant()
@@ -169,6 +176,7 @@ Public Class Personal
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not ValidarPermisoPersonal("modificar personal", resp) Then Exit Sub
 
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         Dim dvLimpio As String = If(dv, String.Empty).Trim().ToUpperInvariant()
@@ -260,6 +268,7 @@ Public Class Personal
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        If Not ValidarPermisoPersonal("eliminar personal", resp) Then Exit Sub
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         If String.IsNullOrEmpty(rutLimpio) Then
             resp = "Debe buscar o seleccionar un trabajador antes de eliminar."
@@ -309,6 +318,7 @@ Public Class Personal
     Public Function ActualizarEstadoLote(ByVal ruts As IEnumerable(Of String), ByVal activo As Boolean, ByVal sesion As String, ByRef afectados As Integer, ByRef resp As String) As Boolean
         afectados = 0
         resp = String.Empty
+        If Not ValidarPermisoPersonal("modificar el estado del personal", resp) Then Return False
         Dim listaRuts As List(Of String) = NormalizarListaRuts(ruts)
         If listaRuts.Count = 0 Then
             resp = "Debe marcar al menos un trabajador mediante la casilla 'Sel.'."
@@ -354,6 +364,7 @@ Public Class Personal
     Public Function ReasignarLaboralLote(ByVal ruts As IEnumerable(Of String), ByVal idPlanta As Integer?, ByVal idSeccion As Integer?, ByVal idCargo As Integer?, ByVal sesion As String, ByRef afectados As Integer, ByRef resp As String) As Boolean
         afectados = 0
         resp = String.Empty
+        If Not ValidarPermisoPersonal("reasignar datos laborales del personal", resp) Then Return False
         Dim listaRuts As List(Of String) = NormalizarListaRuts(ruts)
         If listaRuts.Count = 0 Then
             resp = "Debe marcar al menos un trabajador mediante la casilla 'Sel.'."
@@ -410,6 +421,7 @@ Public Class Personal
         eliminados = 0
         omitidosPorHistorial = New List(Of String)()
         resp = String.Empty
+        If Not ValidarPermisoPersonal("eliminar personal", resp) Then Return False
         Dim listaRuts As List(Of String) = NormalizarListaRuts(ruts)
         If listaRuts.Count = 0 Then
             resp = "Debe marcar al menos un trabajador mediante la casilla 'Sel.'."
@@ -561,20 +573,6 @@ Public Class Personal
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal RUT")
-        End Try
-    End Sub
-
-    Public Sub BuscarPersonalMp(ByRef txt_alias As TextBox)
-        If txt_alias Is Nothing Then Exit Sub
-        Try
-            Dim datos As AutoCompleteStringCollection = OT.ObtenerColeccionAutocompletarPersonal()
-            With txt_alias
-                .AutoCompleteMode = AutoCompleteMode.SuggestAppend
-                .AutoCompleteSource = AutoCompleteSource.CustomSource
-                .AutoCompleteCustomSource = datos
-            End With
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal MP")
         End Try
     End Sub
 

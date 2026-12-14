@@ -97,7 +97,7 @@ Partial Class FrmBuscarInsumo
         Me.Grpfiltro.Size = New System.Drawing.Size(181, 43)
         Me.Grpfiltro.TabIndex = 3
         Me.Grpfiltro.TabStop = False
-        Me.Grpfiltro.Text = "Opciones de Busqueda"
+        Me.Grpfiltro.Text = "Opciones de Búsqueda"
         '
         'opcDesc
         '
@@ -120,7 +120,7 @@ Partial Class FrmBuscarInsumo
         Me.opcCodSap.Size = New System.Drawing.Size(84, 19)
         Me.opcCodSap.TabIndex = 0
         Me.opcCodSap.TabStop = True
-        Me.opcCodSap.Text = "Código Sap"
+        Me.opcCodSap.Text = "Código SAP"
         Me.opcCodSap.UseVisualStyleBackColor = True
         '
         'FrmBuscarInsumo

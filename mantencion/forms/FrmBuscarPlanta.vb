@@ -2,6 +2,7 @@ Public Class FrmBuscarPlanta
 
     Private Sub FrmBuscarPlanta_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
+        Me.KeyPreview = True
         Me.SuspendLayout()
         Try
             Dim DS As New DataSet
@@ -29,5 +30,19 @@ Public Class FrmBuscarPlanta
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Planta (Grilla Planta)", True, Me)
         End Try
+    End Sub
+
+    Private Sub FrmBuscarPlanta_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
+    Private Sub grillaPlanta_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles grillaPlanta.KeyDown
+        If e.KeyCode = Keys.Enter AndAlso grillaPlanta.CurrentRow IsNot Nothing Then
+            e.Handled = True
+            e.SuppressKeyPress = True
+            grillaPlanta_CellDoubleClick(grillaPlanta, New DataGridViewCellEventArgs(0, grillaPlanta.CurrentRow.Index))
+        End If
     End Sub
 End Class

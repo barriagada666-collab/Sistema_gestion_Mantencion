@@ -1,6 +1,17 @@
 Public Class Login
 
+    Private Shared ReadOnly _logoLateralCache As Image = My.Resources.Resources.cambiaso_logo_nuevo
+    Private _intentosFallidos As Integer = 0
+    Private _bloqueoHastaUtc As DateTime = DateTime.MinValue
+
     Private Sub OK_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles OK.Click
+        If _bloqueoHastaUtc > DateTime.UtcNow Then
+            Dim segRestantes As Integer = Math.Max(1, CInt(Math.Ceiling((_bloqueoHastaUtc - DateTime.UtcNow).TotalSeconds)))
+            MessageBox.Show(Me, String.Format("Demasiados intentos fallidos. Espere {0} segundo(s) antes de volver a intentar.", segRestantes), "Seguridad de Acceso", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Password.Focus()
+            Exit Sub
+        End If
+
         Dim nombreUsuario As String = User.Text.Trim()
         Dim clave As String = Password.Text
 
@@ -29,6 +40,8 @@ Public Class Login
         End Try
 
         If cod_resp = 1 Then
+            _intentosFallidos = 0
+            _bloqueoHastaUtc = DateTime.MinValue
             usuario.CrgPermisosUsuarioLogin(nombreUsuario, clave, "0")
             If Not Usuario.UsuarioAutenticado Then
                 MessageBox.Show(Me, "No fue posible cargar los permisos del usuario. Revise la conexión SQL.", "Inicio de Sesión", MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -43,6 +56,10 @@ Public Class Login
             ' El error técnico/red ya fue capturado, guardado en disco y explicado al usuario por RegistroErrores.
             Password.Focus()
         Else
+            _intentosFallidos += 1
+            If _intentosFallidos >= 5 Then
+                _bloqueoHastaUtc = DateTime.UtcNow.AddSeconds(15)
+            End If
             Dim msgValidacion As String = If(String.IsNullOrWhiteSpace(resp), "Usuario o contraseña incorrectos.", resp)
             MessageBox.Show(Me, msgValidacion, "Validación de Acceso", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Password.Text = ""
@@ -110,7 +127,7 @@ Public Class Login
         End Using
 
         Try
-            Dim logo As Image = My.Resources.Resources.cambiaso_logo_nuevo
+            Dim logo As Image = _logoLateralCache
             If logo IsNot Nothing AndAlso logo.Height > 0 Then
                 Dim maxW As Integer = cardW - 18
                 Dim maxH As Integer = cardH - 14

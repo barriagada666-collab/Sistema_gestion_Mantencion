@@ -358,7 +358,7 @@ Public Class FormatoGrillas
         End Try
     End Sub
 
-    Public Sub grillaDatosTecnicos(ByVal grilla As DataGridView)
+    Public Sub grillaDatosTecnicos(ByVal grilla As DataGridView, Optional ByVal nivelExplicito As Integer = -1)
         If grilla Is Nothing Then Exit Sub
         AplicarEstiloModerno(grilla)
 
@@ -366,7 +366,7 @@ Public Class FormatoGrillas
         Try
             Select Case grilla.Name
                 Case "grillaDatosTecnicosNodo"
-                    AplicarColumnasDatosTecnicos(grilla, FrmDatosTecnicosNodo.nivel)
+                    AplicarColumnasDatosTecnicos(grilla, If(nivelExplicito >= 0, nivelExplicito, FrmDatosTecnicosNodo.nivel))
 
                 Case "grillaDatosTecnicos"
                     If FrmBuscarDatosTecnicos.nombre_form = "FrmDatosTecnicos" Then
@@ -382,7 +382,7 @@ Public Class FormatoGrillas
                     End If
 
                 Case "grillaDatosTecnicosAsoc"
-                    AplicarColumnasDatosTecnicos(grilla, FrmVerDatosTecnicos.nivel)
+                    AplicarColumnasDatosTecnicos(grilla, If(nivelExplicito >= 0, nivelExplicito, FrmVerDatosTecnicos.nivel))
             End Select
         Finally
             grilla.ResumeLayout(False)

@@ -170,7 +170,7 @@ Partial Class FrmInfMantPrevCiclosMaq
         Me.btnExpGantt.Name = "btnExpGantt"
         Me.btnExpGantt.Size = New System.Drawing.Size(30, 30)
         Me.btnExpGantt.TabIndex = 9
-        Me.ToolTip2.SetToolTip(Me.btnExpGantt, "Reporte Y Gráfico Gantt")
+        Me.ToolTip2.SetToolTip(Me.btnExpGantt, "Reporte y Gráfico Gantt")
         Me.btnExpGantt.UseVisualStyleBackColor = True
         '
         'Panel1

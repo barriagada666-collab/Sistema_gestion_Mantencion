@@ -1,4 +1,4 @@
-Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 Public Class FrmInfMantPrev
     Public id_nodo_select As String = ""
     Public nombre_nodo_select As String = ""
@@ -7,7 +7,9 @@ Public Class FrmInfMantPrev
     Private _cargandoFiltros As Boolean = False
     Private _buscando As Boolean = False
     Private _ultimoIdMpCargado As String = ""
-    Friend WithEvents chkSoloCicloGantt As CheckBox
+    Friend chkSoloCicloGantt As CheckBox
+    Private _timerBuscarNodo As Timer
+    Private _timerSelMp As Timer
 
     Private Sub FrmInfMantPrev_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         Me.DoubleBuffered = True
@@ -18,12 +20,21 @@ Public Class FrmInfMantPrev
         Dim nodoRaiz As New TreeNode
 
         Try
+            If _timerBuscarNodo Is Nothing Then
+                _timerBuscarNodo = New Timer() With {.Interval = 250}
+                AddHandler _timerBuscarNodo.Tick, AddressOf TimerBuscarNodo_Tick
+            End If
+            If _timerSelMp Is Nothing Then
+                _timerSelMp = New Timer() With {.Interval = 250}
+                AddHandler _timerSelMp.Tick, AddressOf TimerSelMp_Tick
+            End If
+
             If chkSoloCicloGantt Is Nothing Then
                 chkSoloCicloGantt = New CheckBox() With {
                     .Name = "chkSoloCicloGantt",
                     .Text = "Solo ciclo selecc.",
                     .AutoSize = True,
-                    .Font = New Font("Calibri", 9.25!, FontStyle.Bold),
+                    .Font = Utilitarios.ObtenerFuenteCache("Calibri", 9.25!, FontStyle.Bold),
                     .Location = New Point(Math.Max(480, GrpFiltroInf.ClientSize.Width - 265), 84),
                     .Anchor = AnchorStyles.Top Or AnchorStyles.Right,
                     .Cursor = Cursors.Hand
@@ -32,9 +43,11 @@ Public Class FrmInfMantPrev
                 ToolTip2.SetToolTip(chkSoloCicloGantt, "Si está marcado, la Carta Gantt se genera únicamente para el ciclo seleccionado")
             End If
 
+            ToolTip2.SetToolTip(btnGantt, "Generar Carta Gantt")
+
             Arbol2.BeginUpdate()
             nodoRaiz.Name = "1"
-            nodoRaiz.Text = "Cambiaso Hnos S.A."
+            nodoRaiz.Text = "Cambiaso Hnos. S.A.C."
             nd.CRG_NODO_HIJO(nodoRaiz)
             Arbol2.Nodes.Add(nodoRaiz)
             CmbTipoMp.DropDownStyle = ComboBoxStyle.DropDownList
@@ -42,7 +55,7 @@ Public Class FrmInfMantPrev
             If CmbTipoMp.Items.Count > 0 Then
                 CmbTipoMp.SelectedIndex = 0
             End If
-            Utilitarios.InicializarRangoMesActual(f_ini_inf_mp, f_fin_inf_mp)
+            Utilitarios.InicializarRangoPorDefecto(f_ini_inf_mp, f_fin_inf_mp)
             opcFechas.Checked = True
             ActualizarVisibilidadFiltros()
             Utilitarios.AplicarTemaModerno(Me)
@@ -164,12 +177,17 @@ Public Class FrmInfMantPrev
         btnGantt.Enabled = False
     End Sub
 
+    Private Shared Sub VincularPrimeraTablaYDesacoplar(ByVal dst As DataSet, ByVal grilla As DataGridView, ByVal formatear As Action(Of DataGridView))
+        If dst Is Nothing OrElse dst.Tables.Count = 0 OrElse grilla Is Nothing Then Exit Sub
+        Dim dt As DataTable = dst.Tables(0)
+        dst.Tables.Remove(dt)
+        grilla.DataSource = dt
+        If formatear IsNot Nothing Then formatear(grilla)
+        Utilitarios.AjustarColumnasGrilla(grilla)
+    End Sub
+
     Private Sub CargarGrillaMantenciones(ByVal dst As DataSet, ByVal formatoGrid As FormatoGrillas)
-        If dst IsNot Nothing AndAlso dst.Tables.Count > 0 Then
-            grillaInfMant.DataSource = dst.Tables(0)
-            formatoGrid.grillasMp(grillaInfMant)
-            Utilitarios.AjustarColumnasGrilla(grillaInfMant)
-        End If
+        VincularPrimeraTablaYDesacoplar(dst, grillaInfMant, Sub(g) formatoGrid.grillasMp(g))
 
         If grillaInfMant.RowCount > 0 Then
             grillaInfMant.ClearSelection()
@@ -197,28 +215,27 @@ Public Class FrmInfMantPrev
 
         Dim mant_prev As New MantPreventiva
         Dim formato_grid As New FormatoGrillas
-        Dim DST As New DataSet
         grillaDetalleCicloMp.SuspendLayout()
         Try
-            If opcFechas.Checked Then
-                mant_prev.InfCicloMpPorRango(idMpStr, f_ini_inf_mp.Value, f_fin_inf_mp.Value, DST)
-                If DST.Tables.Count = 0 OrElse DST.Tables(0).Rows.Count = 0 Then
-                    DST.Clear()
-                    DST.Tables.Clear()
+            Using DST As New DataSet()
+                If opcFechas.Checked Then
+                    mant_prev.InfCicloMpPorRango(idMpStr, f_ini_inf_mp.Value, f_fin_inf_mp.Value, DST)
+                Else
                     mant_prev.InfCicloMp(idMpStr, DST)
                 End If
-            Else
-                mant_prev.InfCicloMp(idMpStr, DST)
-            End If
-            Utilitarios.QuitarColumnaSeleccionGantt(grillaDetalleCicloMp)
-            If DST.Tables.Count > 0 Then
-                grillaDetalleCicloMp.DataSource = DST.Tables(0)
-                formato_grid.grillasMp(grillaDetalleCicloMp)
-                Utilitarios.AjustarColumnasGrilla(grillaDetalleCicloMp)
-                Utilitarios.AsegurarColumnaSeleccionGantt(grillaDetalleCicloMp)
-            Else
-                grillaDetalleCicloMp.DataSource = Nothing
-            End If
+                Utilitarios.QuitarColumnaSeleccionGantt(grillaDetalleCicloMp)
+                If DST.Tables.Count > 0 AndAlso DST.Tables(0).Rows.Count > 0 Then
+                    Dim dtCiclo As DataTable = DST.Tables(0)
+                    DST.Tables.Remove(dtCiclo)
+                    grillaDetalleCicloMp.DataSource = dtCiclo
+                    formato_grid.grillasMp(grillaDetalleCicloMp)
+                    Utilitarios.AjustarColumnasGrilla(grillaDetalleCicloMp)
+                    Utilitarios.AsegurarColumnaSeleccionGantt(grillaDetalleCicloMp)
+                Else
+                    grillaDetalleCicloMp.DataSource = Nothing
+                    LimpiarDetalleCiclo()
+                End If
+            End Using
             btnGantt.Enabled = (grillaDetalleCicloMp.RowCount > 0)
         Finally
             grillaDetalleCicloMp.ResumeLayout(False)
@@ -241,7 +258,6 @@ Public Class FrmInfMantPrev
 
         Dim mant_prev As New MantPreventiva
         Dim formato_grid As New FormatoGrillas
-        Dim DST As New DataSet
         Dim utilitario As New Utilitarios
 
         _buscando = True
@@ -250,50 +266,54 @@ Public Class FrmInfMantPrev
         grillaDetalleCicloMp.SuspendLayout()
         grillaTareasInfMp.SuspendLayout()
         grillaTareasPendInfMp.SuspendLayout()
-        Try
-            LimpiarGrillasResultados()
+        Using DST As New DataSet()
+            Try
+                LimpiarGrillasResultados()
 
-            If opcFechas.Checked Then
-                mant_prev.InfMpFechas(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 1, DST)
-                CargarGrillaMantenciones(DST, formato_grid)
-            ElseIf opcTipoMp.Checked Then
-                mant_prev.InfMpTipoMp(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 2, DST)
-                CargarGrillaMantenciones(DST, formato_grid)
-            ElseIf opcTodos.Checked Then
-                mant_prev.InfMpTodos(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 3, DST)
-                CargarGrillaMantenciones(DST, formato_grid)
-            ElseIf OpcTareasOk.Checked Then
-                mant_prev.InfSoloTareasMp("1", id_nodo_select, DST)
-                If DST.Tables.Count > 0 Then
-                    grillaTareasInfMp.DataSource = DST.Tables(0)
-                    formato_grid.grillasMp(grillaTareasInfMp)
-                    Utilitarios.AjustarColumnasGrilla(grillaTareasInfMp)
+                If opcFechas.Checked Then
+                    mant_prev.InfMpFechas(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 1, DST)
+                    CargarGrillaMantenciones(DST, formato_grid)
+                ElseIf opcTipoMp.Checked Then
+                    mant_prev.InfMpTipoMp(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 2, DST)
+                    CargarGrillaMantenciones(DST, formato_grid)
+                ElseIf opcTodos.Checked Then
+                    mant_prev.InfMpTodos(id_nodo_select, f_ini_inf_mp.Value, f_fin_inf_mp.Value, CmbTipoMp.Text, 3, DST)
+                    CargarGrillaMantenciones(DST, formato_grid)
+                ElseIf OpcTareasOk.Checked Then
+                    mant_prev.InfSoloTareasMp("1", id_nodo_select, DST)
+                    VincularPrimeraTablaYDesacoplar(DST, grillaTareasInfMp, Sub(g) formato_grid.grillasMp(g))
+                    TabDetalleCicloMp.SelectedTab = TabDetalleCicloMp.TabPages(0)
+                ElseIf OpcTareasPend.Checked Then
+                    mant_prev.InfSoloTareasMp("2", id_nodo_select, DST)
+                    VincularPrimeraTablaYDesacoplar(DST, grillaTareasPendInfMp, Sub(g)
+                                                                                   formato_grid.grillasMp(g)
+                                                                                   utilitario.numero_fila_grilla(g)
+                                                                               End Sub)
+                    TabDetalleCicloMp.SelectedTab = TabDetalleCicloMp.TabPages(1)
                 End If
-                TabDetalleCicloMp.SelectedTab = TabDetalleCicloMp.TabPages(0)
-            ElseIf OpcTareasPend.Checked Then
-                mant_prev.InfSoloTareasMp("2", id_nodo_select, DST)
-                If DST.Tables.Count > 0 Then
-                    grillaTareasPendInfMp.DataSource = DST.Tables(0)
-                    formato_grid.grillasMp(grillaTareasPendInfMp)
-                    utilitario.numero_fila_grilla(grillaTareasPendInfMp)
-                    Utilitarios.AjustarColumnasGrilla(grillaTareasPendInfMp)
-                End If
-                TabDetalleCicloMp.SelectedTab = TabDetalleCicloMp.TabPages(1)
-            End If
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Informe Mantención Preventiva (Buscar MP)", True, Me)
-        Finally
-            grillaTareasPendInfMp.ResumeLayout(False)
-            grillaTareasInfMp.ResumeLayout(False)
-            grillaDetalleCicloMp.ResumeLayout(False)
-            grillaInfMant.ResumeLayout(False)
-            Cursor = Cursors.Default
-            _buscando = False
-            Utilitarios.OptimizarMemoria()
-        End Try
+            Catch ex As Exception
+                RegistroErrores.MostrarYRegistrar(ex, "Informe Mantención Preventiva (Buscar MP)", True, Me)
+            Finally
+                grillaTareasPendInfMp.ResumeLayout(False)
+                grillaTareasInfMp.ResumeLayout(False)
+                grillaDetalleCicloMp.ResumeLayout(False)
+                grillaInfMant.ResumeLayout(False)
+                Cursor = Cursors.Default
+                _buscando = False
+            End Try
+        End Using
     End Sub
 
     Private Sub grillaInfMant_SelectionChanged(ByVal sender As Object, ByVal e As System.EventArgs) Handles grillaInfMant.SelectionChanged
+        If _buscando OrElse _cargandoFiltros OrElse grillaInfMant.CurrentRow Is Nothing Then Exit Sub
+        If _timerSelMp IsNot Nothing Then
+            _timerSelMp.Stop()
+            _timerSelMp.Start()
+        End If
+    End Sub
+
+    Private Sub TimerSelMp_Tick(ByVal sender As Object, ByVal e As EventArgs)
+        If _timerSelMp IsNot Nothing Then _timerSelMp.Stop()
         If _buscando OrElse _cargandoFiltros OrElse grillaInfMant.CurrentRow Is Nothing Then Exit Sub
         Dim valIdMp As Object = grillaInfMant.CurrentRow.Cells(0).Value
         If valIdMp Is Nothing OrElse IsDBNull(valIdMp) Then Exit Sub
@@ -317,58 +337,34 @@ Public Class FrmInfMantPrev
     Private Sub grillaDetalleCicloMp_CellDoubleClick(ByVal sender As Object, ByVal e As System.Windows.Forms.DataGridViewCellEventArgs) Handles grillaDetalleCicloMp.CellDoubleClick
         Dim mant_prev As New MantPreventiva
         Dim formato_grid As New FormatoGrillas
-        Dim DST2 As New DataSet
-        Dim DST3 As New DataSet
-        Dim DST4 As New DataSet
-        Dim DST5 As New DataSet
-        Try
-            If e.RowIndex < 0 OrElse grillaDetalleCicloMp.Rows(e.RowIndex).IsNewRow Then Exit Sub
-            If e.ColumnIndex >= 0 AndAlso grillaDetalleCicloMp.Columns(e.ColumnIndex).Name = "colSelGantt" Then Exit Sub
-            Dim filaMp As DataGridViewRow = If(grillaInfMant.CurrentRow, If(grillaInfMant.SelectedRows.Count > 0, grillaInfMant.SelectedRows(0), Nothing))
-            If filaMp Is Nothing Then Exit Sub
-            Dim idMpObj As Object = filaMp.Cells(0).Value
-            Dim idCicloObj As Object = grillaDetalleCicloMp.Rows(e.RowIndex).Cells(0).Value
-            If idMpObj Is Nothing OrElse IsDBNull(idMpObj) OrElse idCicloObj Is Nothing OrElse IsDBNull(idCicloObj) Then Exit Sub
-            Dim idMpStr As String = idMpObj.ToString()
-            Dim idCicloStr As String = idCicloObj.ToString()
+        Using DST2 As New DataSet(), DST3 As New DataSet(), DST4 As New DataSet(), DST5 As New DataSet()
+            Try
+                If e.RowIndex < 0 OrElse grillaDetalleCicloMp.Rows(e.RowIndex).IsNewRow Then Exit Sub
+                If e.ColumnIndex >= 0 AndAlso grillaDetalleCicloMp.Columns(e.ColumnIndex).Name = "colSelGantt" Then Exit Sub
+                Dim filaMp As DataGridViewRow = If(grillaInfMant.CurrentRow, If(grillaInfMant.SelectedRows.Count > 0, grillaInfMant.SelectedRows(0), Nothing))
+                If filaMp Is Nothing Then Exit Sub
+                Dim idMpObj As Object = filaMp.Cells(0).Value
+                Dim idCicloObj As Object = grillaDetalleCicloMp.Rows(e.RowIndex).Cells(0).Value
+                If idMpObj Is Nothing OrElse IsDBNull(idMpObj) OrElse idCicloObj Is Nothing OrElse IsDBNull(idCicloObj) Then Exit Sub
+                Dim idMpStr As String = idMpObj.ToString()
+                Dim idCicloStr As String = idCicloObj.ToString()
 
-            TabDetalleCicloMp.SuspendLayout()
-            mant_prev.InfTareasCicloMp(idMpStr, idCicloStr, id_nodo_select, DST2)
-            mant_prev.InfTareasPendCicloMp(idMpStr, idCicloStr, id_nodo_select, DST5)
-            mant_prev.InfPersonalCicloMp(idMpStr, idCicloStr, DST3)
-            mant_prev.InfInsumosCicloMp(idMpStr, idCicloStr, DST4)
+                TabDetalleCicloMp.SuspendLayout()
+                mant_prev.InfTareasCicloMp(idMpStr, idCicloStr, id_nodo_select, DST2)
+                mant_prev.InfTareasPendCicloMp(idMpStr, idCicloStr, id_nodo_select, DST5)
+                mant_prev.InfPersonalCicloMp(idMpStr, idCicloStr, DST3)
+                mant_prev.InfInsumosCicloMp(idMpStr, idCicloStr, DST4)
 
-            If DST2.Tables.Count > 0 Then
-                grillaTareasInfMp.DataSource = DST2.Tables(0)
-                formato_grid.grillasMp(grillaTareasInfMp)
-                Utilitarios.AjustarColumnasGrilla(grillaTareasInfMp)
-            End If
-
-            If DST3.Tables.Count > 0 Then
-                grillaPersonalInfMp.DataSource = DST3.Tables(0)
-                formato_grid.grillasMp(grillaPersonalInfMp)
-                Utilitarios.AjustarColumnasGrilla(grillaPersonalInfMp)
-            End If
-
-            If DST4.Tables.Count > 0 Then
-                grillaInsumosInfMp.DataSource = DST4.Tables(0)
-                formato_grid.grillasMp(grillaInsumosInfMp)
-                Utilitarios.AjustarColumnasGrilla(grillaInsumosInfMp)
-            End If
-
-            If DST5.Tables.Count > 0 Then
-                grillaTareasPendInfMp.DataSource = DST5.Tables(0)
-                formato_grid.grillasMp(grillaTareasPendInfMp)
-                Utilitarios.AjustarColumnasGrilla(grillaTareasPendInfMp)
-            End If
-
-        Catch ex As Exception
-            RegistroErrores.MostrarYRegistrar(ex, "Informe Mantención Preventiva (Grilla Detalle Ciclo MP)", True, Me)
-        Finally
-            TabDetalleCicloMp.ResumeLayout(False)
-            Utilitarios.OptimizarMemoria()
-        End Try
-
+                VincularPrimeraTablaYDesacoplar(DST2, grillaTareasInfMp, Sub(g) formato_grid.grillasMp(g))
+                VincularPrimeraTablaYDesacoplar(DST3, grillaPersonalInfMp, Sub(g) formato_grid.grillasMp(g))
+                VincularPrimeraTablaYDesacoplar(DST4, grillaInsumosInfMp, Sub(g) formato_grid.grillasMp(g))
+                VincularPrimeraTablaYDesacoplar(DST5, grillaTareasPendInfMp, Sub(g) formato_grid.grillasMp(g))
+            Catch ex As Exception
+                RegistroErrores.MostrarYRegistrar(ex, "Informe Mantención Preventiva (Grilla Detalle Ciclo MP)", True, Me)
+            Finally
+                TabDetalleCicloMp.ResumeLayout(False)
+            End Try
+        End Using
     End Sub
 
     Private Sub btnSalirInfMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnSalirInfMp.Click
@@ -407,7 +403,7 @@ Public Class FrmInfMantPrev
 
     Private Sub btnGantt_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGantt.Click
         If grillaDetalleCicloMp.RowCount = 0 Then
-            MsgBox("Debe desplegar una mantencion y los ciclos para generar la carta gantt", MsgBoxStyle.Exclamation, "Validación")
+            MsgBox("Debe desplegar una mantención y los ciclos para generar la Carta Gantt.", MsgBoxStyle.Exclamation, "Validación")
         Else
             FrmCartaGantt.form = Me.Name
             FrmCartaGantt.item_gantt = nombre_nodo_select
@@ -446,6 +442,7 @@ Public Class FrmInfMantPrev
 
     Private Sub txtBuscarNodo_KeyUp(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles txtBuscarNodo.KeyUp
         If e.KeyCode = Keys.Enter Then e.SuppressKeyPress = True
+        If _timerBuscarNodo IsNot Nothing Then _timerBuscarNodo.Stop()
         Dim nodo As New Nodo
         nodo.BuscarYSeleccionarNodoArbol(Arbol2, txtBuscarNodo, e, id_nodo_select, nodo_anterior, 2)
         If Arbol2.SelectedNode IsNot Nothing Then
@@ -454,6 +451,15 @@ Public Class FrmInfMantPrev
     End Sub
 
     Private Sub txtBuscarNodo_TextChanged(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles txtBuscarNodo.TextChanged
+        If _cargandoFiltros Then Exit Sub
+        If _timerBuscarNodo IsNot Nothing Then
+            _timerBuscarNodo.Stop()
+            _timerBuscarNodo.Start()
+        End If
+    End Sub
+
+    Private Sub TimerBuscarNodo_Tick(ByVal sender As Object, ByVal e As EventArgs)
+        If _timerBuscarNodo IsNot Nothing Then _timerBuscarNodo.Stop()
         Dim nodo As New Nodo
         nodo.BuscarYSeleccionarNodoArbol(Arbol2, txtBuscarNodo, Nothing, id_nodo_select, nodo_anterior, 2)
         If Arbol2.SelectedNode IsNot Nothing Then
@@ -462,8 +468,32 @@ Public Class FrmInfMantPrev
     End Sub
 
     Private Sub btn_Limpiar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_Limpiar.Click
-        LimpiarGrillasResultados()
-        nombre_nodo_select = ""
-        Utilitarios.InicializarRangoPorDefecto(f_ini_inf_mp, f_fin_inf_mp)
+        _cargandoFiltros = True
+        Try
+            If _timerBuscarNodo IsNot Nothing Then _timerBuscarNodo.Stop()
+            If _timerSelMp IsNot Nothing Then _timerSelMp.Stop()
+            LimpiarGrillasResultados()
+            id_nodo_select = String.Empty
+            nombre_nodo_select = String.Empty
+            Arbol2.SelectedNode = Nothing
+            Nodo.LimpiarResaltadoNodos(Arbol2.Nodes)
+            txtBuscarNodo.Clear()
+            Utilitarios.InicializarRangoPorDefecto(f_ini_inf_mp, f_fin_inf_mp)
+        Finally
+            _cargandoFiltros = False
+        End Try
+    End Sub
+
+    Private Sub FrmInfMantPrev_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _timerBuscarNodo IsNot Nothing Then
+            _timerBuscarNodo.Stop()
+            _timerBuscarNodo.Dispose()
+            _timerBuscarNodo = Nothing
+        End If
+        If _timerSelMp IsNot Nothing Then
+            _timerSelMp.Stop()
+            _timerSelMp.Dispose()
+            _timerSelMp = Nothing
+        End If
     End Sub
 End Class

@@ -487,7 +487,7 @@ Partial Class FrmAdminNodos
         '
         Me.chkModPadre.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.chkModPadre.AutoSize = True
-        Me.chkModPadre.Location = New System.Drawing.Point(529, 152)
+        Me.chkModPadre.Location = New System.Drawing.Point(504, 149)
         Me.chkModPadre.Name = "chkModPadre"
         Me.chkModPadre.Size = New System.Drawing.Size(122, 17)
         Me.chkModPadre.TabIndex = 5

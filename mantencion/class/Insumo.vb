@@ -1,4 +1,4 @@
-﻿Imports System.Data.SqlClient
+﻿Imports Microsoft.Data.SqlClient
 
 Public Class Insumo
     Public Sub CrgInsumosMp(ByRef DS As DataSet)

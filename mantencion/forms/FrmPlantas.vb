@@ -1,6 +1,14 @@
 Public Class FrmPlantas
 
+    Private Function TienePermisoEscrituraCatalogo() As Boolean
+        Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
+    End Function
+
     Private Sub btnIngPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngPlanta.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para ingresar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         Dim planta As New Planta
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
@@ -21,6 +29,10 @@ Public Class FrmPlantas
     End Sub
 
     Private Sub btnActPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnActPlanta.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para actualizar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(txtCodPlanta.Text) OrElse String.IsNullOrWhiteSpace(txtNomPlanta.Text) Then
             MessageBox.Show(Me, "Debe ingresar el código y nombre de la planta antes de actualizar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             txtCodPlanta.Focus()
@@ -34,7 +46,7 @@ Public Class FrmPlantas
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
 
-        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), cod_resp, resp)
+        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
 
         If cod_resp = 1 Then
             MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -45,6 +57,10 @@ Public Class FrmPlantas
     End Sub
 
     Private Sub btnDelPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnDelPlanta.Click
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para eliminar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
         If String.IsNullOrWhiteSpace(txtCodPlanta.Text) Then
             MessageBox.Show(Me, "Debe seleccionar o ingresar el código de planta antes de eliminar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             txtCodPlanta.Focus()
@@ -78,6 +94,11 @@ Public Class FrmPlantas
     End Sub
 
     Private Sub FrmPlantas_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para administrar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try

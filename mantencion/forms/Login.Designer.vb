@@ -14,12 +14,6 @@ Partial Class Login
             MyBase.Dispose(disposing)
         End Try
     End Sub
-    Friend WithEvents UsernameLabel As System.Windows.Forms.Label
-    Friend WithEvents PasswordLabel As System.Windows.Forms.Label
-    Friend WithEvents User As System.Windows.Forms.TextBox
-    Friend WithEvents Password As System.Windows.Forms.TextBox
-    Friend WithEvents OK As System.Windows.Forms.Button
-    Friend WithEvents Cancel As System.Windows.Forms.Button
 
     'Requerido por el Diseñador de Windows Forms
     Private components As System.ComponentModel.IContainer
@@ -44,7 +38,7 @@ Partial Class Login
         Me.pnlLateral.Dock = System.Windows.Forms.DockStyle.Left
         Me.pnlLateral.Location = New System.Drawing.Point(0, 0)
         Me.pnlLateral.Name = "pnlLateral"
-        Me.pnlLateral.Size = New System.Drawing.Size(148, 196)
+        Me.pnlLateral.Size = New System.Drawing.Size(148, 178)
         Me.pnlLateral.TabIndex = 6
         '
         'UsernameLabel
@@ -52,9 +46,9 @@ Partial Class Login
         Me.UsernameLabel.BackColor = System.Drawing.Color.Transparent
         Me.UsernameLabel.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.UsernameLabel.ForeColor = System.Drawing.Color.FromArgb(15, 45, 68)
-        Me.UsernameLabel.Location = New System.Drawing.Point(168, 22)
+        Me.UsernameLabel.Location = New System.Drawing.Point(168, 16)
         Me.UsernameLabel.Name = "UsernameLabel"
-        Me.UsernameLabel.Size = New System.Drawing.Size(214, 20)
+        Me.UsernameLabel.Size = New System.Drawing.Size(240, 20)
         Me.UsernameLabel.TabIndex = 0
         Me.UsernameLabel.Text = "&Usuario"
         Me.UsernameLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
@@ -64,44 +58,44 @@ Partial Class Login
         Me.PasswordLabel.BackColor = System.Drawing.Color.Transparent
         Me.PasswordLabel.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.PasswordLabel.ForeColor = System.Drawing.Color.FromArgb(15, 45, 68)
-        Me.PasswordLabel.Location = New System.Drawing.Point(168, 78)
+        Me.PasswordLabel.Location = New System.Drawing.Point(168, 66)
         Me.PasswordLabel.Name = "PasswordLabel"
-        Me.PasswordLabel.Size = New System.Drawing.Size(214, 20)
+        Me.PasswordLabel.Size = New System.Drawing.Size(240, 20)
         Me.PasswordLabel.TabIndex = 2
         Me.PasswordLabel.Text = "&Contraseña"
         Me.PasswordLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'User
         '
-        Me.User.Location = New System.Drawing.Point(170, 44)
+        Me.User.Location = New System.Drawing.Point(170, 36)
         Me.User.Name = "User"
-        Me.User.Size = New System.Drawing.Size(212, 24)
+        Me.User.Size = New System.Drawing.Size(238, 24)
         Me.User.TabIndex = 1
         '
         'Password
         '
-        Me.Password.Location = New System.Drawing.Point(170, 100)
+        Me.Password.Location = New System.Drawing.Point(170, 86)
         Me.Password.Name = "Password"
         Me.Password.PasswordChar = Global.Microsoft.VisualBasic.ChrW(42)
-        Me.Password.Size = New System.Drawing.Size(212, 24)
+        Me.Password.Size = New System.Drawing.Size(238, 24)
         Me.Password.TabIndex = 3
         '
         'OK
         '
-        Me.OK.Image = Global.mantencion.My.Resources.Resources.guardar_16x16
-        Me.OK.Location = New System.Drawing.Point(186, 150)
+        Me.OK.Image = Global.mantencion.My.Resources.Resources.icono_usuarios
+        Me.OK.Location = New System.Drawing.Point(170, 128)
         Me.OK.Name = "OK"
-        Me.OK.Size = New System.Drawing.Size(96, 30)
+        Me.OK.Size = New System.Drawing.Size(114, 30)
         Me.OK.TabIndex = 4
-        Me.OK.Text = "&Aceptar"
+        Me.OK.Text = "&Ingresar"
         '
         'Cancel
         '
         Me.Cancel.DialogResult = System.Windows.Forms.DialogResult.Cancel
         Me.Cancel.Image = Global.mantencion.My.Resources.Resources._16__Exit_
-        Me.Cancel.Location = New System.Drawing.Point(288, 150)
+        Me.Cancel.Location = New System.Drawing.Point(294, 128)
         Me.Cancel.Name = "Cancel"
-        Me.Cancel.Size = New System.Drawing.Size(96, 30)
+        Me.Cancel.Size = New System.Drawing.Size(114, 30)
         Me.Cancel.TabIndex = 5
         Me.Cancel.Text = "&Cancelar"
         '
@@ -112,7 +106,7 @@ Partial Class Login
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
         Me.BackColor = System.Drawing.Color.FromArgb(242, 246, 246)
         Me.CancelButton = Me.Cancel
-        Me.ClientSize = New System.Drawing.Size(404, 196)
+        Me.ClientSize = New System.Drawing.Size(428, 178)
         Me.Controls.Add(Me.Cancel)
         Me.Controls.Add(Me.OK)
         Me.Controls.Add(Me.Password)
@@ -131,6 +125,12 @@ Partial Class Login
         Me.PerformLayout()
 
     End Sub
+    Friend WithEvents UsernameLabel As System.Windows.Forms.Label
+    Friend WithEvents PasswordLabel As System.Windows.Forms.Label
+    Friend WithEvents User As System.Windows.Forms.TextBox
+    Friend WithEvents Password As System.Windows.Forms.TextBox
+    Friend WithEvents OK As System.Windows.Forms.Button
+    Friend WithEvents Cancel As System.Windows.Forms.Button
     Friend WithEvents pnlLateral As System.Windows.Forms.Panel
 
 End Class

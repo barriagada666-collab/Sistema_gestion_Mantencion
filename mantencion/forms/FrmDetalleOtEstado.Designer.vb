@@ -81,7 +81,7 @@ Partial Class FrmDetalleOtEstado
         Me.Name = "FrmDetalleOtEstado"
         Me.ShowIcon = False
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
-        Me.Text = "Detalle Or Por Estado"
+        Me.Text = "Detalle OT por Estado"
         CType(Me.grillaDetalleOtEstado, System.ComponentModel.ISupportInitialize).EndInit()
         Me.ResumeLayout(False)
         Me.PerformLayout()
