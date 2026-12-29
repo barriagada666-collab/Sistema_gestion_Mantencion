@@ -150,15 +150,22 @@ Public Class Usuario
                 resp = "encontrado"
 
                 ' Migración automática e idempotente de contraseña heredada a PBKDF2-SHA256 salteado
+                ' Solo se aplica si la BD ya cuenta con la migración v2026.4.0 (UPD_USUARIO_CLAVE_HASH), evitando mutar BDs heredadas no migradas.
                 If Not SeguridadHelper.EsHashSeguro(claveDb) Then
                     Try
-                        Dim nuevoHash As String = SeguridadHelper.GenerarHashPBKDF2(passIngresada)
-                        Using cmdUpdHash As New SqlCommand("UPDATE dbo.usuario SET clave = @hash WHERE UPPER(LTRIM(RTRIM(usuario))) = UPPER(@user) AND (clave IS NULL OR clave NOT LIKE N'PBKDF2$%')", cnx)
-                            cmdUpdHash.Parameters.Add("@hash", SqlDbType.NVarChar, 255).Value = nuevoHash
-                            cmdUpdHash.Parameters.Add("@user", SqlDbType.VarChar, 30).Value = userLimpio
-                            cmdUpdHash.ExecuteNonQuery()
+                        Dim bdMigradaHash As Boolean = False
+                        Using cmdChkHash As New SqlCommand("SELECT OBJECT_ID('dbo.UPD_USUARIO_CLAVE_HASH','P')", cnx)
+                            bdMigradaHash = Not IsDBNull(cmdChkHash.ExecuteScalar())
                         End Using
-                        RegistroErrores.RegistrarOperacionCritica("Seguridad", "MigracionCredencialPBKDF2", "Credencial actualizada automáticamente a PBKDF2-SHA256 para usuario " & userLimpio)
+                        If bdMigradaHash Then
+                            Dim nuevoHash As String = SeguridadHelper.GenerarHashPBKDF2(passIngresada)
+                            Using cmdUpdHash As New SqlCommand("UPDATE dbo.usuario SET clave = @hash WHERE UPPER(LTRIM(RTRIM(usuario))) = UPPER(@user) AND (clave IS NULL OR clave NOT LIKE N'PBKDF2$%')", cnx)
+                                cmdUpdHash.Parameters.Add("@hash", SqlDbType.NVarChar, 255).Value = nuevoHash
+                                cmdUpdHash.Parameters.Add("@user", SqlDbType.VarChar, 30).Value = userLimpio
+                                cmdUpdHash.ExecuteNonQuery()
+                            End Using
+                            RegistroErrores.RegistrarOperacionCritica("Seguridad", "MigracionCredencialPBKDF2", "Credencial actualizada automáticamente a PBKDF2-SHA256 para usuario " & userLimpio)
+                        End If
                     Catch exHash As Exception
                         RegistroErrores.RegistrarAdvertencia("Seguridad", "MigracionCredencialPBKDF2", "No se pudo actualizar el hash PBKDF2 del usuario " & userLimpio & ": " & exHash.Message)
                     End Try

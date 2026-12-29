@@ -257,12 +257,24 @@ Public Class EstadisticasService
         Dim conexion As New Conexion()
         Using cnx As New SqlConnection()
             conexion.Conectar(cnx)
+            Dim hasFusionCol As Boolean = False
+            Dim hasActivoCol As Boolean = False
+            Using cmdCol As New SqlCommand("SELECT COL_LENGTH('dbo.personal','fusionado'), COL_LENGTH('dbo.personal','activo')", cnx)
+                Using rCol = cmdCol.ExecuteReader()
+                    If rCol.Read() Then
+                        hasFusionCol = Not IsDBNull(rCol(0))
+                        hasActivoCol = Not IsDBNull(rCol(1))
+                    End If
+                End Using
+            End Using
+            Dim whereParts As New List(Of String) From {"LTRIM(RTRIM(ISNULL(alias,''))) <> ''"}
+            If hasFusionCol Then whereParts.Add("ISNULL(fusionado, 0) = 0")
+            If hasActivoCol Then whereParts.Add("ISNULL(activo, 1) = 1")
             Dim sql As String =
                 "SELECT LTRIM(RTRIM(ISNULL(alias,''))) AS alias_clean, " &
                 "       LTRIM(RTRIM(ISNULL(nombres,'') + ' ' + ISNULL(ap_paterno,''))) AS nombre_completo " &
                 "FROM personal " &
-                "WHERE ISNULL(fusionado, 0) = 0 AND ISNULL(activo, 1) = 1 " &
-                "  AND LTRIM(RTRIM(ISNULL(alias,''))) <> '' " &
+                "WHERE " & String.Join(" AND ", whereParts) & " " &
                 "ORDER BY LTRIM(RTRIM(ISNULL(alias,'')))"
             Using cmd As New SqlCommand(sql, cnx)
                 Using rdr = cmd.ExecuteReader()
@@ -518,6 +530,16 @@ Public Class EstadisticasService
         Dim conexion As New Conexion()
         Using cnx As New SqlConnection()
             conexion.Conectar(cnx)
+            Dim tieneOtNodos As Boolean = False
+            Dim tieneOtDetenciones As Boolean = False
+            Using cmdObj As New SqlCommand("SELECT OBJECT_ID('dbo.ot_nodos','U'), OBJECT_ID('dbo.ot_detenciones','U')", cnx)
+                Using rObj = cmdObj.ExecuteReader()
+                    If rObj.Read() Then
+                        tieneOtNodos = Not IsDBNull(rObj(0))
+                        tieneOtDetenciones = Not IsDBNull(rObj(1))
+                    End If
+                End Using
+            End Using
             If filtrarScope Then
                 PoblarTablaTemporalNodos(cnx, scopeIds)
             End If
@@ -542,9 +564,14 @@ Public Class EstadisticasService
                     "FROM orden_trabajo_historico oth WHERE oth.fecha_inicio_ot BETWEEN @fIni AND @fFin"
             End If
 
-            Dim filtroScopeSql As String = If(filtrarScope,
-                " AND (EXISTS(SELECT 1 FROM #ScopeNodos sn WHERE sn.idnodo = o.idnodo) OR EXISTS(SELECT 1 FROM ot_nodos on2 INNER JOIN #ScopeNodos sn2 ON sn2.idnodo = on2.idnodo WHERE on2.num_ot = o.num_ot)) ",
-                String.Empty)
+            Dim filtroScopeSql As String = String.Empty
+            If filtrarScope Then
+                If tieneOtNodos Then
+                    filtroScopeSql = " AND (EXISTS(SELECT 1 FROM #ScopeNodos sn WHERE sn.idnodo = o.idnodo) OR EXISTS(SELECT 1 FROM ot_nodos on2 INNER JOIN #ScopeNodos sn2 ON sn2.idnodo = on2.idnodo WHERE on2.num_ot = o.num_ot)) "
+                Else
+                    filtroScopeSql = " AND EXISTS(SELECT 1 FROM #ScopeNodos sn WHERE sn.idnodo = o.idnodo) "
+                End If
+            End If
 
             Dim sqlOts As String =
                 ";WITH OtBase AS (" & tablaOrigenUnion & "), " &
@@ -657,38 +684,40 @@ Public Class EstadisticasService
                 otsFiltradas.Add(r)
             Next
 
-            ' 2. Cargar intervalos explícitos de dbo.ot_detenciones para las OTs filtradas / rango
+            ' 2. Cargar intervalos explícitos de dbo.ot_detenciones (si existe la tabla) para las OTs filtradas / rango
             Dim detPorOt As New Dictionary(Of Integer, List(Of IntervaloTiempo))()
-            Dim sqlDet As String =
-                "SELECT d.num_ot, d.idnodo, d.fecha_inicio, d.fecha_fin, d.duracion_horas " &
-                "FROM ot_detenciones d " &
-                "INNER JOIN orden_trabajo ot ON ot.num_ot = d.num_ot " &
-                "WHERE ot.fecha_inicio_ot BETWEEN @fIni AND @fFin"
-            Using cmdDet As New SqlCommand(sqlDet, cnx)
-                cmdDet.CommandTimeout = 60
-                Utilitarios.AgregarParametroFecha(cmdDet, "@fIni", fIni)
-                Utilitarios.AgregarParametroFecha(cmdDet, "@fFin", fFin)
-                Using rdr = cmdDet.ExecuteReader()
-                    While rdr.Read()
-                        Dim numOtDet As Integer = Convert.ToInt32(rdr("num_ot"))
-                        Dim dIni As DateTime = Convert.ToDateTime(rdr("fecha_inicio"))
-                        Dim dur As Double = Utilitarios.SafeDouble(rdr("duracion_horas"), 0.0)
-                        Dim dFin As DateTime = If(IsDBNull(rdr("fecha_fin")), dIni.AddHours(Math.Max(0.05, dur)), Convert.ToDateTime(rdr("fecha_fin")))
-                        If dFin <= dIni AndAlso dur > 0 Then dFin = dIni.AddHours(dur)
-                        Dim l As List(Of IntervaloTiempo) = Nothing
-                        If Not detPorOt.TryGetValue(numOtDet, l) Then
-                            l = New List(Of IntervaloTiempo)()
-                            detPorOt(numOtDet) = l
-                        End If
-                        l.Add(New IntervaloTiempo With {
-                            .NumOt = numOtDet,
-                            .IdNodo = Convert.ToInt32(rdr("idnodo")),
-                            .Inicio = dIni,
-                            .Fin = dFin
-                        })
-                    End While
+            If tieneOtDetenciones Then
+                Dim sqlDet As String =
+                    "SELECT d.num_ot, d.idnodo, d.fecha_inicio, d.fecha_fin, d.duracion_horas " &
+                    "FROM ot_detenciones d " &
+                    "INNER JOIN orden_trabajo ot ON ot.num_ot = d.num_ot " &
+                    "WHERE ot.fecha_inicio_ot BETWEEN @fIni AND @fFin"
+                Using cmdDet As New SqlCommand(sqlDet, cnx)
+                    cmdDet.CommandTimeout = 60
+                    Utilitarios.AgregarParametroFecha(cmdDet, "@fIni", fIni)
+                    Utilitarios.AgregarParametroFecha(cmdDet, "@fFin", fFin)
+                    Using rdr = cmdDet.ExecuteReader()
+                        While rdr.Read()
+                            Dim numOtDet As Integer = Convert.ToInt32(rdr("num_ot"))
+                            Dim dIni As DateTime = Convert.ToDateTime(rdr("fecha_inicio"))
+                            Dim dur As Double = Utilitarios.SafeDouble(rdr("duracion_horas"), 0.0)
+                            Dim dFin As DateTime = If(IsDBNull(rdr("fecha_fin")), dIni.AddHours(Math.Max(0.05, dur)), Convert.ToDateTime(rdr("fecha_fin")))
+                            If dFin <= dIni AndAlso dur > 0 Then dFin = dIni.AddHours(dur)
+                            Dim l As List(Of IntervaloTiempo) = Nothing
+                            If Not detPorOt.TryGetValue(numOtDet, l) Then
+                                l = New List(Of IntervaloTiempo)()
+                                detPorOt(numOtDet) = l
+                            End If
+                            l.Add(New IntervaloTiempo With {
+                                .NumOt = numOtDet,
+                                .IdNodo = Convert.ToInt32(rdr("idnodo")),
+                                .Inicio = dIni,
+                                .Fin = dFin
+                            })
+                        End While
+                    End Using
                 End Using
-            End Using
+            End If
 
             ' 3. Agregar todas las métricas KPI deduplicadas y construir estructuras tabulares
             Dim intervalosGlobales As New List(Of IntervaloTiempo)()

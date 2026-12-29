@@ -419,7 +419,7 @@ Public Class DatosTecnicos
                             For Each item In itemsGuardar
                                 If item.IdDatoTecnico <= 0 OrElse item.IdNodo <= 0 Then Continue For
                                 Dim existe As Integer = 0
-                                Using cmdChk As New SqlCommand("BUSCAR_ID_DATO_TECNICO_NODO", cnx, tx)
+                                Using cmdChk As New SqlCommand("BUSCAR_DATO_TECNICO_NODO", cnx, tx)
                                     cmdChk.CommandType = CommandType.StoredProcedure
                                     cmdChk.Parameters.AddWithValue("@id_dato_tecnico", item.IdDatoTecnico)
                                     cmdChk.Parameters.AddWithValue("@id_nodo", item.IdNodo)

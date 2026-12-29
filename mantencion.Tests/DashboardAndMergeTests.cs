@@ -481,5 +481,194 @@ namespace mantencion.Tests
                 TestHelpers.SetMemoryConnString(prevConn);
             }
         }
+
+        [Fact]
+        [Trait("Category", "RequiresSqlServer")]
+        public void DualDatabase_ProductionMantencion_AndDebug_ReadCompatibility_ZeroErrors()
+        {
+            string prevConn = TestHelpers.GetCachedConnString();
+            string logPath = mantencion.RegistroErrores.ObtenerRutaLogActual();
+            long logBefore = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
+
+            TestHelpers.RunInSta(() =>
+            {
+                try
+                {
+                    // Verificar estado inicial en mantencion (solo lectura)
+                    int pbkdf2Antes = 0;
+                    using (var cnxProd = new SqlConnection(TestHelpers.ProdConn))
+                    {
+                        cnxProd.Open();
+                        using var cmdCnt = new SqlCommand("SELECT SUM(CASE WHEN clave LIKE 'PBKDF2$%' THEN 1 ELSE 0 END) FROM dbo.usuario;", cnxProd);
+                        object raw = cmdCnt.ExecuteScalar();
+                        pbkdf2Antes = (raw == null || raw == DBNull.Value) ? 0 : Convert.ToInt32(raw);
+                    }
+
+                    foreach (var target in new[] { (Name: "mantencion", Conn: TestHelpers.ProdConn), (Name: "mantencion_debug", Conn: TestHelpers.DebugConn) })
+                    {
+                        TestHelpers.SetMemoryConnString(target.Conn);
+                        mantencion.Conexion.InvalidarCacheCatalogos();
+                        mantencion.EstadisticasService.InvalidarCacheJerarquia();
+
+                        mantencion.Usuario.LimpiarSesion();
+                        mantencion.Usuario.UsuarioAutenticado = true;
+                        mantencion.Usuario.EsAdministrador = true;
+                        mantencion.Usuario.NombreUsuarioActual = "QA_DUAL";
+                        mantencion.Usuario.RutUsuarioActual = "1";
+                        mantencion.Usuario.PermisoIngresarOt = true;
+                        mantencion.Usuario.PermisoModificarOt = true;
+                        mantencion.Usuario.PermisoGuardarOt = true;
+                        mantencion.Usuario.PermisoEliminarOt = true;
+                        mantencion.Usuario.PermisoIngMp = true;
+                        mantencion.Usuario.PermisoGuardarMp = true;
+                        mantencion.Usuario.PermisoInformes = true;
+                        mantencion.Usuario.PermisoResumenOt = true;
+                        mantencion.Usuario.PermisoItems = true;
+                        mantencion.Usuario.PermisoPersonal = true;
+                        mantencion.Usuario.PermisoNodos = true;
+                        mantencion.Usuario.PermisoAdminUsuarios = true;
+                        mantencion.Usuario.PermisoAuditoria = true;
+                        mantencion.Usuario.PermisoFusionPersonal = true;
+
+                        // 1. Validacion no mutante de buscarUsuario ante usuario inexistente
+                        var usrSvc = new mantencion.Usuario();
+                        int codUsr = -1;
+                        string msgUsr = "";
+                        usrSvc.buscarUsuario("__qa_inexistente__", "clave123", ref codUsr, ref msgUsr);
+                        Assert.Equal(0, codUsr);
+
+                        using var dsUsers = new DataSet();
+                        var dsUsersRef = dsUsers;
+                        usrSvc.CrgUsuarios(ref dsUsersRef);
+                        Assert.True(dsUsers.Tables.Count > 0 && dsUsers.Tables[0].Rows.Count > 0, $"{target.Name}: CRG_USUARIOS vacio");
+
+                        // 2. Dashboard / EstadisticasService sin filtro de scope y con filtro de planta + comparacion
+                        DataTable dtPlantas = mantencion.EstadisticasService.ListarPlantasActivas();
+                        Assert.True(dtPlantas.Rows.Count >= 1, $"{target.Name}: ListarPlantasActivas vacio");
+                        DataTable dtSecs = mantencion.EstadisticasService.ListarSeccionesPorPlanta(0);
+                        Assert.True(dtSecs.Rows.Count >= 1, $"{target.Name}: ListarSeccionesPorPlanta vacio");
+                        DataTable dtMaqs = mantencion.EstadisticasService.ListarMaquinasPorSeccion(0, 0);
+                        Assert.True(dtMaqs.Rows.Count >= 1, $"{target.Name}: ListarMaquinasPorSeccion vacio");
+                        DataTable dtTecs = mantencion.EstadisticasService.ListarTecnicosFiltro();
+                        Assert.True(dtTecs.Rows.Count >= 1, $"{target.Name}: ListarTecnicosFiltro vacio");
+
+                        var estSvc = new mantencion.EstadisticasService();
+                        var resAll = estSvc.ConsultarDashboard(new mantencion.EstadisticasService.DashboardFiltro
+                        {
+                            FechaDesde = new DateTime(2026, 12, 1),
+                            FechaHasta = new DateTime(2026, 12, 20),
+                            CompararPeriodo = true
+                        });
+                        Assert.NotNull(resAll.DtEstados);
+                        Assert.NotNull(resAll.DtTopMaquinas);
+                        Assert.NotNull(resAll.DtDetencionesMaquina);
+                        Assert.NotNull(resAll.DtPreventivaResumen);
+
+                        if (dtPlantas.Rows.Count > 1)
+                        {
+                            int idPlanta = Convert.ToInt32(dtPlantas.Rows[1]["idnodo"]);
+                            var resScope = estSvc.ConsultarDashboard(new mantencion.EstadisticasService.DashboardFiltro
+                            {
+                                FechaDesde = new DateTime(2026, 12, 1),
+                                FechaHasta = new DateTime(2026, 12, 20),
+                                PlantaIdNodo = idPlanta
+                            });
+                            Assert.NotNull(resScope.DtOtsDeduplicadas);
+                        }
+
+                        // 3. Servicios clave en solo lectura (OT, Planta, Seccion, Calendario, Fusion, Nodo)
+                        var otSvc = new mantencion.OT();
+                        var dtNodosOt = new DataTable();
+                        otSvc.infOtConNodos("1", new DateTime(2026, 12, 1), new DateTime(2026, 12, 20), ref dtNodosOt);
+                        Assert.True(dtNodosOt.Columns.Contains("num_ot"));
+                        Assert.NotNull(otSvc.CrgNodosAdicionalesOt("450299"));
+                        Assert.NotNull(otSvc.CrgDetencionesOt("450299"));
+
+                        var plSvc = new mantencion.Planta();
+                        using var dsPl = new DataSet();
+                        var dsPlRef = dsPl;
+                        plSvc.CrgGrillaPlanta(ref dsPlRef);
+                        Assert.True(dsPl.Tables.Count > 0 && dsPl.Tables[0].Rows.Count > 0, $"{target.Name}: CrgGrillaPlanta vacio");
+                        if (dsPl.Tables[0].Rows.Count > 0)
+                        {
+                            int idCentro = mantencion.Utilitarios.SafeInt(dsPl.Tables[0].Rows[0][0], 0);
+                            Assert.NotNull(plSvc.CrgSeccionesDePlanta(idCentro));
+                        }
+
+                        var secSvc = new mantencion.Seccion();
+                        using var dsSec = new DataSet();
+                        var dsSecRef = dsSec;
+                        secSvc.crgSeccion(ref dsSecRef);
+                        Assert.True(dsSec.Tables.Count > 0 && dsSec.Tables[0].Rows.Count > 0, $"{target.Name}: crgSeccion vacio");
+                        Assert.NotNull(secSvc.CrgPersonalDeSeccion(mantencion.Utilitarios.SafeInt(dsSec.Tables[0].Rows[0][0], 0)));
+
+                        Assert.NotNull(mantencion.CalendarioPersonal.CargarAsignacionesDesdeBd(new DateTime(2026, 12, 1), new DateTime(2026, 12, 10)));
+
+                        var fusSvc = new mantencion.FusionPersonalService();
+                        var cands = fusSvc.CargarCandidatosFusion();
+                        Assert.True(cands.Count > 0, $"{target.Name}: CargarCandidatosFusion vacio");
+                        Assert.NotNull(fusSvc.ObtenerHistorialLotes());
+
+                        var nodoSvc = new mantencion.Nodo();
+                        var imp = nodoSvc.ObtenerResumenImpactoNodo(1);
+                        Assert.True(imp.Subnodos >= 0);
+
+                        // 4. Apertura real (evento Load) de formularios operativos en ambas BDs
+                        Type[] formsToOpen =
+                        {
+                            typeof(mantencion.FrmResumenes),
+                            typeof(mantencion.FrmInfOT),
+                            typeof(mantencion.FrmPlantas),
+                            typeof(mantencion.FrmSeccion),
+                            typeof(mantencion.FrmCargo),
+                            typeof(mantencion.FrmPersonal),
+                            typeof(mantencion.FrmAdminUsuarios),
+                            typeof(mantencion.FrmAdminAuditoria),
+                            typeof(mantencion.FrmInfMantPrev),
+                            typeof(mantencion.FrmInfMantPrevCiclosMaq),
+                            typeof(mantencion.FrmCartaGantt),
+                            typeof(mantencion.FrmCalendarioTurno),
+                            typeof(mantencion.FrmDatosTecnicos),
+                            typeof(mantencion.FrmDatosTecnicosNodo),
+                            typeof(mantencion.FrmFusionPersonal),
+                            typeof(mantencion.FrmAdminNodos),
+                            typeof(mantencion.FrmAdminTareasNodo),
+                            typeof(mantencion.frm_OT),
+                            typeof(mantencion.FrmMp)
+                        };
+
+                        foreach (Type ft in formsToOpen)
+                        {
+                            using var frm = (Form)Activator.CreateInstance(ft);
+                            frm.StartPosition = FormStartPosition.Manual;
+                            frm.Location = new Point(-4000, -4000);
+                            frm.Show();
+                            Application.DoEvents();
+                            frm.Close();
+                        }
+                    }
+
+                    // Verificar que mantencion no sufrio modificacion alguna en credenciales
+                    using (var cnxProdAfter = new SqlConnection(TestHelpers.ProdConn))
+                    {
+                        cnxProdAfter.Open();
+                        using var cmdCntAfter = new SqlCommand("SELECT SUM(CASE WHEN clave LIKE 'PBKDF2$%' THEN 1 ELSE 0 END) FROM dbo.usuario;", cnxProdAfter);
+                        object rawAfter = cmdCntAfter.ExecuteScalar();
+                        int pbkdf2Despues = (rawAfter == null || rawAfter == DBNull.Value) ? 0 : Convert.ToInt32(rawAfter);
+                        Assert.Equal(pbkdf2Antes, pbkdf2Despues);
+                    }
+
+                    long logAfter = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
+                    Assert.Equal(logBefore, logAfter);
+                }
+                finally
+                {
+                    mantencion.Usuario.LimpiarSesion();
+                    mantencion.Conexion.InvalidarCacheCatalogos();
+                    mantencion.EstadisticasService.InvalidarCacheJerarquia();
+                    TestHelpers.SetMemoryConnString(prevConn);
+                }
+            });
+        }
     }
 }

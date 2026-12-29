@@ -528,10 +528,15 @@ Public Class Nodo
             Using cnx As New SqlConnection
                 Dim conexion As New Conexion
                 conexion.Conectar(cnx)
+                Dim tieneOtNodos As Boolean = False
+                Using cmdObj As New SqlCommand("SELECT OBJECT_ID('dbo.ot_nodos','U')", cnx)
+                    tieneOtNodos = Not IsDBNull(cmdObj.ExecuteScalar())
+                End Using
+                Dim sqlOtExtra As String = If(tieneOtNodos, " + (SELECT COUNT(*) FROM dbo.ot_nodos WHERE idnodo = @id AND es_principal = 0)", String.Empty)
                 Dim sql As String =
                     "SELECT " &
                     "(SELECT COUNT(*) FROM dbo.nodo WHERE nodo_padre = @id) AS subnodos, " &
-                    "(SELECT COUNT(*) FROM dbo.orden_trabajo WHERE idnodo = @id) + (SELECT COUNT(*) FROM dbo.orden_trabajo_historico WHERE idnodo = @id) + CASE WHEN OBJECT_ID('dbo.ot_nodos','U') IS NOT NULL THEN (SELECT COUNT(*) FROM dbo.ot_nodos WHERE idnodo = @id AND es_principal = 0) ELSE 0 END AS ots, " &
+                    "(SELECT COUNT(*) FROM dbo.orden_trabajo WHERE idnodo = @id) + (SELECT COUNT(*) FROM dbo.orden_trabajo_historico WHERE idnodo = @id)" & sqlOtExtra & " AS ots, " &
                     "(SELECT COUNT(*) FROM dbo.mant_preventiva WHERE idnodo = @id) AS mps, " &
                     "(SELECT COUNT(*) FROM dbo.datos_tecnicos_nodo WHERE id_nodo = @id) AS dts, " &
                     "(SELECT COUNT(*) FROM dbo.tareas_nodo WHERE idnodo = @id) AS tareas, " &
@@ -625,6 +630,14 @@ Public Class Nodo
             Using cnx As New SqlConnection
                 Dim conexion As New Conexion
                 conexion.Conectar(cnx)
+                Using cmdHijos As New SqlCommand("SELECT COUNT(1) FROM dbo.nodo WHERE nodo_padre = @id_nodo", cnx)
+                    cmdHijos.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    If Convert.ToInt32(cmdHijos.ExecuteScalar()) > 0 Then
+                        cod_resp = 0
+                        resp = "No se puede eliminar el nodo porque tiene sub-nodos o componentes dependientes."
+                        Exit Sub
+                    End If
+                End Using
                 Using com As New SqlCommand("DEL_NODO", cnx)
                     com.CommandType = CommandType.StoredProcedure
                     com.Parameters.AddWithValue("@id_nodo", idNodoInt)

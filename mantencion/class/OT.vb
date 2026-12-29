@@ -105,8 +105,10 @@ Public Class OT
             Using cnx As New SqlConnection
                 Dim conexion As New Conexion
                 conexion.Conectar(cnx)
+                Using cmdChk As New SqlCommand("SELECT OBJECT_ID('dbo.ot_nodos','U')", cnx)
+                    If IsDBNull(cmdChk.ExecuteScalar()) Then Return dt
+                End Using
                 Dim sql As String =
-                    "IF OBJECT_ID('dbo.ot_nodos','U') IS NOT NULL " &
                     "SELECT onod.idnodo AS [ID Nodo], ISNULL(n.desc_nodo, '') AS [Máquina / Equipo], onod.es_principal AS [Principal], ISNULL(onod.observacion, '') AS [Observación] " &
                     "FROM dbo.ot_nodos onod LEFT JOIN dbo.nodo n ON n.idnodo = onod.idnodo " &
                     "WHERE onod.num_ot = @num_ot ORDER BY onod.es_principal DESC, n.desc_nodo;"
@@ -129,8 +131,10 @@ Public Class OT
             Using cnx As New SqlConnection
                 Dim conexion As New Conexion
                 conexion.Conectar(cnx)
+                Using cmdChk As New SqlCommand("SELECT OBJECT_ID('dbo.ot_detenciones','U')", cnx)
+                    If IsDBNull(cmdChk.ExecuteScalar()) Then Return dt
+                End Using
                 Dim sql As String =
-                    "IF OBJECT_ID('dbo.ot_detenciones','U') IS NOT NULL " &
                     "SELECT d.iddetencion AS [ID], d.idnodo AS [ID Nodo], ISNULL(n.desc_nodo, '') AS [Máquina], " &
                     "d.fecha_inicio AS [Inicio], d.fecha_fin AS [Fin], d.duracion_horas AS [Duración (Hrs)], ISNULL(d.motivo, '') AS [Motivo] " &
                     "FROM dbo.ot_detenciones d LEFT JOIN dbo.nodo n ON n.idnodo = d.idnodo " &

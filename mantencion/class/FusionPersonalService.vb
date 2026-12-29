@@ -521,20 +521,31 @@ Public Class FusionPersonalService
             End Using
 
             ' 4. calendario_asignaciones_turno y ot_detenciones
-            Using cmdExtras As New SqlCommand(
-                "SELECT " &
-                "CASE WHEN OBJECT_ID('dbo.calendario_asignaciones_turno','U') IS NOT NULL " &
-                " THEN (SELECT COUNT(*) FROM dbo.calendario_asignaciones_turno WHERE rut IN (" & inClause & ")) ELSE 0 END, " &
-                "(SELECT COUNT(*) FROM dbo.usuario WHERE LTRIM(RTRIM(rut)) IN (" & inClause & "))", cnx)
-                For i As Integer = 0 To secRuts.Count - 1
-                    cmdExtras.Parameters.AddWithValue("@r" & i.ToString(), secRuts(i).Trim())
-                Next
-                Using dr = cmdExtras.ExecuteReader()
-                    If dr.Read() Then
-                        cntTurnos = Convert.ToInt32(dr(0))
-                        cntUsuariosSec = Convert.ToInt32(dr(1))
+            Dim tieneCal As Boolean = False
+            Dim tieneDet As Boolean = False
+            Using cmdObjs As New SqlCommand("SELECT OBJECT_ID('dbo.calendario_asignaciones_turno','U'), OBJECT_ID('dbo.ot_detenciones','U')", cnx)
+                Using rObjs = cmdObjs.ExecuteReader()
+                    If rObjs.Read() Then
+                        tieneCal = Not IsDBNull(rObjs(0))
+                        tieneDet = Not IsDBNull(rObjs(1))
                     End If
                 End Using
+            End Using
+
+            If tieneCal Then
+                Using cmdCal As New SqlCommand("SELECT COUNT(*) FROM dbo.calendario_asignaciones_turno WHERE rut IN (" & inClause & ")", cnx)
+                    For i As Integer = 0 To secRuts.Count - 1
+                        cmdCal.Parameters.AddWithValue("@r" & i.ToString(), secRuts(i).Trim())
+                    Next
+                    cntTurnos = Convert.ToInt32(cmdCal.ExecuteScalar())
+                End Using
+            End If
+
+            Using cmdUsrCnt As New SqlCommand("SELECT COUNT(*) FROM dbo.usuario WHERE LTRIM(RTRIM(rut)) IN (" & inClause & ")", cnx)
+                For i As Integer = 0 To secRuts.Count - 1
+                    cmdUsrCnt.Parameters.AddWithValue("@r" & i.ToString(), secRuts(i).Trim())
+                Next
+                cntUsuariosSec = Convert.ToInt32(cmdUsrCnt.ExecuteScalar())
             End Using
 
             ' 5. Alias en orden_trabajo (solicitante/recepcion/cierre) si el secundario tiene alias distinto al del principal
@@ -545,8 +556,8 @@ Public Class FusionPersonalService
                         cmdAl.Parameters.AddWithValue("@al", s.AliasNombre.Trim())
                         cntAliasOt += Convert.ToInt32(cmdAl.ExecuteScalar())
                     End Using
-                    If Not String.IsNullOrWhiteSpace(s.UsuarioCuenta) Then
-                        Using cmdDetU As New SqlCommand("IF OBJECT_ID('dbo.ot_detenciones','U') IS NOT NULL SELECT COUNT(*) FROM dbo.ot_detenciones WHERE UPPER(LTRIM(RTRIM(ISNULL(usuario_registro,'')))) = UPPER(@u) ELSE SELECT 0", cnx)
+                    If tieneDet AndAlso Not String.IsNullOrWhiteSpace(s.UsuarioCuenta) Then
+                        Using cmdDetU As New SqlCommand("SELECT COUNT(*) FROM dbo.ot_detenciones WHERE UPPER(LTRIM(RTRIM(ISNULL(usuario_registro,'')))) = UPPER(@u)", cnx)
                             cmdDetU.Parameters.AddWithValue("@u", s.UsuarioCuenta.Trim())
                             cntDetReg += Convert.ToInt32(cmdDetU.ExecuteScalar())
                         End Using
@@ -969,8 +980,10 @@ Public Class FusionPersonalService
             Using cnx As New SqlConnection()
                 Dim conexion As New Conexion()
                 conexion.Conectar(cnx)
+                Using cmdChk As New SqlCommand("SELECT OBJECT_ID('dbo.personal_fusion_lotes','U')", cnx)
+                    If IsDBNull(cmdChk.ExecuteScalar()) Then Return dt
+                End Using
                 Dim sql As String =
-                    "IF OBJECT_ID('dbo.personal_fusion_lotes','U') IS NOT NULL " &
                     "SELECT l.idlote AS [ID Lote], LTRIM(RTRIM(l.rut_principal)) AS [RUT Principal], " &
                     "l.usuario_ejecutor AS [Ejecutor], l.fecha_fusion AS [Fecha Fusión], l.estado AS [Estado], " &
                     "l.motivo AS [Motivo], " &

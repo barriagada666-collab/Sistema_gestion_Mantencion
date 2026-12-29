@@ -211,19 +211,34 @@ Public Class Planta
 
     Public Function CrgSeccionesDePlanta(ByVal idCentro As Integer) As DataTable
         Dim dt As New DataTable()
+        dt.Columns.Add("Código", GetType(Integer))
+        dt.Columns.Add("Sección", GetType(String))
+        dt.Columns.Add("Estado", GetType(String))
+        dt.Columns.Add("Personal", GetType(Integer))
         If idCentro <= 0 Then Return dt
         Try
             Using cnx As New SqlConnection
                 Dim conexion As New Conexion
                 conexion.Conectar(cnx)
+                Dim tieneRelacion As Boolean = False
+                Using cmdCol As New SqlCommand("SELECT COL_LENGTH('dbo.seccion','idcentro'), COL_LENGTH('dbo.seccion','activo')", cnx)
+                    Using rCol = cmdCol.ExecuteReader()
+                        If rCol.Read() Then
+                            tieneRelacion = (Not IsDBNull(rCol(0)) AndAlso Not IsDBNull(rCol(1)))
+                        End If
+                    End Using
+                End Using
+                If Not tieneRelacion Then
+                    Return dt
+                End If
                 Dim sql As String =
-                    "IF COL_LENGTH('dbo.seccion','idcentro') IS NOT NULL " &
-                    "SELECT s.idseccion AS [Código], s.desc_seccion AS [Sección], CASE WHEN ISNULL(s.activo,1)=1 THEN 'Activo' ELSE 'Inactivo' END AS [Estado], " &
+                    "SELECT s.idseccion AS [Código], s.desc_seccion AS [Sección], " &
+                    "CASE WHEN ISNULL(s.activo,1)=1 THEN 'Activo' ELSE 'Inactivo' END AS [Estado], " &
                     "(SELECT COUNT(*) FROM dbo.personal p WHERE p.idseccion = s.idseccion) AS [Personal] " &
-                    "FROM dbo.seccion s WHERE s.idcentro = @id ORDER BY s.desc_seccion; " &
-                    "ELSE SELECT CAST(0 AS INT) AS [Código], CAST('Ejecute migración v2026.4.0' AS VARCHAR(50)) AS [Sección], '' AS [Estado], 0 AS [Personal] WHERE 1=0;"
+                    "FROM dbo.seccion s WHERE s.idcentro = @id ORDER BY s.desc_seccion;"
                 Using da As New SqlDataAdapter(sql, cnx)
                     da.SelectCommand.Parameters.AddWithValue("@id", idCentro)
+                    dt.Clear()
                     da.Fill(dt)
                 End Using
             End Using
@@ -294,17 +309,10 @@ Public Class Planta
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Try
-                    Using DA As New SqlDataAdapter("CRG_PLANTAS", cnx)
-                        DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                        DA.Fill(DS)
-                    End Using
-                Catch exProc As SqlException When exProc.Number = 2812
-                    Using DA As New SqlDataAdapter("CRG_CMB_PLANTA", cnx)
-                        DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                        DA.Fill(DS)
-                    End Using
-                End Try
+                Dim sql As String = "IF OBJECT_ID('dbo.CRG_PLANTAS','P') IS NOT NULL EXEC dbo.CRG_PLANTAS ELSE EXEC dbo.CRG_CMB_PLANTA;"
+                Using DA As New SqlDataAdapter(sql, cnx)
+                    DA.Fill(DS)
+                End Using
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Grilla Planta")

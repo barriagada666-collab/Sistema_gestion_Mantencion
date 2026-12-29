@@ -61,8 +61,9 @@ Public Class CalendarioPersonal
         End With
     End Sub
 
-    Public Shared Sub GuardarAsignacionesEnBd(ByVal grillaAsignaciones As DataGridView, ByVal sesion As String, ByRef registrosGuardados As Integer)
+    Public Shared Sub GuardarAsignacionesEnBd(ByVal grillaAsignaciones As DataGridView, ByVal sesion As String, ByRef registrosGuardados As Integer, Optional ByRef persistidoEnBd As Boolean = True)
         registrosGuardados = 0
+        persistidoEnBd = False
         If grillaAsignaciones Is Nothing OrElse grillaAsignaciones.RowCount = 0 Then Exit Sub
         If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoPersonal) Then
             Throw New UnauthorizedAccessException("No posee permisos para guardar turnos de personal.")
@@ -74,9 +75,11 @@ Public Class CalendarioPersonal
             conexion.Conectar(cnx)
             Using cmdChk As New Microsoft.Data.SqlClient.SqlCommand("SELECT OBJECT_ID('dbo.calendario_asignaciones_turno','U')", cnx)
                 If IsDBNull(cmdChk.ExecuteScalar()) Then
-                    Throw New InvalidOperationException("La tabla dbo.calendario_asignaciones_turno no existe en esta base de datos. Ejecute la migración DBA v2026.4.0.")
+                    ' Base de datos en esquema heredado sin tabla calendario_asignaciones_turno: conservar compatibilidad sin modificar la BD
+                    Exit Sub
                 End If
             End Using
+            persistidoEnBd = True
 
             Using tx = cnx.BeginTransaction()
                 Try
@@ -122,8 +125,10 @@ Public Class CalendarioPersonal
         Using cnx As New Microsoft.Data.SqlClient.SqlConnection()
             Dim conexion As New Conexion()
             conexion.Conectar(cnx)
+            Using cmdChk As New Microsoft.Data.SqlClient.SqlCommand("SELECT OBJECT_ID('dbo.calendario_asignaciones_turno','U')", cnx)
+                If IsDBNull(cmdChk.ExecuteScalar()) Then Return dt
+            End Using
             Dim sql As String =
-                "IF OBJECT_ID('dbo.calendario_asignaciones_turno','U') IS NOT NULL " &
                 "SELECT idasignacion, nombre_personal, fecha_desde, fecha_hasta, turno " &
                 "FROM dbo.calendario_asignaciones_turno " &
                 "WHERE activo = 1 AND fecha_hasta >= @fd AND fecha_desde <= @fh " &

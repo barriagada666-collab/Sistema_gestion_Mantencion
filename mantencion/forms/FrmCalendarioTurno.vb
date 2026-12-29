@@ -223,14 +223,19 @@ Public Class FrmCalendarioTurno
         End If
         Try
             Dim guardados As Integer = 0
-            CalendarioPersonal.GuardarAsignacionesEnBd(grillaPersonalTurno, Usuario.ObtenerSesionActualSegura(), guardados)
+            Dim persistidoEnBd As Boolean = True
+            CalendarioPersonal.GuardarAsignacionesEnBd(grillaPersonalTurno, Usuario.ObtenerSesionActualSegura(), guardados, persistidoEnBd)
             Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
                 New KeyValuePair(Of String, DataGridView)("Asignaciones", grillaPersonalTurno),
                 New KeyValuePair(Of String, DataGridView)("Calendario", grillaCalendarioTurno)
             }
             Utilitarios.ExportarGrillasAExcelNativo(hojas, "Calendario_Turnos", "PROGRAMACIÓN DE TURNOS DE PERSONAL",
                                                     String.Format("Período calendario: {0} al {1}", fecha_desde_cal.Value.ToString("dd-MM-yyyy"), fecha_hasta_cal.Value.ToString("dd-MM-yyyy")))
-            MessageBox.Show(Me, String.Format("Se guardaron {0} asignación(es) en base de datos.", guardados), "Turnos Guardados", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            If persistidoEnBd Then
+                MessageBox.Show(Me, String.Format("Se guardaron {0} asignación(es) en base de datos.", guardados), "Turnos Guardados", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Else
+                MessageBox.Show(Me, "Programación exportada a Excel correctamente. La persistencia en base de datos requiere la tabla 'dbo.calendario_asignaciones_turno' en el servidor.", "Turnos Exportados", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Calendario de Turnos (Guardar)", True, Me)
         End Try

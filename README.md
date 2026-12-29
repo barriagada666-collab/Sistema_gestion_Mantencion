@@ -127,7 +127,7 @@ Ver guía completa en [docs/GUIA_DESPLIEGUE.md](docs/GUIA_DESPLIEGUE.md) y [docs
 - **Diagnóstico (`RegistroErrores.vb`):** Trazas estructuradas con `CorrelationId`, rotación de archivos a `5 MB`, redacción automática de contraseñas y reintento controlado ante errores SQL transitorios.
 - **Compilación y Calidad:**
   - `Debug` y `Release` compilados con `-p:NoWarn=""`: **0 errores, 0 advertencias**.
-  - **Suite `mantencion.Tests` (xUnit):** **`18/18` pruebas aprobadas en Debug** (unitarias, seguridad, UI de los **42 formularios** y botones, exportaciones `.xlsx`/PDF en culturas `en-US` y `es-CL`, paridad SQL del Dashboard, CRUD Plantas/Secciones y ciclo completo de Multi-Fusión + Reversión en `mantencion_debug`) y **`14/14` pruebas offline en Release**.
+  - **Suite `mantencion.Tests` (xUnit):** **`19/19` pruebas aprobadas en Debug y `19/19` en Release** (unitarias, seguridad, UI de los **42 formularios** y botones, exportaciones `.xlsx`/PDF en culturas `en-US` y `es-CL`, paridad SQL del Dashboard, CRUD Plantas/Secciones, ciclo completo de Multi-Fusión + Reversión en `mantencion_debug` y **compatibilidad dual sin modificar `mantencion` ni `mantencion_debug`**), además de **`14/14` pruebas offline en Release**.
 
 Ver detalle de compilación en [docs/GUIA_COMPILACION.md](docs/GUIA_COMPILACION.md).
 
@@ -159,9 +159,9 @@ Consulte las capturas completas en [`docs/screenshots/`](docs/screenshots) y el 
 
 | Modalidad | Archivo | Tamaño exacto | SHA-256 | Requisitos |
 | :--- | :--- | :---: | :--- | :--- |
-| 🪟 **Instalador Windows Zero-Dep** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.41 MB` (`47,618,720 bytes`) | `1FD24DB84F0726E619C5B48CD23DD726C30F3A3819F7F04A5C22753F6B5A60E0` | Windows 10/11 x64 |
-| 📦 **Portable Zero-Dep** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.17 MB` (`64,141,381 bytes`) | `AB6BDA62A32D3DFCB31AED1C97E2242080AB7157B8EB5AF05378831E4B92526C` | Windows 10/11 x64 |
-| 🛠️ **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `38.99 MB` (`40,883,671 bytes`) | `5DF48BD07AEF01AD7AEA308812EAA24F151F657F9426113E45BA50D40C7050F2` | `.NET 11` Desktop Runtime x64 |
+| 🪟 **Instalador Windows Zero-Dep** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.43 MB` (`47,631,862 bytes`) | `683262272E77B8E180EAABAAB26E0C78CF678698FB34F3179442DF0AB71DEE12` | Windows 10/11 x64 |
+| 📦 **Portable Zero-Dep** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.17 MB` (`64,142,165 bytes`) | `4ABDAEF70E846BE56E656F0B90A2405ABF00256CBF57C5E78FBE4E7B157347A1` | Windows 10/11 x64 |
+| 🛠️ **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `38.99 MB` (`40,885,222 bytes`) | `D22E36D46B07DC0B7EA616D3E58290564720163EB67F7AAD3A95F5566209B197` | `.NET 11` Desktop Runtime x64 |
 
 Verificación rápida en PowerShell:
 ```powershell
