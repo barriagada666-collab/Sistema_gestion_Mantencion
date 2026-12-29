@@ -221,7 +221,7 @@ Public Class FrmBuscarDatosTecnicos
                     Dim cod_resp As Integer = 0
                     Dim respuesta As String = ""
 
-                    datos_tecnicos.UpdDatoTecnico(idStr, Convert.ToString(row.Cells(1).Value), estado, principal.lblUsuario.Text, cod_resp, respuesta)
+                    datos_tecnicos.UpdDatoTecnico(idStr, Convert.ToString(row.Cells(1).Value), estado, Usuario.ObtenerSesionActualSegura(), cod_resp, respuesta)
                     If cod_resp = 1 Then
                         actualizados += 1
                         _estadoInicialPorId(idStr) = estado

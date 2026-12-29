@@ -79,7 +79,7 @@ Partial Class FrmPlantas
         '
         Me.txtNomPlanta.BackColor = System.Drawing.Color.White
         Me.txtNomPlanta.Location = New System.Drawing.Point(171, 39)
-        Me.txtNomPlanta.MaxLength = 20
+        Me.txtNomPlanta.MaxLength = 30
         Me.txtNomPlanta.Name = "txtNomPlanta"
         Me.txtNomPlanta.Size = New System.Drawing.Size(179, 20)
         Me.txtNomPlanta.TabIndex = 2

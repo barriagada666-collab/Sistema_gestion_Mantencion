@@ -1,46 +1,53 @@
-# Release Notes — v2026.3.6 (.NET 11 + Inno Setup 7)
+# Release Notes — v2026.4.0 (.NET 11 + Zero-Dependency `.XLSX` / PDF / Dashboard KPI)
 
 **Sistema de Gestión Departamento Mantención — Cambiaso Hnos. S.A.C.**  
-Fecha de publicación: **2026-12-14**  
+Fecha de publicación: **2026-12-29**  
 Rama oficial: `main`
 
 ---
 
 ## Resumen Ejecutivo
 
-La versión **`v2026.3.6`** consolida toda la plataforma **.NET 11 + Inno Setup 7** en la rama principal **`main`**, corrigiendo integralmente la inversión de fechas en exportaciones Excel/PDF, normalizando las **7 plantillas Excel (`.xls`)**, resolviendo la vulnerabilidad de dependencia `NU1903` y superando el **100 % de las pruebas automatizadas (`13/13`)** contra SQL Server real y Microsoft Excel COM bajo cultura `en-US` (`LCID 1033`) con **0 errores y 0 advertencias de compilación** (`-p:NoWarn=""`).
+La versión **`v2026.4.0`** culmina la auditoría técnica integral, modernización visual, refactorización de reportes sin dependencia de Microsoft Office COM, nuevo **Dashboard Ejecutivo de 8 KPIs** con gráficos vectoriales GDI+ y drill-down, **Fusión Inteligente de Personal y Usuarios** reversible, migración DBA incremental `v2026.4.0` validada en `mantencion_debug` y suite automatizada **`18/18` pruebas aprobadas** (`0 errores`, `0 advertencias` con `-p:NoWarn=""`, `0` vulnerabilidades de paquetes).
 
 ---
 
-## Principales Mejoras y Correcciones (`v2026.3.6`)
+## Novedades y Cambios Principales
 
-### 1. Integridad Total de Fechas en Exportaciones (Excel COM, SpreadsheetML y PDF)
-- **Centralización Invariante (`Utilitarios.vb`):** Incorporación de `TryParseFechaParaExportExcel`, `TryParseHoraSegura`, `PrepararValorExcelCom`, `PrepararMatrizExcelCom`, `AplicarFormatoFechasColsEnRangoExcel`, `EscribirFechaExcelCom`, `AsignarCeldaTextoOFechaExcelCom`, `FormatearValorParaPdfOTexto`, `AplicarFormatoFechasEnGrilla` y `ConfigurarPageSetupHorizontalExcel`.
-- **Cero Inversión Regional (`dd-MM-yyyy` vs `MM-dd-yyyy`):** Todas las fechas hacia Excel COM se escriben como número serial `ToOADate()` con `NumberFormat` explícito (`dd-mm-yyyy` / `dd-mm-yyyy hh:mm`) sin conversión ambigua bajo Excel inglés `en-US`; las fechas a medianoche (`"11-12-2026 0:00:00"`) mantienen formato de fecha limpia salvo en columnas horarias.
-- **Módulos Actualizados:** `OT.vb` (respetando exactamente anchos `A=9..F=12..H=60..O=18`, alto de filas `>= 33 pt`, `Arial 12`, centrado horizontal/vertical, márgenes y `PrintArea` dinámica sin minimizar sobre `inf_ot.xls` azul), `InfOt.vb`, `Informes.vb` (con inserción optimizada por lotes y tipado estricto vía `Utilitarios.ExcelColumna` eliminando 8 advertencias `BC42017`), `MantPreventiva.vb` y **9 formularios** sin `DateTime.TryParse` ambiguo (`FrmAdminAuditoria`, `FrmBuscarCiclo`, `FrmDetalleOt`, `FrmInfMantPrevCiclosMaq`, `FrmInfOT`, `FrmPersonal`, `FrmPlanificarCiclos`, `FrmResumenes`, `frm_OT`).
+### 1. Migración Completa Excel `.XLSX` (`ClosedXML 0.105.1`) sin Microsoft Office COM
+- Eliminación total de `Microsoft.Office.Interop.Excel`, `MicrosoftOfficeCore` y la supresión `NoWarn="NU1701"`.
+- Creación de **`ExportadorXlsxCorporativo.vb`** generando archivos `.xlsx` OpenXML válidos en **todas** las exportaciones del sistema (`InfOT`, `Estadísticas`, `MantPreventiva`, `Listado Ciclos MP` con sus **11 columnas**, `Carta Gantt`, `Datos Técnicos`, `Auditoría`, `Calendario Turnos`, `Personal` y `Fusión`).
+- Preservación exacta de la geometría original solicitada para **`InfOT`** (anchos `A=9..H=60..O=18`, `Arial 12`, alto `>= 33 pt`, centrado horizontal/vertical, `A4` apaisado, filas repetidas `$1:$9` y área de impresión limpia) junto a fechas tipadas inmunes a cultura `en-US` y fórmulas verificadas (`=SUM`, `=COUNTA`, `=AVERAGE`).
 
-### 2. Reparación de las 7 Plantillas Excel (`mantencion/plantillas/*.xls`)
-- Restauración exacta en `inf_ot.xls` (diseño azul `#025E87`) de anchos (`A=9, B=30, C=30, D=20, E=20, F=12, G=12, H=60, I..O=18`), alturas (`R9=31.5`, `R10=33`), `Arial 12`, centrado horizontal/vertical, `PrintTitleRows=$1:$9`, `FitToPagesWide=1`, `FitToPagesTall=False` y márgenes de la plantilla original.
-- Limpieza de `PrintArea` fijos que truncaban exportaciones PDF (`inf_auditoria.xls`, `inf_datos_tecnicos.xls`, `inf_estadistico.xls`, `inf_listado_ciclo_mp.xls`, `inf_MP.xls`), reemplazo de `dd-mm-yy;@` en `InfGantt.xls` y normalización de `NumberFormat` (`dd-mm-yyyy`, `dd-mm-yyyy hh:mm`, `@`) evitando `###`.
+### 2. Estandarización Corporativa de Informes PDF (`ExportadorPdfCorporativo.vb`)
+- Todos los informes PDF comparten plantilla corporativa A4 con logotipo, encabezado repetido, paginación `"Página X de Y"`, franja resumen de KPIs y datos/filtros sincronizados `1:1` con `.xlsx`.
+- Adición de exportación PDF nativa en `FrmDatosTecnicosNodo`, `FrmVerDatosTecnicos`, `FrmCalendarioTurno` y `FrmResumenes`.
 
-### 3. Seguridad de Dependencias y Pruebas de Regresión (`13/13` Correctas)
-- Fijación explícita de **`Microsoft.Bcl.Cryptography` `10.0.16`** en `mantencion.vbproj` y `ConfigurarServidor.csproj` (**0 paquetes vulnerables** en toda la solución).
-- Nueva suite de regresión **`ExportDateIntegrityTests.cs`** (`mantencion.Tests`) que valida en vivo contra `SrvMagicInfo` y Microsoft Excel COM bajo cultura `en-US` todos los informes (`InfOT`, `Auditoria`, `Estadístico`, `Listado Ciclos MP`, `MantPreventiva`, `Carta Gantt`, `Personal`), PDFs y las 7 plantillas `.xls`.
+### 3. Dashboard Ejecutivo Modernizado (`FrmResumenes`, `EstadisticasService`, `PanelGraficosGdi`, `FrmDrillDownDashboard`)
+- **8 KPIs Oficiales Clicables:** Órdenes de Trabajo, Cumplimiento OT (`%`), OT Atrasadas (`> 7 días`), Mantención Preventiva (`%`), Detenciones Netas sin solapamiento (*algoritmo Sweep-Line*), Rendimiento de Máquinas, Distribución por Sección y Carga de Trabajo Técnicos.
+- **Filtros Globales y Comparativa:** Fecha Desde/Hasta, Planta, Sección, Máquina, Técnico, Estado, Tipo de Mantenimiento, **Comparar período anterior**, botón **Limpiar** y sincronización completa entre KPIs, 6 gráficos vectoriales GDI+ limpios, grillas y reportes.
+- **Drill-Down Verificable:** Acceso directo desde cada KPI, gráfico o fila hacia los registros originales (`FrmDrillDownDashboard`) con búsqueda instantánea, menú contextual clic derecho de OT y exportación `.xlsx`/PDF.
 
-### 4. Consolidación en Rama Principal (`main`)
-- Unificación integral desde `migracion-net11` hacia **`main`**, incorporando la plataforma `.NET 11`, la auditoría multiagente `v2026.3.x`, las mejoras de usabilidad (`Configurar Servidor SQL.exe`, clic derecho Ver/Editar OT) y todas las correcciones de `v2026.3.6`.
+### 4. Módulo de Fusión Inteligente de Personal y Usuarios (`FusionPersonalService`, `FrmFusionPersonal`)
+- Grilla filtrable con selección múltiple por checkbox, validación **RUT Módulo 11** y detección de posibles duplicados.
+- Elección explícita de registro principal mediante radio button y asistente transaccional de 5 etapas (Datos Personales, Órdenes de Trabajo, Datos Asociados Cruzados, Conflictos/Cuentas y Resumen) con equivalencias históricas (`personal_fusion_lotes` / `personal_fusion_equivalencias`) y reversión controlada por lote sin alterar estadísticas ni mezclar contraseñas.
+
+### 5. Base de Datos (`v2026.4.0`), Seguridad y Calidad UI/UX
+- Migración incremental idempotente en [`docs/sql/migracion_dba_v2026.4.0.sql`](docs/sql/migracion_dba_v2026.4.0.sql) y reversión en [`docs/sql/rollback_dba_v2026.4.0.sql`](docs/sql/rollback_dba_v2026.4.0.sql) (`ot_nodos`, `ot_detenciones`, `calendario_asignaciones_turno`, `personal_fusion_*`, 9 índices, facultad `22`).
+- Seguridad `PBKDF2-SHA256` (`SeguridadHelper.vb`), cifrado DPAPI de conexión, autorización fail-closed y bitácora rotativa (`RegistroErrores.vb`).
+- Pulido UI en `FrmAcercaDe`, `Inicio`, `FrmAdminUsuarios`, `FrmAdminAuditoria` y `FrmResumenes`; cobertura ampliada en **`mantencion.Tests`** (`18/18` en Debug, `14/14` offline Release, **42 formularios** validados).
 
 ---
 
-## Distribuciones Oficiales (`v2026.3.6`) & Verificación SHA-256
+## Distribuciones Oficiales (`v2026.4.0`) & Checksums SHA-256
 
-| Modalidad | Archivo | Tamaño | SHA-256 | Requisitos |
+| Modalidad | Archivo | Tamaño exacto | SHA-256 | Requisitos |
 | :--- | :--- | :---: | :--- | :--- |
-| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `44.00 MB` (`46,133,843 bytes`) | `AAF4396DB80A5B9F20A243EC7960F2FD3A8ED3D354D4B4BF8DC55CBA13039D26` | Ninguno (`.NET 11` embebido) |
-| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `59.09 MB` (`61,962,897 bytes`) | `687A56898CEE8D14E74E3B06CA1B8873ECCFF2432A156D8F1CC631CF3B858C48` | Ninguno (`.NET 11` embebido) |
-| **Compilación Debug (Símbolos PDB)** | `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `36.88 MB` (`38,668,674 bytes`) | `E8BA091E72C69C461B39383CA1EB79B8EF0322301BB7CE539F3491A033D08D54` | `.NET 11` Desktop Runtime x64 |
+| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.41 MB` (`47,618,720 bytes`) | `1FD24DB84F0726E619C5B48CD23DD726C30F3A3819F7F04A5C22753F6B5A60E0` | Windows 10/11 x64 |
+| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.17 MB` (`64,141,381 bytes`) | `AB6BDA62A32D3DFCB31AED1C97E2242080AB7157B8EB5AF05378831E4B92526C` | Windows 10/11 x64 |
+| **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `38.99 MB` (`40,883,671 bytes`) | `5DF48BD07AEF01AD7AEA308812EAA24F151F657F9426113E45BA50D40C7050F2` | `.NET 11` Desktop Runtime x64 |
 
 Verificación rápida en PowerShell:
 ```powershell
-Get-FileHash .\Sistema_Mantencion_v2026.3.6_*.zip, .\Sistema_Mantencion_v2026.3.6_*.exe -Algorithm SHA256
+Get-FileHash .\Sistema_Mantencion_v2026.4.0_* -Algorithm SHA256
 ```

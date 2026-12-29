@@ -84,6 +84,10 @@ Public Class FrmCartaGantt
     End Sub
 
     Private Sub FrmCartaGantt_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Carta Gantt de Mantención", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Dim informes As New Informes()

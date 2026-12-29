@@ -5,6 +5,10 @@ Public Class FrmBuscarTareasMp
     Public DST_TAREAS_MP As New DataSet
 
     Private Sub FrmBuscarTareasMp_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoTareasMaquinas OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp, "Buscar Tareas MP", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.KeyPreview = True
         Me.SuspendLayout()
@@ -15,8 +19,8 @@ Public Class FrmBuscarTareasMp
             grillaTareasNodoMp.SuspendLayout()
             nodo.CRG_TAREAS_MP(nodo_padre, tipo_mp, DST_TAREAS_MP)
             If DST_TAREAS_MP.Tables.Count > 0 Then
-                grillaTareasNodoMp.DataSource = DST_TAREAS_MP.Tables(0)
                 filtro_tareas.Table = DST_TAREAS_MP.Tables(0)
+                grillaTareasNodoMp.DataSource = filtro_tareas
                 formato_grid.grillasMp(grillaTareasNodoMp)
                 Utilitarios.AjustarColumnasGrilla(grillaTareasNodoMp)
             End If
@@ -35,8 +39,6 @@ Public Class FrmBuscarTareasMp
         Try
             Dim valorLimpio As String = Utilitarios.EscaparLike(txtFiltroTarea.Text.Trim())
             filtro_tareas.RowFilter = "Descripción like '%" & valorLimpio & "%' "
-            grillaTareasNodoMp.DataSource = filtro_tareas
-            Utilitarios.AjustarColumnasGrilla(grillaTareasNodoMp)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Tareas MP (Filtro Tarea)", True, Me)
         End Try

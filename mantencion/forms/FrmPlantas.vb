@@ -1,8 +1,174 @@
 Public Class FrmPlantas
+    Private _chkPlantaActiva As CheckBox
+    Private _btnToggleEstado As Button
+    Private _grpCatalogo As GroupBox
+    Private _txtFiltroPlanta As TextBox
+    Private _chkSoloActivas As CheckBox
+    Private _dgvPlantas As DataGridView
+    Private _dgvSeccionesPlanta As DataGridView
+    Private _lblDetallePlanta As Label
+    Private _vistaPlantas As DataView
+
+    Public Sub New()
+        InitializeComponent()
+        InicializarControlesExtendidos()
+    End Sub
+
+    Private Sub InicializarControlesExtendidos()
+        GrpInfoPlanta.Size = New Size(610, 77)
+        txtNomPlanta.MaxLength = 30
+        _chkPlantaActiva = New CheckBox() With {
+            .Name = "chkPlantaActiva",
+            .Text = "Activa",
+            .AutoSize = True,
+            .Checked = True,
+            .Location = New Point(366, 39)
+        }
+        btnBuscarPlanta.Location = New Point(496, 34)
+        GrpInfoPlanta.Controls.Add(_chkPlantaActiva)
+
+        GrpOperaciones.Size = New Size(698, 64)
+        _btnToggleEstado = New Button() With {
+            .Name = "btnToggleEstadoPlanta",
+            .Text = "Activar / Desactivar",
+            .Size = New Size(172, 27),
+            .Location = New Point(418, 25),
+            .Image = My.Resources.Resources.icono_escritura_2,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        btn_salir.Location = New Point(598, 25)
+        AddHandler _btnToggleEstado.Click, AddressOf btnToggleEstadoPlanta_Click
+        GrpOperaciones.Controls.Add(_btnToggleEstado)
+
+        _grpCatalogo = New GroupBox() With {
+            .Name = "grpListadoPlantas",
+            .Text = "Catálogo de Plantas y Secciones Asociadas",
+            .Location = New Point(12, 174),
+            .Size = New Size(996, 474),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .BackColor = Color.FromArgb(229, 235, 235)
+        }
+
+        Dim lblF As New Label() With {.Text = "Buscar planta:", .AutoSize = True, .Location = New Point(12, 26)}
+        _txtFiltroPlanta = New TextBox() With {.Name = "txtFiltroPlanta", .Location = New Point(108, 22), .Size = New Size(260, 22), .PlaceholderText = "Código o nombre de planta..."}
+        AddHandler _txtFiltroPlanta.TextChanged, Sub() AplicarFiltroCatalogo()
+        _chkSoloActivas = New CheckBox() With {.Name = "chkSoloActivasPlantas", .Text = "Solo activas", .AutoSize = True, .Location = New Point(386, 25), .Checked = False}
+        AddHandler _chkSoloActivas.CheckedChanged, Sub() AplicarFiltroCatalogo()
+
+        _lblDetallePlanta = New Label() With {
+            .Name = "lblDetallePlanta",
+            .Text = "Secciones asociadas a la planta seleccionada:",
+            .AutoSize = True,
+            .Location = New Point(596, 26),
+            .Font = Utilitarios.ObtenerFuenteCache("Segoe UI", 9.0F, FontStyle.Bold)
+        }
+
+        _dgvPlantas = New DataGridView() With {
+            .Name = "dgvPlantas",
+            .Location = New Point(12, 54),
+            .Size = New Size(568, 406),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left,
+            .ReadOnly = True,
+            .AllowUserToAddRows = False,
+            .AllowUserToDeleteRows = False,
+            .SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            .MultiSelect = False,
+            .RowHeadersVisible = False
+        }
+        AddHandler _dgvPlantas.SelectionChanged, AddressOf dgvPlantas_SelectionChanged
+        AddHandler _dgvPlantas.CellDoubleClick, AddressOf dgvPlantas_CellDoubleClick
+
+        _dgvSeccionesPlanta = New DataGridView() With {
+            .Name = "dgvSeccionesPlanta",
+            .Location = New Point(596, 54),
+            .Size = New Size(388, 406),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .ReadOnly = True,
+            .AllowUserToAddRows = False,
+            .AllowUserToDeleteRows = False,
+            .SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            .MultiSelect = False,
+            .RowHeadersVisible = False
+        }
+
+        _grpCatalogo.Controls.AddRange(New Control() {lblF, _txtFiltroPlanta, _chkSoloActivas, _lblDetallePlanta, _dgvPlantas, _dgvSeccionesPlanta})
+        Me.Controls.Add(_grpCatalogo)
+    End Sub
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
         Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
     End Function
+
+    Private Sub RecargarCatalogoPlantas()
+        Using ds As New DataSet()
+            Dim planta As New Planta()
+            planta.CrgGrillaPlanta(ds)
+            If ds.Tables.Count > 0 Then
+                _vistaPlantas = New DataView(ds.Tables(0).Copy())
+                _dgvPlantas.DataSource = _vistaPlantas
+                If _dgvPlantas.Columns.Contains("Activo") Then
+                    _dgvPlantas.Columns("Activo").Visible = False
+                End If
+                Utilitarios.AjustarColumnasGrilla(_dgvPlantas)
+                AplicarFiltroCatalogo()
+            End If
+        End Using
+    End Sub
+
+    Private Sub AplicarFiltroCatalogo()
+        If _vistaPlantas Is Nothing OrElse _vistaPlantas.Table Is Nothing Then Exit Sub
+        Dim partes As New List(Of String)()
+        Dim q As String = Utilitarios.EscaparLike(_txtFiltroPlanta.Text.Trim())
+        If Not String.IsNullOrEmpty(q) Then
+            Dim cols As New List(Of String)()
+            If _vistaPlantas.Table.Columns.Contains("Código") Then
+                cols.Add("CONVERT([Código], 'System.String') LIKE '%" & q & "%'")
+            ElseIf _vistaPlantas.Table.Columns.Count > 0 Then
+                cols.Add("CONVERT([" & _vistaPlantas.Table.Columns(0).ColumnName & "], 'System.String') LIKE '%" & q & "%'")
+            End If
+            If _vistaPlantas.Table.Columns.Contains("Descripción") Then
+                cols.Add("[Descripción] LIKE '%" & q & "%'")
+            ElseIf _vistaPlantas.Table.Columns.Count > 1 Then
+                cols.Add("[" & _vistaPlantas.Table.Columns(1).ColumnName & "] LIKE '%" & q & "%'")
+            End If
+            If cols.Count > 0 Then partes.Add("(" & String.Join(" OR ", cols) & ")")
+        End If
+        If _chkSoloActivas.Checked AndAlso _vistaPlantas.Table.Columns.Contains("Activo") Then
+            partes.Add("Activo = True")
+        End If
+        _vistaPlantas.RowFilter = String.Join(" AND ", partes)
+        ActualizarSeccionesAsociadasSeleccionActual()
+    End Sub
+
+    Private Sub ActualizarSeccionesAsociadasSeleccionActual()
+        If _dgvPlantas.CurrentRow Is Nothing OrElse _dgvPlantas.CurrentRow.IsNewRow Then
+            _dgvSeccionesPlanta.DataSource = Nothing
+            Exit Sub
+        End If
+        Dim idCentro As Integer = Utilitarios.SafeInt(_dgvPlantas.CurrentRow.Cells(0).Value, 0)
+        Dim planta As New Planta()
+        _dgvSeccionesPlanta.DataSource = planta.CrgSeccionesDePlanta(idCentro)
+        Utilitarios.AjustarColumnasGrilla(_dgvSeccionesPlanta)
+    End Sub
+
+    Private Sub dgvPlantas_SelectionChanged(ByVal sender As Object, ByVal e As EventArgs)
+        ActualizarSeccionesAsociadasSeleccionActual()
+    End Sub
+
+    Private Sub dgvPlantas_CellDoubleClick(ByVal sender As Object, ByVal e As DataGridViewCellEventArgs)
+        If e.RowIndex < 0 OrElse e.RowIndex >= _dgvPlantas.RowCount Then Exit Sub
+        Dim row = _dgvPlantas.Rows(e.RowIndex)
+        If row.IsNewRow OrElse row.Cells.Count < 2 Then Exit Sub
+        txtCodPlanta.Text = Convert.ToString(row.Cells(0).Value).Trim()
+        txtNomPlanta.Text = Convert.ToString(row.Cells(1).Value).Trim()
+        If _dgvPlantas.Columns.Contains("Activo") AndAlso row.Cells("Activo").Value IsNot Nothing AndAlso Not IsDBNull(row.Cells("Activo").Value) Then
+            _chkPlantaActiva.Checked = Convert.ToBoolean(row.Cells("Activo").Value)
+        Else
+            _chkPlantaActiva.Checked = True
+        End If
+    End Sub
 
     Private Sub btnIngPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngPlanta.Click
         If Not TienePermisoEscrituraCatalogo() Then
@@ -13,10 +179,12 @@ Public Class FrmPlantas
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
 
-        planta.IngPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
+        planta.IngPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), Usuario.ObtenerSesionActualSegura(), cod_resp, resp, _chkPlantaActiva.Checked)
         If cod_resp = 1 Then
             MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
             planta.LimpiarFrmPlanta()
+            _chkPlantaActiva.Checked = True
+            RecargarCatalogoPlantas()
         ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
             MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             txtCodPlanta.Focus()
@@ -26,6 +194,7 @@ Public Class FrmPlantas
     Private Sub btnLimpiarFrmPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnLimpiarFrmPlanta.Click
         Dim planta As New Planta
         planta.LimpiarFrmPlanta()
+        _chkPlantaActiva.Checked = True
     End Sub
 
     Private Sub btnActPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnActPlanta.Click
@@ -46,13 +215,45 @@ Public Class FrmPlantas
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
 
-        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
+        planta.UpdPlanta(txtCodPlanta.Text.Trim(), txtNomPlanta.Text.Trim(), Usuario.ObtenerSesionActualSegura(), cod_resp, resp, _chkPlantaActiva.Checked)
 
         If cod_resp = 1 Then
             MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
             planta.LimpiarFrmPlanta()
+            _chkPlantaActiva.Checked = True
+            RecargarCatalogoPlantas()
         ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
             MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+        End If
+    End Sub
+
+    Private Sub btnToggleEstadoPlanta_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If Not TienePermisoEscrituraCatalogo() Then
+            MessageBox.Show(Me, "No posee permisos para activar/desactivar plantas.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+        If String.IsNullOrWhiteSpace(txtCodPlanta.Text) AndAlso _dgvPlantas.CurrentRow IsNot Nothing AndAlso Not _dgvPlantas.CurrentRow.IsNewRow Then
+            dgvPlantas_CellDoubleClick(_dgvPlantas, New DataGridViewCellEventArgs(0, _dgvPlantas.CurrentRow.Index))
+        End If
+        If String.IsNullOrWhiteSpace(txtCodPlanta.Text) Then
+            MessageBox.Show(Me, "Seleccione una planta en el catálogo antes de cambiar su estado.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+        Dim nuevoEstado As Boolean = Not _chkPlantaActiva.Checked
+        Dim accionTxt As String = If(nuevoEstado, "activar", "desactivar")
+        If MessageBox.Show(Me, String.Format("¿Desea {0} la planta '{1}' (código {2})?", accionTxt, txtNomPlanta.Text.Trim(), txtCodPlanta.Text.Trim()), "Confirmar Estado", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
+            Exit Sub
+        End If
+        Dim planta As New Planta()
+        Dim cod As Integer = 0
+        Dim resp As String = String.Empty
+        planta.CambiarEstadoPlanta(txtCodPlanta.Text.Trim(), nuevoEstado, Usuario.ObtenerSesionActualSegura(), cod, resp)
+        If cod = 1 Then
+            _chkPlantaActiva.Checked = nuevoEstado
+            MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            RecargarCatalogoPlantas()
+        ElseIf cod <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+            MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If
     End Sub
 
@@ -71,12 +272,14 @@ Public Class FrmPlantas
         Dim cod_resp As Integer = 0
         Dim resp As String = ""
 
-        If MessageBox.Show(Me, "¿Está seguro que desea eliminar la planta del sistema?", "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) = DialogResult.Yes Then
-            planta.DelPlanta(txtCodPlanta.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
+        If MessageBox.Show(Me, "¿Está seguro que desea eliminar la planta del sistema? Si tiene personal o secciones asociadas deberá desactivarla.", "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) = DialogResult.Yes Then
+            planta.DelPlanta(txtCodPlanta.Text.Trim(), Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Plantas", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 planta.LimpiarFrmPlanta()
+                _chkPlantaActiva.Checked = True
+                RecargarCatalogoPlantas()
             ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                 MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             End If
@@ -90,7 +293,9 @@ Public Class FrmPlantas
     End Sub
 
     Private Sub btnBuscarPlanta_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnBuscarPlanta.Click
-        FrmBuscarPlanta.Show()
+        Using dlg As New FrmBuscarPlanta()
+            dlg.ShowDialog(Me)
+        End Using
     End Sub
 
     Private Sub FrmPlantas_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
@@ -102,6 +307,7 @@ Public Class FrmPlantas
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
+            RecargarCatalogoPlantas()
             Utilitarios.AplicarTemaModerno(Me)
         Finally
             Me.ResumeLayout(True)
@@ -110,5 +316,9 @@ Public Class FrmPlantas
 
     Private Sub btn_salir_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir.Click
         Me.Close()
+    End Sub
+
+    Public Sub SincronizarEstadoSeleccionado(ByVal activo As Boolean)
+        _chkPlantaActiva.Checked = activo
     End Sub
 End Class

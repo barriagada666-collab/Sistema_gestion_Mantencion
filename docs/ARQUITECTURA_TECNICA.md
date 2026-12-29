@@ -9,18 +9,18 @@
 
 La aplicación está organizada bajo una arquitectura modular de escritorio (MDI) sobre **.NET 11** con separación clara entre:
 
-- **Capa de Presentación (`40` Formularios WinForms):** Ventana contenedora MDI principal con renderizado profesional de menús y barra de estado, soporte DPI escalable (`AutoScaleMode.Dpi`), doble búfer para evitar parpadeos, cumplimiento estricto de los analizadores WinForms de `.NET 11` (`WFO1000`, `WFO2000`, `WFO3002`) y tema visual corporativo unificado.
-- **Capa de Servicios y Dominio:** Servicios especializados por dominio operativo (órdenes de trabajo, mantención preventiva, activos jerárquicos, fichas técnicas, padrón completo y lotes transaccionales de personal, calendario de turnos, plantas, secciones, cargos, usuarios/perfiles/permisos, auditoría, reportes y utilidades transversales).
-- **Capa de Datos (`Microsoft.Data.SqlClient 8.0`):** Acceso moderno a SQL Server corporativo mediante procedimientos almacenados y consultas parametrizadas transaccionales auditadas, normalización TLS/LAN segura, pool de conexiones reutilizable y liberación determinista de recursos (`Using` / `Finally`). Cero dependencias de `BinaryFormatter` ni librerías obsoletas.
-- **Motor de Reportes y Exportación:** Generación híbrida mediante plantillas Excel corporativas tipadas (sin enlaces tardíos ni advertencias de compilación) y motor PDF nativo integrado (`iTextSharp.LGPLv2.Core 3.8`) en orientación horizontal completa, sin requerir software adicional.
+- **Capa de Presentación (`42` Formularios WinForms):** Ventana contenedora MDI principal con renderizado profesional de menús y barra de estado, soporte DPI escalable (`AutoScaleMode.Dpi`), doble búfer para evitar parpadeos, cumplimiento estricto de los analizadores WinForms de `.NET 11` (`WFO1000`, `WFO2000`, `WFO3002`), gráficos vectoriales GDI+ (`PanelGraficosGdi`), asistente de Fusión de Personal (`FrmFusionPersonal`), visor Drill-Down (`FrmDrillDownDashboard`) y paleta corporativa unificada (`#025E87`, `#0191B3`, `#66C9D3`, `#0F2D44`).
+- **Capa de Servicios y Dominio:** Servicios especializados por dominio operativo (`EstadisticasService`, `FusionPersonalService`, `SeguridadHelper`, `RegistroErrores`, `ExportadorXlsxCorporativo`, `ExportadorPdfCorporativo`, órdenes de trabajo multi-nodo y detenciones, mantención preventiva, activos jerárquicos, fichas técnicas, personal, calendario de turnos, plantas, secciones, cargos y usuarios).
+- **Capa de Datos (`Microsoft.Data.SqlClient 8.0`):** Acceso moderno a SQL Server corporativo mediante procedimientos almacenados y consultas parametrizadas transaccionales (`SqlTransaction`), normalización TLS/LAN segura, pool de conexiones reutilizable y migración DBA incremental (`docs/sql/migracion_dba_v2026.4.0.sql`).
+- **Motor Nativo de Reportes y Exportación (`Zero Office COM`):** Generación directa de libros **`.xlsx`** reales con **`ClosedXML 0.105.1`** (autofiltro, congelado de paneles, fechas tipadas, fórmulas verificadas, área de impresión A4) y **PDF A4 corporativo** mediante **`iTextSharp.LGPLv2.Core 3.8.8`**, sin depender de Microsoft Office Interop ni componentes COM.
 
 ```mermaid
 flowchart TD
-    UI["Interfaz MDI Corporativa (.NET 11 · 40 Formularios)"] --> SVC["Servicios de Dominio (OT, MP, Gantt, Activos, Personal, Seguridad)"]
+    UI["Interfaz MDI Corporativa (.NET 11 · 42 Formularios + GDI+)"] --> SVC["Servicios de Dominio (OT, MP, Estadísticas, Fusión, Activos, Seguridad)"]
     SVC --> CACHE["Caché en Memoria (Catálogos, Árbol de Activos, Jerarquía)"]
-    SVC --> DATA["Capa de Datos Microsoft.Data.SqlClient 8 (Pool + Parámetros Seguros)"]
-    SVC --> EXP["Motor de Exportación (Excel Corporativo + PDF Nativo Horizontal)"]
-    UI --> THEME["Motor de Tema Visual, Modo Portable y Trazabilidad de Errores"]
+    SVC --> DATA["Capa de Datos Microsoft.Data.SqlClient 8 (Pool + Transacciones)"]
+    SVC --> EXP["Exportación Nativa Zero-COM (ClosedXML .xlsx + iTextSharp PDF A4)"]
+    UI --> THEME["Tema Visual Corporativo, Modo Portable y RegistroErrores Rotativo"]
 ```
 
 ---
@@ -35,8 +35,8 @@ flowchart TD
 ### 2.2 Seguridad, Perfiles y Control de Accesos
 - **Autenticación y Sesión:** Validación de credenciales corporativas y registro de estado de sesión en memoria, limpiado por completo al cerrar sesión.
 - **Protección de Credenciales (DPAPI Aislado y TLS):** Las configuraciones de conexión personalizadas se almacenan cifradas mediante **Windows DPAPI** (`ProtectedData`, alcance por usuario actual) en archivo dedicado (`conexion_servidor.dpapi.cfg`) para evitar conflictos con ejecuciones heredadas, preservando explícitamente los parámetros TLS sin degradación silenciosa.
-- **Permisos Granulares (`21` permisos) y Guardas Fail-Closed:** Control independiente por módulo y operación crítica con validación de perfil **Administrador** y permisos específicos tanto en navegación como directamente dentro de los eventos críticos de formulario (conectividad, usuarios/perfiles, personal, auditoría, órdenes de trabajo y mantenciones preventivas), denegando acceso por defecto (`fail-closed`) si no existe sesión autenticada.
-- **Compilación Estricta sin Supresiones y Pruebas `xUnit` (`mantencion.Tests`):** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con `-p:NoWarn=""` logrando **0 errores y 0 advertencias** (manteniendo únicamente `NoWarn="NU1701"` justificado a nivel de paquete en `MicrosoftOfficeCore 15.0.0` requerido por Excel Interop en `.NET 11`). El proyecto **`mantencion.Tests`** ejecuta pruebas unitarias, de seguridad fail-closed, DPAPI, CLI e UI/UX offline en CI y pruebas de integración SQL en entorno local.
+- **Permisos Granulares (`22` permisos) y Seguridad PBKDF2 + DPAPI + Fail-Closed:** Hashing de credenciales `PBKDF2-SHA256` (`SeguridadHelper.vb`), protección de conexión en `conexion_servidor.dpapi.cfg`, validación RUT Módulo 11, nueva facultad `PermisoFusionPersonal = 22` y guardas fail-closed en formularios y servicios.
+- **Compilación Estricta sin Supresiones y Pruebas `xUnit` (`mantencion.Tests`):** La solución compila íntegramente en **Debug** y **Release** sobre **.NET 11** con `-p:NoWarn=""` logrando **0 errores y 0 advertencias** (sin referencias COM ni supresiones heredadas). **`mantencion.Tests`** ejecuta **`18/18` pruebas** en Debug (offline + integración `mantencion_debug`) y **`14/14` offline** en Release.
 
 ### 2.3 Control Centralizado de Versionado y Modo Portable
 - El número de versión corporativo (`YYYY.M.P`) se mantiene en una única fuente (`VERSION.txt` en la raíz del repositorio).

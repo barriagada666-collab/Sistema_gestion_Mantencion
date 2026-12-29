@@ -42,13 +42,16 @@ Public Class FrmMp
 
             lblHrsCiclo.Visible = False
             hrsCiclo.Visible = False
-            btnIngMp.Enabled = Usuario.PermisoIngMp
-            btnGuardarMp.Enabled = Usuario.PermisoGuardarMp
-            btnNuevoCiclo.Enabled = Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
-            btnGuardarComoNuevoCiclo.Enabled = Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
-            btnEliminarCiclo.Enabled = Usuario.PermisoEliminarCicloMp
-            btnEliminarMp.Enabled = Usuario.PermisoEliminarMp
-            btnCambiarTareas.Visible = Usuario.PermisoCambiarTareasMp
+            btnIngMp.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoIngMp
+            btnGuardarMp.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoGuardarMp
+            btnNuevoCiclo.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
+            btnGuardarComoNuevoCiclo.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
+            btnEliminarCiclo.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoEliminarCicloMp
+            btnEliminarMp.Enabled = Usuario.EsAdministrador OrElse Usuario.PermisoEliminarMp
+            btnCambiarTareas.Visible = Usuario.EsAdministrador OrElse Usuario.PermisoCambiarTareasMp
+            AddHandler txtIdMant.TextChanged, AddressOf ActualizarEstadoBotonPlanCiclos
+            AddHandler txtIdCiclo.TextChanged, AddressOf ActualizarEstadoBotonPlanCiclos
+            ActualizarEstadoBotonPlanCiclos(Nothing, EventArgs.Empty)
 
             ToolTip1.SetToolTip(btnAgrFila, "Agregar fila de insumo")
             ToolTip1.SetToolTip(btnDelFila, "Eliminar fila seleccionada")
@@ -280,8 +283,16 @@ Public Class FrmMp
         Return lista
     End Function
 
+    Private Sub ActualizarEstadoBotonPlanCiclos(ByVal sender As Object, ByVal e As EventArgs)
+        If btn_plan_ciclos Is Nothing Then Exit Sub
+        Dim tienePermiso As Boolean = Usuario.EsAdministrador OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp
+        btn_plan_ciclos.Enabled = tienePermiso AndAlso
+                                  Not String.IsNullOrWhiteSpace(txtIdMant.Text) AndAlso
+                                  Not String.IsNullOrWhiteSpace(txtIdCiclo.Text)
+    End Sub
+
     Private Sub btnGuardarMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarMp.Click
-        If Not Usuario.PermisoGuardarMp AndAlso Not Usuario.EsAdministrador Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoGuardarMp) Then
             MsgBox("No tiene permisos para modificar mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
@@ -301,6 +312,18 @@ Public Class FrmMp
                 Exit Sub
             End If
 
+            ' Persistir cambios en la cabecera de la MP además del ciclo actual
+            If mant_prev.BuscarMp(txtIdMant.Text) AndAlso
+               Not String.IsNullOrWhiteSpace(id_nodo_select) AndAlso
+               Not String.IsNullOrWhiteSpace(txtFrecuenciaMp.Text) AndAlso
+               Not String.IsNullOrWhiteSpace(txtTiempoAviso.Text) Then
+                Dim codCab As Integer = 0
+                Dim respCab As String = String.Empty
+                mant_prev.UpdMantPreventiva(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text,
+                                            cmbEstadoMp.Text, cmbTipoMp.Text, Usuario.ObtenerSesionActualSegura(),
+                                            txtObsMant.Text, codCab, respCab)
+            End If
+
             Dim existeCiclo As Boolean = mant_prev.BuscarCicloMp(txtIdMant.Text, txtIdCiclo.Text)
             Dim tareasDel As New List(Of String)()
             For i As Integer = 1 To del_index_tareas.Count
@@ -313,13 +336,13 @@ Public Class FrmMp
 
             mant_prev.GuardarCicloMpCompleto(False, existeCiclo, txtIdMant.Text, txtIdCiclo.Text,
                                              FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
-                                             txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text,
+                                             txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, Usuario.ObtenerSesionActualSegura(),
                                              tareasDel, perDel, RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(),
                                              cod_resp, resp)
 
             If cod_resp = 1 Then
                 MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                mant_prev.LimpiarFrmMp()
+                ActualizarEstadoBotonPlanCiclos(Nothing, EventArgs.Empty)
             ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                 MsgBox(resp, MsgBoxStyle.Critical, "Validación")
             End If
@@ -337,7 +360,7 @@ Public Class FrmMp
             Else
                 id_nodo_padre = id_nodo_select
                 mant_preventiva.CrgNodosHijosMp(id_nodo_padre, DST_NODOS_HIJOS)
-                FrmBuscarMp.Show()
+                FrmBuscarMp.ShowDialog(Me)
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Buscar MP)", True, Me)
@@ -351,7 +374,7 @@ Public Class FrmMp
             If txtIdMant.Text = "" Then
                 MsgBox("Debe buscar una mantención preventiva antes de buscar un ciclo.", MsgBoxStyle.Critical, "Validación")
             Else
-                FrmBuscarCiclo.Show()
+                FrmBuscarCiclo.ShowDialog(Me)
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Buscar Ciclo)", True, Me)
@@ -363,14 +386,14 @@ Public Class FrmMp
         If grillaPersonalMp.CurrentCell IsNot Nothing AndAlso grillaPersonalMp.CurrentCell.ColumnIndex = 1 Then
             If e.KeyCode = Keys.Enter Then
                 FrmBuscarPersonal.nombre_form = "mp"
-                FrmBuscarPersonal.Show()
+                FrmBuscarPersonal.ShowDialog(Me)
             End If
         End If
     End Sub
 
     Private Sub btnIngCicloMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnIngMp.Click
-        If Not Usuario.PermisoIngMp AndAlso Not Usuario.EsAdministrador Then
-            MsgBox("No tiene permisos para ingresar mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoIngMp) Then
+            MsgBox("No tiene permisos para ingresar nuevas mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
 
@@ -396,14 +419,18 @@ Public Class FrmMp
             End If
 
             mant_prev.IngMantPreventivaCompleta(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text,
-                                                cmbEstadoMp.Text, cmbTipoMp.Text, principal.lblUsuario.Text, txtObsMant.Text,
+                                                cmbEstadoMp.Text, cmbTipoMp.Text, Usuario.ObtenerSesionActualSegura(), txtObsMant.Text,
                                                 txtIdCiclo.Text, FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
                                                 txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text,
                                                 RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                mant_prev.LimpiarFrmMp()
+                btnIngMp.Enabled = False
+                btnGuardarMp.Enabled = Usuario.TienePermisoModulo(Usuario.PermisoGuardarMp)
+                btnNuevoCiclo.Enabled = True
+                btnGuardarComoNuevoCiclo.Enabled = True
+                ActualizarEstadoBotonPlanCiclos(Nothing, EventArgs.Empty)
             ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                 MsgBox(resp, MsgBoxStyle.Critical, "Error")
             End If
@@ -499,13 +526,14 @@ Public Class FrmMp
 
                 mant_prev.GuardarCicloMpCompleto(True, False, txtIdMant.Text, CStr(id_nuevo_ciclo),
                                                  FechaIniCiclo.Value, HrInicioCiclo.Value, fechaFinCicloMp.Value, HrFinCiclo.Value,
-                                                 txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, principal.lblUsuario.Text,
+                                                 txtDuracionCiclo.Text, txtObsCiclo.Text, cmbEstadoCiclo.Text, Usuario.ObtenerSesionActualSegura(),
                                                  Nothing, Nothing, RecolectarPersonalMp(), RecolectarTareasMp(), RecolectarInsumosMp(),
                                                  cod_resp, resp)
 
                 If cod_resp = 1 Then
+                    txtIdCiclo.Text = CStr(id_nuevo_ciclo)
                     MsgBox(resp, MsgBoxStyle.Information, "Validación")
-                    mant_prev.LimpiarFrmMp()
+                    ActualizarEstadoBotonPlanCiclos(Nothing, EventArgs.Empty)
                 ElseIf cod_resp <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
                     MsgBox(resp, MsgBoxStyle.Critical, "Validación")
                 End If
@@ -529,7 +557,7 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnEliminarCiclo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEliminarCiclo.Click
-        If Not Usuario.PermisoEliminarCicloMp Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoEliminarCicloMp) Then
             MsgBox("No tiene permisos para eliminar ciclos.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
@@ -543,7 +571,7 @@ Public Class FrmMp
                 Dim cod_resp As Integer = 0
                 Dim resp As String = ""
 
-                mant_prev.DelCicloMp(txtIdMant.Text, txtIdCiclo.Text, principal.lblUsuario.Text, cod_resp, resp)
+                mant_prev.DelCicloMp(txtIdMant.Text, txtIdCiclo.Text, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
                 If cod_resp = 1 Then
                     MsgBox(resp, MsgBoxStyle.Information, "Validación")
@@ -558,7 +586,7 @@ Public Class FrmMp
     End Sub
 
     Private Sub btnEliminarMp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEliminarMp.Click
-        If Not Usuario.PermisoEliminarMp Then
+        If Not Usuario.TienePermisoModulo(Usuario.PermisoEliminarMp) Then
             MsgBox("No tiene permisos para eliminar mantenciones preventivas.", MsgBoxStyle.Exclamation, "Seguridad")
             Exit Sub
         End If
@@ -572,7 +600,7 @@ Public Class FrmMp
                 Dim cod_resp As Integer = 0
                 Dim resp As String = ""
 
-                mant_prev.DelMantPreventiva(txtIdMant.Text, principal.lblUsuario.Text, cod_resp, resp)
+                mant_prev.DelMantPreventiva(txtIdMant.Text, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
                 If cod_resp = 1 Then
                     MsgBox(resp, MsgBoxStyle.Information, "Validación")
@@ -594,7 +622,7 @@ Public Class FrmMp
         If grillaInsumosMp.CurrentCell IsNot Nothing AndAlso grillaInsumosMp.CurrentCell.ColumnIndex = 1 Then
             If e.KeyCode = Keys.Enter Then
                 FrmBuscarInsumo.nombre_form = "MP"
-                FrmBuscarInsumo.Show()
+                FrmBuscarInsumo.ShowDialog(Me)
             End If
         End If
     End Sub
@@ -743,7 +771,7 @@ Public Class FrmMp
         Else
             FrmBuscarTareasMp.nodo_padre = id_nodo_select
             FrmBuscarTareasMp.tipo_mp = cmbTipoMp.Text
-            FrmBuscarTareasMp.Show()
+            FrmBuscarTareasMp.ShowDialog(Me)
         End If
 
     End Sub
@@ -774,7 +802,7 @@ Public Class FrmMp
 
     Private Sub btn_buscar_personal_mp_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_buscar_personal_mp.Click
         FrmBuscarPersonal.nombre_form = "mp"
-        FrmBuscarPersonal.Show()
+        FrmBuscarPersonal.ShowDialog(Me)
     End Sub
 
     Private Sub CalcularDuracionCiclo()
@@ -895,7 +923,7 @@ Public Class FrmMp
             existe_mp = mant_prev.BuscarMp(txtIdMant.Text)
             If existe_mp Then
                 If txtIdMant.Text <> "" AndAlso txtFrecuenciaMp.Text <> "" AndAlso txtTiempoAviso.Text <> "" Then
-                    mant_prev.UpdMantPreventiva(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text, cmbEstadoMp.Text, cmbTipoMp.Text, principal.lblUsuario.Text, txtObsMant.Text, cod_resp, resp)
+                    mant_prev.UpdMantPreventiva(txtIdMant.Text, id_nodo_select, txtFrecuenciaMp.Text, txtTiempoAviso.Text, cmbEstadoMp.Text, cmbTipoMp.Text, Usuario.ObtenerSesionActualSegura(), txtObsMant.Text, cod_resp, resp)
                     If cod_resp = 1 Then
                         MsgBox(resp, MsgBoxStyle.Information, "Validación")
                         mant_prev.LimpiarFrmMp()

@@ -124,6 +124,10 @@ Public Class FrmInfOT
     End Sub
 
     Private Sub FrmInfOT_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe de Órdenes de Trabajo", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Dim nd As New Nodo

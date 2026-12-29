@@ -3,10 +3,16 @@ Public Class FrmBuscarPersonal
     Public nombre_form As String
     Public filtro As New DataView
     Private Sub FrmBuscarPersonal_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoPersonal OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp OrElse Usuario.PermisoGuardarOt OrElse Usuario.PermisoIngresarOt OrElse Usuario.PermisoModificarOt, "Buscar Personal", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.KeyPreview = True
         Me.SuspendLayout()
         Try
+            grilla_personal_2.Rows.Clear()
+            txtBuscarPersonal.Clear()
             Dim Personal As New Personal
             Dim formato_grid As New FormatoGrillas
 
@@ -17,7 +23,7 @@ Public Class FrmBuscarPersonal
                     Personal.CrgPersonal(ds)
                     If ds.Tables.Count > 0 Then
                         filtro.Table = ds.Tables(0)
-                        grillaPersonal.DataSource = ds.Tables(0)
+                        grillaPersonal.DataSource = filtro
                         formato_grid.grillaPersonal(grillaPersonal)
                     End If
                     grillaPersonal.Width = Me.ClientSize.Width - (grillaPersonal.Left * 2)
@@ -29,8 +35,8 @@ Public Class FrmBuscarPersonal
                     btn_limpiar.Visible = True
                     Personal.BuscarPersonalMp2(DS)
                     If DS.Tables.Count > 0 Then
-                        grillaPersonal.DataSource = DS.Tables(0)
                         filtro.Table = DS.Tables(0)
+                        grillaPersonal.DataSource = filtro
                         formato_grid.grillaPersonal(grillaPersonal)
                     End If
 
@@ -41,8 +47,8 @@ Public Class FrmBuscarPersonal
                     Dim DS As New DataSet
                     Personal.BuscarPersonalMp2(DS)
                     If DS.Tables.Count > 0 Then
-                        grillaPersonal.DataSource = DS.Tables(0)
                         filtro.Table = DS.Tables(0)
+                        grillaPersonal.DataSource = filtro
                         formato_grid.grillaPersonal(grillaPersonal)
                     End If
             End Select
@@ -102,8 +108,6 @@ Public Class FrmBuscarPersonal
             Else
                 filtro.RowFilter = "ALIAS like '%" & valorLimpio & "%' "
             End If
-            grillaPersonal.DataSource = filtro
-            Utilitarios.AjustarColumnasGrilla(grillaPersonal)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal (Filtro)", True, Me)
         End Try

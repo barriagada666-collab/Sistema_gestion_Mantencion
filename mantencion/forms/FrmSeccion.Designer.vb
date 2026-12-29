@@ -77,6 +77,7 @@ Partial Class FrmSeccion
         'txtDescSeccion
         '
         Me.txtDescSeccion.Location = New System.Drawing.Point(140, 46)
+        Me.txtDescSeccion.MaxLength = 20
         Me.txtDescSeccion.Name = "txtDescSeccion"
         Me.txtDescSeccion.Size = New System.Drawing.Size(157, 20)
         Me.txtDescSeccion.TabIndex = 2

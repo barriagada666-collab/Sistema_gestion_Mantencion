@@ -1,5 +1,31 @@
 Public Class FrmCargo
     Private _toolTipCargo As ToolTip
+    Private _vistaCargos As DataView
+    Private _txtFiltroCargo As TextBox
+
+    Public Sub New()
+        InitializeComponent()
+        txtDescCargo.MaxLength = 30
+        Dim lblF As New Label() With {.Text = "Filtrar cargos:", .AutoSize = True, .Location = New Point(13, 224)}
+        _txtFiltroCargo = New TextBox() With {.Name = "txtFiltroCargo", .Location = New Point(108, 221), .Size = New Size(320, 22), .PlaceholderText = "Código o descripción del cargo..."}
+        AddHandler _txtFiltroCargo.TextChanged, Sub() AplicarFiltroCargos()
+        grillaCargos.Location = New Point(13, 253)
+        grillaCargos.Size = New Size(994, 394)
+        grillaCargos.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
+        Me.Controls.AddRange(New Control() {lblF, _txtFiltroCargo})
+    End Sub
+
+    Private Sub AplicarFiltroCargos()
+        If _vistaCargos Is Nothing OrElse _vistaCargos.Table Is Nothing Then Exit Sub
+        Dim q As String = Utilitarios.EscaparLike(If(_txtFiltroCargo IsNot Nothing, _txtFiltroCargo.Text.Trim(), String.Empty))
+        If String.IsNullOrEmpty(q) Then
+            _vistaCargos.RowFilter = String.Empty
+        ElseIf _vistaCargos.Table.Columns.Count >= 2 Then
+            Dim c0 As String = _vistaCargos.Table.Columns(0).ColumnName
+            Dim c1 As String = _vistaCargos.Table.Columns(1).ColumnName
+            _vistaCargos.RowFilter = String.Format("CONVERT([{0}], 'System.String') LIKE '%{2}%' OR [{1}] LIKE '%{2}%'", c0, c1, q)
+        End If
+    End Sub
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
         Return Usuario.TienePermisoModulo(Usuario.PermisoItems)
@@ -14,9 +40,11 @@ Public Class FrmCargo
             Using DST_CARGOS As New DataSet()
                 cargos.CrgCargos(DST_CARGOS)
                 If DST_CARGOS.Tables.Count > 0 Then
-                    grillaCargos.DataSource = DST_CARGOS.Tables(0).Copy()
+                    _vistaCargos = New DataView(DST_CARGOS.Tables(0).Copy())
+                    grillaCargos.DataSource = _vistaCargos
                     formato_grid.grillaCargos(grillaCargos)
                     Utilitarios.AjustarColumnasGrilla(grillaCargos)
+                    AplicarFiltroCargos()
                 Else
                     grillaCargos.DataSource = Nothing
                 End If
@@ -62,10 +90,10 @@ Public Class FrmCargo
         If cod_resp < 0 Then Exit Sub
 
         If cod_resp = 0 Then
-            cargo.IngCargo(codLimpio, descLimpia, principal.lblUsuario.Text, cod_resp, resp)
+            cargo.IngCargo(codLimpio, descLimpia, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
         Else
             cod_resp = 0
-            cargo.UpdCargo(codLimpio, descLimpia, principal.lblUsuario.Text, cod_resp, resp)
+            cargo.UpdCargo(codLimpio, descLimpia, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
         End If
 
         If cod_resp = 1 Then
@@ -95,7 +123,7 @@ Public Class FrmCargo
             Dim cod_resp As Integer = 0
             Dim resp As String = ""
 
-            cargo.DelCargo(codLimpio, principal.lblUsuario.Text, cod_resp, resp)
+            cargo.DelCargo(codLimpio, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Cargos", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -137,6 +165,14 @@ Public Class FrmCargo
 
     Private Sub btn_buscar_cargo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_buscar_cargo.Click
         CargarListadoCargos()
+        If _txtFiltroCargo IsNot Nothing AndAlso String.IsNullOrWhiteSpace(_txtFiltroCargo.Text) Then
+            Dim term As String = If(Not String.IsNullOrWhiteSpace(txtDescCargo.Text), txtDescCargo.Text.Trim(), txtCodCargo.Text.Trim())
+            If Not String.IsNullOrEmpty(term) Then
+                _txtFiltroCargo.Text = term
+                Exit Sub
+            End If
+        End If
+        AplicarFiltroCargos()
     End Sub
 
     Private Sub btn_salir_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir.Click

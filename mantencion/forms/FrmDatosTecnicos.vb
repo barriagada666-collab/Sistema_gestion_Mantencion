@@ -69,9 +69,9 @@ Public Class FrmDatosTecnicos
             Dim resp As String = ""
 
             If respuesta = 0 Then
-                datos_tecnicos.IngDatoTecnico(idVal.ToString(), txtDescDatoTecnico.Text.Trim(), estado_dato_tecnico, principal.lblUsuario.Text, cod_resp, resp)
+                datos_tecnicos.IngDatoTecnico(idVal.ToString(), txtDescDatoTecnico.Text.Trim(), estado_dato_tecnico, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
             Else
-                datos_tecnicos.UpdDatoTecnico(idVal.ToString(), txtDescDatoTecnico.Text.Trim(), estado_dato_tecnico, principal.lblUsuario.Text, cod_resp, resp)
+                datos_tecnicos.UpdDatoTecnico(idVal.ToString(), txtDescDatoTecnico.Text.Trim(), estado_dato_tecnico, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
             End If
 
             If cod_resp = 1 Then
@@ -89,6 +89,6 @@ Public Class FrmDatosTecnicos
 
     Private Sub btnBuscarDatos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnBuscarDatos.Click
         FrmBuscarDatosTecnicos.nombre_form = Me.Name
-        FrmBuscarDatosTecnicos.Show()
+        FrmBuscarDatosTecnicos.ShowDialog(Me)
     End Sub
 End Class

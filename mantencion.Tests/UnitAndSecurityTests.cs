@@ -74,12 +74,16 @@ namespace mantencion.Tests
 
             Assert.True(mantencion.Utilitarios.SafeSqlDateTime(new DateTime(1700, 1, 1)).Year >= 1753);
 
-            MethodInfo mEscXml = typeof(mantencion.Utilitarios).GetMethod("EscaparXmlSeguro", BindingFlags.Static | BindingFlags.NonPublic);
-            Assert.NotNull(mEscXml);
-            string xmlSan = (string)mEscXml.Invoke(null, new object[] { "A\x01\x0B<B>", false });
-            Assert.DoesNotContain('\x01', xmlSan);
-            Assert.DoesNotContain('\x0B', xmlSan);
-            Assert.Contains("&lt;B&gt;", xmlSan, StringComparison.Ordinal);
+            string formulaSan = Convert.ToString(mantencion.Utilitarios.SanitizarValorExcel("=1+1")) ?? "";
+            Assert.StartsWith("'", formulaSan);
+
+            using (var wb = new ClosedXML.Excel.XLWorkbook())
+            {
+                var ws = wb.Worksheets.Add("San");
+                ws.Cell(1, 1).Value = Convert.ToString(mantencion.Utilitarios.SanitizarValorExcel("=CMD()"));
+                Assert.False(ws.Cell(1, 1).HasFormula);
+                Assert.Equal("=CMD()", ws.Cell(1, 1).GetString());
+            }
         }
 
         [Fact]

@@ -58,11 +58,21 @@ Public Class FrmAdminAuditoria
         End If
     End Sub
 
+    Private Sub FrmAdminAuditoria_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs) Handles MyBase.KeyDown
+        If e.KeyCode = Keys.F5 Then
+            btn_buscar_aud.PerformClick()
+            e.Handled = True
+        ElseIf e.KeyCode = Keys.Escape Then
+            Me.Close()
+        End If
+    End Sub
+
     Private Sub FrmAdminAuditoria_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         If Not TienePermisoAuditoria(Me) Then
             Me.Close()
             Exit Sub
         End If
+        Me.KeyPreview = True
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
@@ -769,20 +779,53 @@ Public Class FrmAdminAuditoria
             Exit Sub
         End If
 
+        Dim filasSeleccionadas As New List(Of DataGridViewRow)()
+        If grillaAuditoria.SelectedRows.Count > 1 Then
+            For Each r As DataGridViewRow In grillaAuditoria.SelectedRows
+                filasSeleccionadas.Add(r)
+            Next
+            filasSeleccionadas.Reverse()
+        ElseIf grillaAuditoria.SelectedCells.Count > 1 Then
+            Dim hashFilas As New HashSet(Of Integer)()
+            For Each c As DataGridViewCell In grillaAuditoria.SelectedCells
+                hashFilas.Add(c.RowIndex)
+            Next
+            If hashFilas.Count > 1 Then
+                For Each idx In hashFilas.OrderBy(Function(x) x)
+                    filasSeleccionadas.Add(grillaAuditoria.Rows(idx))
+                Next
+            End If
+        End If
+
+        Dim exportarSoloSeleccion As Boolean = False
+        If filasSeleccionadas.Count > 1 Then
+            Dim mensaje As String = String.Format("Ha seleccionado {0} filas en la grilla.{1}{1}" &
+                                                  "¿Desea exportar a PDF únicamente las {0} filas seleccionadas?{1}{1}" &
+                                                  "• Presione [Sí] para exportar SOLO las {0} filas seleccionadas.{1}" &
+                                                  "• Presione [No] para exportar TODOS los {2} registros visibles filtrados.{1}" &
+                                                  "• Presione [Cancelar] para anular la exportación.",
+                                                  filasSeleccionadas.Count, vbCrLf, grillaAuditoria.RowCount)
+            Dim resp As DialogResult = MessageBox.Show(mensaje, "Opciones de Exportación a PDF", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question)
+            If resp = DialogResult.Cancel Then Exit Sub
+            exportarSoloSeleccion = (resp = DialogResult.Yes)
+        End If
+
         Dim rutaPdf As String = Utilitarios.SolicitarRutaGuardadoPdf("Auditoria_Operaciones")
         If String.IsNullOrEmpty(rutaPdf) Then Exit Sub
 
-        Dim subtitulo As String = String.Format("Período: {0} al {1}   |   Registros: {2:N0}",
-                                                fecha_ini_aud.Value.ToString("dd-MM-yyyy"),
-                                                fecha_fin_aud.Value.ToString("dd-MM-yyyy"),
-                                                grillaAuditoria.RowCount)
-        If Utilitarios.ExportarGrillaAPdf(grillaAuditoria, rutaPdf, "INFORME DE AUDITORÍA DE OPERACIONES", subtitulo) Then
-            If MessageBox.Show("Archivo PDF generado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
-                Utilitarios.AbrirDocumento(rutaPdf)
-            End If
-        Else
-            MsgBox("No fue posible generar el archivo PDF.", MsgBoxStyle.Critical, "Exportar PDF")
-        End If
+        Cursor = Cursors.WaitCursor
+        Dim dsStats As DataSet = Nothing
+        Try
+            Dim informes As New Informes
+            Dim filasAExportar As IList(Of DataGridViewRow) = If(exportarSoloSeleccion, filasSeleccionadas, Nothing)
+            dsStats = ObtenerDataSetEstadisticas()
+            informes.expInfAuditoriaPDF(grillaAuditoria, fecha_ini_aud.Value, fecha_fin_aud.Value, rutaPdf, filasAExportar, True, dsStats)
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Auditoría de Operaciones (Exportar PDF)", True, Me)
+        Finally
+            If dsStats IsNot Nothing Then dsStats.Dispose()
+            Cursor = Cursors.Default
+        End Try
     End Sub
 
     Private Sub btn_salir_aud_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir_aud.Click

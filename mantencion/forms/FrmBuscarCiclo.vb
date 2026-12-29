@@ -1,6 +1,10 @@
 Public Class FrmBuscarCiclo
 
     Private Sub FrmBuscarCiclo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp OrElse Usuario.PermisoInformes, "Buscar Ciclo MP", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.KeyPreview = True
         Me.SuspendLayout()

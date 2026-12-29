@@ -108,6 +108,7 @@ Public Class principal
     End Sub
 
     Private Sub IngresarOtToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles IngresarOtToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoGuardarOt OrElse Usuario.PermisoIngresarOt OrElse Usuario.PermisoModificarOt, "Órdenes de Trabajo", Me) Then Exit Sub
         AbrirAmbienteMdi(frm_OT)
     End Sub
 
@@ -191,6 +192,11 @@ Public Class principal
         End If
         If CalendarioTurnosToolStripMenuItem IsNot Nothing AndAlso PersonalToolStripMenuItem IsNot Nothing Then
             CalendarioTurnosToolStripMenuItem.Enabled = PersonalToolStripMenuItem.Enabled OrElse esAdmin
+        End If
+        If FusionarPersonalToolStripMenuItem IsNot Nothing Then
+            Dim permFusion As Boolean = Usuario.TienePermisoModulo(Usuario.PermisoFusionPersonal)
+            FusionarPersonalToolStripMenuItem.Visible = permFusion
+            FusionarPersonalToolStripMenuItem.Enabled = permFusion
         End If
     End Sub
 
@@ -289,42 +295,57 @@ Public Class principal
     End Sub
 
     Private Sub PersonalToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles PersonalToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoPersonal, "Personal", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmPersonal)
     End Sub
 
+    Private Sub FusionarPersonalToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles FusionarPersonalToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoFusionPersonal, "Fusionar Personal y Usuarios", Me) Then Exit Sub
+        AbrirAmbienteMdi(FrmFusionPersonal)
+    End Sub
+
     Private Sub PlantaToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles PlantaToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoItems, "Plantas", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmPlantas)
     End Sub
 
     Private Sub SeccionesToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles SeccionesToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoItems, "Secciones", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmSeccion)
     End Sub
 
     Private Sub IngresarMpToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles IngresarMpToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp, "Mantenciones Preventivas", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmMp)
     End Sub
 
     Private Sub AdministraciónUsuariosToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles AdministraciónUsuariosToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoAdminUsuarios, "Administración de Usuarios", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmAdminUsuarios)
     End Sub
 
     Private Sub InformeOrdenesDeTrabajoToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles InformeOrdenesDeTrabajoToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe Órdenes de Trabajo", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmInfOT)
     End Sub
 
     Private Sub TareasMaquinasToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles TareasMaquinasToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoTareasMaquinas, "Tareas de Máquinas", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmAdminTareasNodo)
     End Sub
 
     Private Sub InformeResumenOrdenDeTrabajoToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles InformeResumenOrdenDeTrabajoToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoResumenOt OrElse Usuario.PermisoInformes, "Dashboard Estadístico de OT", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmResumenes)
     End Sub
 
     Private Sub PorMaquinaToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles PorMaquinaToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe Mantención Preventiva por Máquina", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmInfMantPrev)
     End Sub
 
     Private Sub VariasMaquinasToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles VariasMaquinasToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe Ciclos Mantención Preventiva", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmInfMantPrevCiclosMaq)
     End Sub
 
@@ -359,22 +380,27 @@ Public Class principal
     End Sub
 
     Private Sub AuditoriaDeOperacionesToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles AuditoriaDeOperacionesToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoAuditoria, "Auditoría de Operaciones", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmAdminAuditoria)
     End Sub
 
     Private Sub CargosToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles CargosToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoItems, "Cargos", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmCargo)
     End Sub
 
     Private Sub MantenedorItemsMaquinasToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MantenedorItemsMaquinasToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoNodos, "Mantenedor de Nodos / Máquinas", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmAdminNodos)
     End Sub
 
     Private Sub GestiónDatosTécnicosToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles GestiónDatosTécnicosToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoItems, "Datos Técnicos", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmDatosTecnicos)
     End Sub
 
     Private Sub AsocDatosTécnicosItemsToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles AsocDatosTécnicosItemsToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoItems, "Asociar Datos Técnicos", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmDatosTecnicosNodo)
     End Sub
 
@@ -404,6 +430,7 @@ Public Class principal
     End Sub
 
     Private Sub CalendarioTurnosToolStripMenuItem_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles CalendarioTurnosToolStripMenuItem.Click
+        If Not Usuario.AutorizarModulo(Usuario.PermisoPersonal, "Calendario de Turnos", Me) Then Exit Sub
         AbrirAmbienteMdi(FrmCalendarioTurno)
     End Sub
 

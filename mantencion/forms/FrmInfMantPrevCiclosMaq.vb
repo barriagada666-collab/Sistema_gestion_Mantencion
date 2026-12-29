@@ -8,6 +8,10 @@ Public Class FrmInfMantPrevCiclosMaq
     Private _timerFiltros As Timer
 
     Private Sub FrmInfMantPrevCiclosMaq_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe de Ciclos MP por Máquinas", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         _cargando = True
@@ -215,12 +219,7 @@ Public Class FrmInfMantPrevCiclosMaq
                                                 fecha_ini_inf_mp.Value.ToString("dd-MM-yyyy"),
                                                 fecha_fin_inf_mp.Value.ToString("dd-MM-yyyy"),
                                                 cmbTipoMpGantt.Text)
-        If Utilitarios.ExportarGrillaAPdf(grillaCiclosMaquinas, rutaPdf, "INFORME CICLOS MANTENCIÓN PREVENTIVA", subtitulo) Then
-            If MessageBox.Show("Archivo PDF generado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
-                Utilitarios.AbrirDocumento(rutaPdf)
-            End If
-        Else
-            MsgBox("No fue posible generar el archivo PDF.", MsgBoxStyle.Critical, "Exportar PDF")
-        End If
+        Dim informe As New Informes
+        informe.expInfListadoCicloPDF(grillaCiclosMaquinas, fecha_ini_inf_mp.Value, fecha_fin_inf_mp.Value, itemNombre, cmbTipoMpGantt.Text, rutaPdf)
     End Sub
 End Class

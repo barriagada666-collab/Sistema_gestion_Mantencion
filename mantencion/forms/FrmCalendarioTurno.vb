@@ -1,5 +1,49 @@
 Public Class FrmCalendarioTurno
     Private _toolTipTurnos As ToolTip
+    Private _btnCargarBd As Button
+    Private _btnQuitarFila As Button
+    Private _btnExportarPdf As Button
+
+    Public Sub New()
+        InitializeComponent()
+        Label6.Location = New Point(622, 114)
+        grpOperaciones.Location = New Point(616, 134)
+        grpOperaciones.Size = New Size(394, 64)
+        _btnCargarBd = New Button() With {
+            .Name = "btn_cargar_turnos_bd",
+            .Text = "Cargar BD",
+            .Size = New Size(96, 29),
+            .Location = New Point(120, 18),
+            .Image = My.Resources.Resources._16__Find_,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        _btnQuitarFila = New Button() With {
+            .Name = "btn_quitar_turno",
+            .Text = "Quitar Fila",
+            .Size = New Size(96, 29),
+            .Location = New Point(222, 18),
+            .Image = My.Resources.Resources._16__Delete_,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        _btnExportarPdf = New Button() With {
+            .Name = "btn_exportar_pdf_turnos",
+            .Text = "PDF",
+            .Size = New Size(64, 29),
+            .Location = New Point(324, 18),
+            .Image = My.Resources.Resources.icono_pdf,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        AddHandler _btnCargarBd.Click, AddressOf btnCargarBd_Click
+        AddHandler _btnQuitarFila.Click, AddressOf btnQuitarFila_Click
+        AddHandler _btnExportarPdf.Click, AddressOf btnExportarPdf_Click
+        grpOperaciones.Controls.AddRange(New Control() {_btnCargarBd, _btnQuitarFila, _btnExportarPdf})
+    End Sub
 
     Private Sub btn_salir_turnos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir_turnos.Click
         Me.Close()
@@ -31,9 +75,11 @@ Public Class FrmCalendarioTurno
             btn_salir_turnos.Enabled = True
             _toolTipTurnos = New ToolTip()
             _toolTipTurnos.SetToolTip(btn_agregar_personal, "Agregar asignación de turno al calendario")
-            _toolTipTurnos.SetToolTip(btn_guardar_turno, "Exportar programación de turnos a Excel")
+            _toolTipTurnos.SetToolTip(btn_guardar_turno, "Guardar programación de turnos en base de datos y exportar")
             _toolTipTurnos.SetToolTip(btn_limpiar, "Limpiar calendario y asignaciones")
             _toolTipTurnos.SetToolTip(btn_salir_turnos, "Cerrar ventana de calendario de turnos")
+            _toolTipTurnos.SetToolTip(_btnCargarBd, "Cargar programación guardada desde base de datos")
+            _toolTipTurnos.SetToolTip(_btnQuitarFila, "Quitar fila de asignación seleccionada")
             OT.autocompletar_personal(txtPersonalTurno)
             utilitario.crgComboTurnos(cmbTurno)
         Finally
@@ -136,19 +182,88 @@ Public Class FrmCalendarioTurno
         End Try
     End Sub
 
+    Private Sub btnCargarBd_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If grillaCalendarioTurno.ColumnCount = 0 Then
+            btn_crear_fechas_Click(sender, e)
+            If grillaCalendarioTurno.ColumnCount = 0 Then Exit Sub
+        End If
+        Try
+            Dim dt As DataTable = CalendarioPersonal.CargarAsignacionesDesdeBd(fecha_desde_cal.Value, fecha_hasta_cal.Value)
+            grillaPersonalTurno.Rows.Clear()
+            grillaCalendarioTurno.Rows.Clear()
+            If dt.Rows.Count = 0 Then
+                MessageBox.Show(Me, "No existen turnos guardados en base de datos para el rango seleccionado.", "Turnos", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Exit Sub
+            End If
+            Dim cal As New CalendarioPersonal()
+            For Each r As DataRow In dt.Rows
+                cal.agregarPersonalCalendario(Convert.ToString(r("nombre_personal")),
+                                              Utilitarios.ObtenerFechaSegura(r("fecha_desde")),
+                                              Utilitarios.ObtenerFechaSegura(r("fecha_hasta")),
+                                              Convert.ToString(r("turno")))
+            Next
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Calendario de Turnos (Cargar BD)", True, Me)
+        End Try
+    End Sub
+
+    Private Sub btnQuitarFila_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If grillaPersonalTurno.CurrentRow Is Nothing OrElse grillaPersonalTurno.CurrentRow.IsNewRow Then Exit Sub
+        Dim idx As Integer = grillaPersonalTurno.CurrentRow.Index
+        grillaPersonalTurno.Rows.RemoveAt(idx)
+        If idx < grillaCalendarioTurno.Rows.Count Then
+            grillaCalendarioTurno.Rows.RemoveAt(idx)
+        End If
+    End Sub
+
     Private Sub btn_guardar_turno_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_guardar_turno.Click
         If grillaPersonalTurno.RowCount = 0 OrElse grillaCalendarioTurno.ColumnCount = 0 Then
             MessageBox.Show(Me, "Debe agregar al menos una asignación de turno antes de exportar o guardar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
             Exit Sub
         End If
         Try
+            Dim guardados As Integer = 0
+            CalendarioPersonal.GuardarAsignacionesEnBd(grillaPersonalTurno, Usuario.ObtenerSesionActualSegura(), guardados)
             Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
                 New KeyValuePair(Of String, DataGridView)("Asignaciones", grillaPersonalTurno),
                 New KeyValuePair(Of String, DataGridView)("Calendario", grillaCalendarioTurno)
             }
-            Utilitarios.ExportarGrillasAExcelNativo(hojas, "Calendario_Turnos", "Programación de Turnos de Personal")
+            Utilitarios.ExportarGrillasAExcelNativo(hojas, "Calendario_Turnos", "PROGRAMACIÓN DE TURNOS DE PERSONAL",
+                                                    String.Format("Período calendario: {0} al {1}", fecha_desde_cal.Value.ToString("dd-MM-yyyy"), fecha_hasta_cal.Value.ToString("dd-MM-yyyy")))
+            MessageBox.Show(Me, String.Format("Se guardaron {0} asignación(es) en base de datos.", guardados), "Turnos Guardados", MessageBoxButtons.OK, MessageBoxIcon.Information)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Calendario de Turnos (Guardar)", True, Me)
+        End Try
+    End Sub
+
+    Private Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If grillaPersonalTurno.RowCount = 0 AndAlso grillaCalendarioTurno.RowCount = 0 Then
+            MessageBox.Show(Me, "Debe programar turnos antes de exportar a PDF.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+        Dim rutaPdf As String = Utilitarios.SolicitarRutaGuardadoPdf("Calendario_Turnos")
+        If String.IsNullOrEmpty(rutaPdf) Then Exit Sub
+        Try
+            Dim secciones As New List(Of KeyValuePair(Of String, DataGridView))()
+            If grillaPersonalTurno.RowCount > 0 Then
+                secciones.Add(New KeyValuePair(Of String, DataGridView)("Asignaciones de Turno por Personal", grillaPersonalTurno))
+            End If
+            If grillaCalendarioTurno.RowCount > 0 Then
+                secciones.Add(New KeyValuePair(Of String, DataGridView)("Calendario Diario de Turnos", grillaCalendarioTurno))
+            End If
+            Dim subtitulo As String = String.Format("Período: {0} al {1}   |   Asignaciones: {2:N0}",
+                                                    fecha_desde_cal.Value.ToString("dd-MM-yyyy"),
+                                                    fecha_hasta_cal.Value.ToString("dd-MM-yyyy"),
+                                                    grillaPersonalTurno.RowCount)
+            If ExportadorPdfCorporativo.ExportarSeccionesAPdfCorporativo(secciones, rutaPdf, "PROGRAMACIÓN DE TURNOS DE PERSONAL", subtitulo, True) Then
+                If MessageBox.Show(Me, "Archivo PDF generado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
+                    Utilitarios.AbrirDocumento(rutaPdf)
+                End If
+            Else
+                MessageBox.Show(Me, "No fue posible generar el documento PDF del calendario.", "Exportar PDF", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            End If
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Calendario de Turnos (Exportar PDF)", True, Me)
         End Try
     End Sub
 End Class

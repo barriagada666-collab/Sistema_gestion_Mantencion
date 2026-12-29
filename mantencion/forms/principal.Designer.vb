@@ -42,6 +42,7 @@ Partial Class principal
         Me.GestiónDatosTécnicosToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.AsocDatosTécnicosItemsToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.PersonalToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
+        Me.FusionarPersonalToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.CalendarioTurnosToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.ItemsToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
         Me.PlantaToolStripMenuItem = New System.Windows.Forms.ToolStripMenuItem
@@ -169,7 +170,7 @@ Partial Class principal
         '
         'MantenedorToolStripMenuItem
         '
-        Me.MantenedorToolStripMenuItem.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.NodosToolStripMenuItem, Me.PersonalToolStripMenuItem, Me.CalendarioTurnosToolStripMenuItem, Me.ItemsToolStripMenuItem, Me.UsuariosToolStripMenuItem, Me.ToolStripSeparatorMantenedor, Me.ConfigurarServidorToolStripMenuItem, Me.VerRegistroErroresToolStripMenuItem})
+        Me.MantenedorToolStripMenuItem.DropDownItems.AddRange(New System.Windows.Forms.ToolStripItem() {Me.NodosToolStripMenuItem, Me.PersonalToolStripMenuItem, Me.FusionarPersonalToolStripMenuItem, Me.CalendarioTurnosToolStripMenuItem, Me.ItemsToolStripMenuItem, Me.UsuariosToolStripMenuItem, Me.ToolStripSeparatorMantenedor, Me.ConfigurarServidorToolStripMenuItem, Me.VerRegistroErroresToolStripMenuItem})
         Me.MantenedorToolStripMenuItem.Name = "MantenedorToolStripMenuItem"
         Me.MantenedorToolStripMenuItem.Size = New System.Drawing.Size(115, 22)
         Me.MantenedorToolStripMenuItem.Text = "Mantenedores"
@@ -228,6 +229,13 @@ Partial Class principal
         Me.PersonalToolStripMenuItem.Name = "PersonalToolStripMenuItem"
         Me.PersonalToolStripMenuItem.Size = New System.Drawing.Size(210, 22)
         Me.PersonalToolStripMenuItem.Text = "Personal"
+        '
+        'FusionarPersonalToolStripMenuItem
+        '
+        Me.FusionarPersonalToolStripMenuItem.Image = Global.mantencion.My.Resources.Resources.icono_usuarios
+        Me.FusionarPersonalToolStripMenuItem.Name = "FusionarPersonalToolStripMenuItem"
+        Me.FusionarPersonalToolStripMenuItem.Size = New System.Drawing.Size(240, 22)
+        Me.FusionarPersonalToolStripMenuItem.Text = "Fusionar Personal y Usuarios..."
         '
         'CalendarioTurnosToolStripMenuItem
         '
@@ -448,6 +456,7 @@ Partial Class principal
     Friend WithEvents CerrarSesiónToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents SalirToolStripMenuItem1 As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents PersonalToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
+    Friend WithEvents FusionarPersonalToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents CalendarioTurnosToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents AuditoriaToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem
     Friend WithEvents AuditoriaDeOperacionesToolStripMenuItem As System.Windows.Forms.ToolStripMenuItem

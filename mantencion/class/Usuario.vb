@@ -20,6 +20,7 @@ Public Class Usuario
     Public Shared PermisoTareasMaquinas As Boolean = False
     Public Shared PermisoResumenOt As Boolean = False
     Public Shared PermisoAuditoria As Boolean = False
+    Public Shared PermisoFusionPersonal As Boolean = False
 
     Private Shared ReadOnly _sesionLock As New Object()
 
@@ -55,6 +56,7 @@ Public Class Usuario
             PermisoTareasMaquinas = False
             PermisoResumenOt = False
             PermisoAuditoria = False
+            PermisoFusionPersonal = False
         End SyncLock
     End Sub
 
@@ -70,32 +72,97 @@ Public Class Usuario
         Return UsuarioAutenticado AndAlso (EsAdministrador OrElse permisoDirecto)
     End Function
 
+    ''' <summary>
+    ''' Evalúa autorización y muestra un mensaje uniforme si la sesión no tiene acceso al módulo.
+    ''' </summary>
+    Public Shared Function AutorizarModulo(ByVal permisoDirecto As Boolean, ByVal nombreModulo As String, Optional ByVal owner As IWin32Window = Nothing) As Boolean
+        If TienePermisoModulo(permisoDirecto) Then Return True
+        Dim msg As String = If(Not UsuarioAutenticado,
+                               "Debe iniciar sesión para acceder a '" & nombreModulo & "'.",
+                               "No posee permisos para acceder a '" & nombreModulo & "'.")
+        If owner IsNot Nothing Then
+            MessageBox.Show(owner, msg, "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Else
+            MessageBox.Show(msg, "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End If
+        Return False
+    End Function
+
+    ''' <summary>
+    ''' Devuelve el usuario autenticado normalizado (máx. 15 caracteres para auditoría SQL) o cadena segura por defecto.
+    ''' </summary>
+    Public Shared Function ObtenerSesionActualSegura() As String
+        Dim s As String = If(NombreUsuarioActual, String.Empty).Trim()
+        If String.IsNullOrWhiteSpace(s) Then s = "SISTEMA"
+        If s.Length > 15 Then s = s.Substring(0, 15)
+        Return s
+    End Function
+
     Public Sub buscarUsuario(ByVal usuario As String, ByVal pass As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
+        Dim userLimpio As String = If(usuario, String.Empty).Trim()
+        Dim passIngresada As String = If(pass, String.Empty)
+
+        If String.IsNullOrEmpty(userLimpio) Then
+            resp = "Debe ingresar un usuario."
+            Exit Sub
+        End If
 
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Using com As New SqlCommand("buscarUsuario", cnx)
-                    com.CommandType = CommandType.StoredProcedure
+                Dim encontrado As Boolean = False
+                Dim estadoDb As String = String.Empty
+                Dim claveDb As String = String.Empty
 
-                    Dim par1 As New SqlParameter("@user", SqlDbType.VarChar, 15)
-                    Dim par2 As New SqlParameter("@pass", SqlDbType.VarChar, 10)
-                    par1.Value = If(usuario, String.Empty).Trim()
-                    par2.Value = If(pass, String.Empty)
-
-                    com.Parameters.Add(par1)
-                    com.Parameters.Add(par2)
-
+                Using com As New SqlCommand("SELECT TOP 1 LTRIM(RTRIM(ISNULL(estado, ''))) AS estado, ISNULL(clave, N'') AS clave FROM dbo.usuario WHERE UPPER(LTRIM(RTRIM(usuario))) = UPPER(@user)", cnx)
+                    com.Parameters.Add("@user", SqlDbType.VarChar, 30).Value = userLimpio
                     Using DR As SqlDataReader = com.ExecuteReader()
                         If DR.Read() Then
-                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                            resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                            encontrado = True
+                            estadoDb = If(IsDBNull(DR(0)), String.Empty, DR(0).ToString().Trim())
+                            claveDb = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
                         End If
                     End Using
                 End Using
+
+                If Not encontrado Then
+                    cod_resp = 0
+                    resp = "el usuario no existe"
+                    Exit Sub
+                End If
+
+                If Not String.Equals(estadoDb, "A", StringComparison.OrdinalIgnoreCase) Then
+                    cod_resp = 0
+                    resp = "Usuario Desactivado"
+                    Exit Sub
+                End If
+
+                If Not SeguridadHelper.VerificarClave(passIngresada, claveDb) Then
+                    cod_resp = 0
+                    resp = "contraseña incorrecta"
+                    Exit Sub
+                End If
+
+                cod_resp = 1
+                resp = "encontrado"
+
+                ' Migración automática e idempotente de contraseña heredada a PBKDF2-SHA256 salteado
+                If Not SeguridadHelper.EsHashSeguro(claveDb) Then
+                    Try
+                        Dim nuevoHash As String = SeguridadHelper.GenerarHashPBKDF2(passIngresada)
+                        Using cmdUpdHash As New SqlCommand("UPDATE dbo.usuario SET clave = @hash WHERE UPPER(LTRIM(RTRIM(usuario))) = UPPER(@user) AND (clave IS NULL OR clave NOT LIKE N'PBKDF2$%')", cnx)
+                            cmdUpdHash.Parameters.Add("@hash", SqlDbType.NVarChar, 255).Value = nuevoHash
+                            cmdUpdHash.Parameters.Add("@user", SqlDbType.VarChar, 30).Value = userLimpio
+                            cmdUpdHash.ExecuteNonQuery()
+                        End Using
+                        RegistroErrores.RegistrarOperacionCritica("Seguridad", "MigracionCredencialPBKDF2", "Credencial actualizada automáticamente a PBKDF2-SHA256 para usuario " & userLimpio)
+                    Catch exHash As Exception
+                        RegistroErrores.RegistrarAdvertencia("Seguridad", "MigracionCredencialPBKDF2", "No se pudo actualizar el hash PBKDF2 del usuario " & userLimpio & ": " & exHash.Message)
+                    End Try
+                End If
             End Using
         Catch ex As Exception
             cod_resp = -1
@@ -129,6 +196,9 @@ Public Class Usuario
         Dim rutLimpio As String = If(rut, String.Empty).Trim()
         Dim userLimpio As String = If(usuarioNom, String.Empty).Trim()
         Dim claveLimpia As String = If(clave, String.Empty).Trim()
+        If String.Equals(claveLimpia, "••••••••", StringComparison.Ordinal) Then
+            claveLimpia = String.Empty
+        End If
         Dim idPerfil As Integer = 0
 
         If String.IsNullOrEmpty(rutLimpio) Then
@@ -147,8 +217,8 @@ Public Class Usuario
             resp = "Debe ingresar una contraseña."
             Exit Sub
         End If
-        If Not String.IsNullOrEmpty(claveLimpia) AndAlso claveLimpia.Length > 10 Then
-            resp = "La contraseña no puede superar los 10 caracteres."
+        If Not String.IsNullOrEmpty(claveLimpia) AndAlso claveLimpia.Length > 128 Then
+            resp = "La contraseña no puede superar los 128 caracteres."
             Exit Sub
         End If
         If Not Integer.TryParse(If(idPerfilStr, String.Empty).Trim(), idPerfil) OrElse idPerfil <= 0 Then
@@ -210,11 +280,12 @@ Public Class Usuario
                                 End If
                             End Using
 
+                            Dim claveHash As String = SeguridadHelper.GenerarHashPBKDF2(claveLimpia)
                             Using cmdIns As New SqlCommand("INSERT INTO usuario (rut, idperfil, usuario, clave, estado) VALUES (@rut, @id_perfil, @usuario, @clave, @estado)", cnx, tx)
                                 cmdIns.Parameters.AddWithValue("@rut", rutLimpio)
                                 cmdIns.Parameters.AddWithValue("@id_perfil", idPerfil)
                                 cmdIns.Parameters.AddWithValue("@usuario", userLimpio)
-                                cmdIns.Parameters.AddWithValue("@clave", claveLimpia)
+                                cmdIns.Parameters.AddWithValue("@clave", claveHash)
                                 cmdIns.Parameters.AddWithValue("@estado", activoChar)
                                 cmdIns.ExecuteNonQuery()
                             End Using
@@ -286,7 +357,7 @@ Public Class Usuario
                             Using cmdUpd As New SqlCommand(sqlUpd, cnx, tx)
                                 cmdUpd.Parameters.AddWithValue("@usuario", userLimpio)
                                 If Not String.IsNullOrEmpty(claveLimpia) Then
-                                    cmdUpd.Parameters.AddWithValue("@clave", claveLimpia)
+                                    cmdUpd.Parameters.AddWithValue("@clave", SeguridadHelper.GenerarHashPBKDF2(claveLimpia))
                                 End If
                                 cmdUpd.Parameters.AddWithValue("@id_perfil", idPerfil)
                                 cmdUpd.Parameters.AddWithValue("@estado", activoChar)
@@ -772,9 +843,9 @@ Public Class Usuario
 
                     Using DA As New SqlDataAdapter("CRG_PERMISOS_USUARIO", cnx)
                         DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                        DA.SelectCommand.Parameters.AddWithValue("@rut", rutLimpio)
-                        DA.SelectCommand.Parameters.AddWithValue("@usuario", userLimpio)
-                        DA.SelectCommand.Parameters.AddWithValue("@clave", If(clave, String.Empty))
+                        DA.SelectCommand.Parameters.AddWithValue("@rut", info.Rut)
+                        DA.SelectCommand.Parameters.AddWithValue("@usuario", "0")
+                        DA.SelectCommand.Parameters.AddWithValue("@clave", String.Empty)
                         DA.Fill(DS)
                     End Using
                 End Using
@@ -814,19 +885,20 @@ Public Class Usuario
                     PermisoAuditoria = ObtenerPermisoPorId(mapa, 19, False)
                     PermisoCambiarTareasMp = ObtenerPermisoPorId(mapa, 20, False)
                     PermisoCambiarIdModTareas = ObtenerPermisoPorId(mapa, 21, False)
+                    PermisoFusionPersonal = ObtenerPermisoPorId(mapa, 22, EsPerfilAdministrador(info.Perfil))
                 End SyncLock
 
-                principal.OrdenesDeTrabajoToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 1, False)
-                principal.MantPreventivaToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 2, False)
-                principal.InformesToolStripMenuItem.Enabled = PermisoInformes
-                principal.MantenedorToolStripMenuItem.Enabled = ObtenerPermisoPorId(mapa, 4, False)
-                principal.NodosToolStripMenuItem.Enabled = PermisoNodos
-                principal.PersonalToolStripMenuItem.Enabled = PermisoPersonal
-                principal.ItemsToolStripMenuItem.Enabled = PermisoItems
-                principal.UsuariosToolStripMenuItem.Enabled = PermisoAdminUsuarios
-                principal.TareasMaquinasToolStripMenuItem.Enabled = PermisoTareasMaquinas
-                principal.InformeResumenOrdenDeTrabajoToolStripMenuItem.Enabled = PermisoResumenOt
-                principal.AuditoriaToolStripMenuItem.Enabled = PermisoAuditoria
+                principal.OrdenesDeTrabajoToolStripMenuItem.Enabled = EsAdministrador OrElse ObtenerPermisoPorId(mapa, 1, False)
+                principal.MantPreventivaToolStripMenuItem.Enabled = EsAdministrador OrElse ObtenerPermisoPorId(mapa, 2, False)
+                principal.InformesToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoInformes
+                principal.MantenedorToolStripMenuItem.Enabled = EsAdministrador OrElse ObtenerPermisoPorId(mapa, 4, False)
+                principal.NodosToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoNodos
+                principal.PersonalToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoPersonal
+                principal.ItemsToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoItems
+                principal.UsuariosToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoAdminUsuarios
+                principal.TareasMaquinasToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoTareasMaquinas
+                principal.InformeResumenOrdenDeTrabajoToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoResumenOt
+                principal.AuditoriaToolStripMenuItem.Enabled = EsAdministrador OrElse PermisoAuditoria
                 principal.ActualizarPermisosMenuAdministrador()
             End Using
         Catch ex As Exception
@@ -842,18 +914,21 @@ Public Class Usuario
             Using cmd As New SqlCommand()
                 cmd.Connection = cnx
                 If esRefrescoInterno Then
-                    cmd.CommandText = "SELECT TOP 1 p.desc_perfil, LTRIM(RTRIM(u.rut)), LTRIM(RTRIM(u.usuario)) FROM usuario u INNER JOIN perfiles_usuario p ON u.idperfil = p.idperfil WHERE LTRIM(RTRIM(u.rut)) = @rut AND UPPER(LTRIM(RTRIM(ISNULL(u.estado, 'A')))) = 'A'"
+                    cmd.CommandText = "SELECT TOP 1 p.desc_perfil, LTRIM(RTRIM(u.rut)), LTRIM(RTRIM(u.usuario)), ISNULL(u.clave, N'') FROM usuario u INNER JOIN perfiles_usuario p ON u.idperfil = p.idperfil WHERE LTRIM(RTRIM(u.rut)) = @rut AND UPPER(LTRIM(RTRIM(ISNULL(u.estado, 'A')))) = 'A'"
                     cmd.Parameters.AddWithValue("@rut", If(rut, String.Empty).Trim())
                 Else
-                    cmd.CommandText = "SELECT TOP 1 p.desc_perfil, LTRIM(RTRIM(u.rut)), LTRIM(RTRIM(u.usuario)) FROM usuario u INNER JOIN perfiles_usuario p ON u.idperfil = p.idperfil WHERE u.usuario = @usuario AND u.clave = @clave AND UPPER(LTRIM(RTRIM(ISNULL(u.estado, 'A')))) = 'A'"
+                    cmd.CommandText = "SELECT TOP 1 p.desc_perfil, LTRIM(RTRIM(u.rut)), LTRIM(RTRIM(u.usuario)), ISNULL(u.clave, N'') FROM usuario u INNER JOIN perfiles_usuario p ON u.idperfil = p.idperfil WHERE UPPER(LTRIM(RTRIM(u.usuario))) = UPPER(@usuario) AND UPPER(LTRIM(RTRIM(ISNULL(u.estado, 'A')))) = 'A'"
                     cmd.Parameters.AddWithValue("@usuario", If(usuario, String.Empty).Trim())
-                    cmd.Parameters.AddWithValue("@clave", If(clave, String.Empty))
                 End If
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     If dr.Read() Then
                         Dim perf As String = If(IsDBNull(dr(0)), String.Empty, dr(0).ToString().Trim())
                         Dim r As String = If(IsDBNull(dr(1)), String.Empty, dr(1).ToString().Trim())
                         Dim nom As String = If(IsDBNull(dr(2)), String.Empty, dr(2).ToString().Trim())
+                        Dim hashDb As String = If(IsDBNull(dr(3)), String.Empty, dr(3).ToString())
+                        If Not esRefrescoInterno AndAlso Not SeguridadHelper.VerificarClave(clave, hashDb) Then
+                            Return (String.Empty, String.Empty, String.Empty)
+                        End If
                         Return (perf, r, nom)
                     End If
                 End Using
@@ -980,9 +1055,9 @@ Public Class Usuario
             If esNuevo AndAlso String.IsNullOrEmpty(claveTxt) Then
                 valida = False
                 resp &= "Debe ingresar una contraseña." & Environment.NewLine
-            ElseIf Not String.IsNullOrEmpty(claveTxt) AndAlso claveTxt.Length > 10 Then
+            ElseIf Not String.IsNullOrEmpty(claveTxt) AndAlso claveTxt.Length > 128 Then
                 valida = False
-                resp &= "La contraseña no puede exceder los 10 caracteres." & Environment.NewLine
+                resp &= "La contraseña no puede exceder los 128 caracteres." & Environment.NewLine
             End If
 
             If .cmbPerfil1.SelectedIndex < 0 OrElse .cmbPerfil1.SelectedValue Is Nothing Then

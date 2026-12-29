@@ -6,6 +6,88 @@ Public Class FrmAdminNodos
     Public nodo_anterior2 As String = ""
     Public ds_arbol As DataSet
     Public form_limpio As Boolean = False
+    Private _grpImpacto As GroupBox
+    Private _lblImpactoTexto As Label
+    Private _btnEliminarNodo As Button
+    Private _btnCambiarEstadoNodo As Button
+
+    Public Sub New()
+        InitializeComponent()
+        InicializarPanelImpacto()
+    End Sub
+
+    Private Sub InicializarPanelImpacto()
+        _grpImpacto = New GroupBox() With {
+            .Name = "grpImpactoNodo",
+            .Text = "Impacto, Trazabilidad y Ciclo de Vida del Nodo",
+            .Location = New Point(257, 382),
+            .Size = New Size(618, 260),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .BackColor = Color.FromArgb(229, 235, 235)
+        }
+        _lblImpactoTexto = New Label() With {
+            .Name = "lblImpactoNodoResumen",
+            .Location = New Point(12, 24),
+            .Size = New Size(594, 175),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .Text = "Seleccione un equipo o componente del árbol para visualizar sus dependencias e impacto operacional (subnodos, OT, pautas preventivas, datos técnicos y componentes).",
+            .ForeColor = Utilitarios.ColorDeepNavy
+        }
+        _btnCambiarEstadoNodo = New Button() With {
+            .Name = "btnCambiarEstadoNodo",
+            .Text = "Activar / Desactivar",
+            .Size = New Size(176, 30),
+            .Location = New Point(12, 214),
+            .Anchor = AnchorStyles.Bottom Or AnchorStyles.Left,
+            .Image = My.Resources.Resources.icono_escritura_2,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        _btnEliminarNodo = New Button() With {
+            .Name = "btnEliminarNodo",
+            .Text = "Eliminar Nodo",
+            .Size = New Size(148, 30),
+            .Location = New Point(198, 214),
+            .Anchor = AnchorStyles.Bottom Or AnchorStyles.Left,
+            .Image = My.Resources.Resources._16__Delete_,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        AddHandler _btnCambiarEstadoNodo.Click, AddressOf btnCambiarEstadoNodo_Click
+        AddHandler _btnEliminarNodo.Click, AddressOf btnEliminarNodo_Click
+        _grpImpacto.Controls.AddRange(New Control() {_lblImpactoTexto, _btnCambiarEstadoNodo, _btnEliminarNodo})
+        Me.Controls.Add(_grpImpacto)
+    End Sub
+
+    Private Sub ActualizarResumenImpactoActual()
+        If _lblImpactoTexto Is Nothing Then Exit Sub
+        Dim idInt As Integer = 0
+        If Not Integer.TryParse(If(id_nodo_select, String.Empty).Trim(), idInt) OrElse idInt <= 0 Then
+            _lblImpactoTexto.Text = "Seleccione un equipo o componente del árbol para visualizar sus dependencias."
+            Exit Sub
+        End If
+        If idInt = 1 Then
+            _lblImpactoTexto.Text = "Nodo raíz institucional: Cambiaso Hnos. S.A.C." & Environment.NewLine &
+                                    "Protegido contra modificación o eliminación. Seleccione una planta, sección o máquina."
+            If _btnEliminarNodo IsNot Nothing Then _btnEliminarNodo.Enabled = False
+            If _btnCambiarEstadoNodo IsNot Nothing Then _btnCambiarEstadoNodo.Enabled = False
+            Exit Sub
+        End If
+        Dim nd As New Nodo()
+        Dim imp = nd.ObtenerResumenImpactoNodo(idInt)
+        _lblImpactoTexto.Text = String.Format(
+            "Resumen de dependencias del nodo {0} ({1}):{2}" &
+            "• Subnodos hijos directos: {3:N0}{2}" &
+            "• Órdenes de Trabajo (activas + históricas): {4:N0}{2}" &
+            "• Pautas de Mantención Preventiva: {5:N0}{2}" &
+            "• Datos Técnicos: {6:N0} | Tareas Nodo: {7:N0} | Componentes: {8:N0} | Pedidos: {9:N0}",
+            idInt, txtDescNodoSel.Text.Trim(), Environment.NewLine,
+            imp.Subnodos, imp.Ots, imp.Preventivas, imp.DatosTecnicos, imp.Tareas, imp.Componentes, imp.Pedidos)
+        If _btnEliminarNodo IsNot Nothing Then _btnEliminarNodo.Enabled = (imp.TotalDependencias = 0)
+        If _btnCambiarEstadoNodo IsNot Nothing Then _btnCambiarEstadoNodo.Enabled = True
+    End Sub
 
     Private Shared Function FilaABooleanSeguro(ByVal val As Object) As Boolean
         If val Is Nothing OrElse IsDBNull(val) Then Return False
@@ -122,7 +204,9 @@ Public Class FrmAdminNodos
             Exit Sub
         End If
         chkModPadre.Enabled = (arbol4.SelectedNode.Name <> "1")
-        If arbol4.SelectedNode.Name <> "1" AndAlso arbol4.SelectedNode.Parent IsNot Nothing Then
+        If arbol4.SelectedNode.Name = "1" Then
+            id_nodo_padre = "0"
+        ElseIf arbol4.SelectedNode.Parent IsNot Nothing Then
             id_nodo_padre = arbol4.SelectedNode.Parent.Name
         End If
         id_nodo_select = arbol4.SelectedNode.Name
@@ -143,6 +227,7 @@ Public Class FrmAdminNodos
             Dim fila As DataRow = ds_arbol.Tables(0).Rows.Find(claveBuscada)
             PoblarDetalleNodoDesdeFila(fila)
         End If
+        ActualizarResumenImpactoActual()
     End Sub
 
     Private Sub btnSalirNodos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnSalirNodos.Click
@@ -167,7 +252,7 @@ Public Class FrmAdminNodos
                         Dim idCreado As String = txtIDNuevoNodo.Text.Trim()
                         Dim estado_nodo As Boolean = opcNuevoNodoAct.Checked
                         Dim aplica_mant As Boolean = opcAplicaMantSi.Checked
-                        nodo.IngNodo(idCreado, txtIDNodoSel.Text.Trim(), txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
+                        nodo.IngNodo(idCreado, txtIDNodoSel.Text.Trim(), txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), Usuario.ObtenerSesionActualSegura(), fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
 
                         If cod_resp = 1 Then
                             FrmResumenes.InvalidarCacheJerarquia()
@@ -198,7 +283,7 @@ Public Class FrmAdminNodos
 
                 Dim estado_nodo As Boolean = opcNuevoNodoAct.Checked
                 Dim aplica_mant As Boolean = opcAplicaMantSi.Checked
-                nodo.UpdNodo(idMovido, idNuevoPadre, txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
+                nodo.UpdNodo(idMovido, idNuevoPadre, txtDescNuevoNodo.Text.Trim(), (nivel_nodo_padre + 1).ToString(), estado_nodo, txtCodRmesNodoNuevo.Text.Trim(), Usuario.ObtenerSesionActualSegura(), fecha_instalacion.Value, txtPrioridad.Text.Trim(), txtCodSap.Text.Trim(), aplica_mant, cmbGrupoNodo.Text, cod_resp, resp)
 
                 If cod_resp = 1 Then
                     FrmResumenes.InvalidarCacheJerarquia()
@@ -214,7 +299,7 @@ Public Class FrmAdminNodos
                     Dim idEdit As String = txtIDNodoSel.Text.Trim()
                     Dim estado_nodo As Boolean = opcActivado.Checked
                     Dim aplica_mant As Boolean = opcAplicaMantSi2.Checked
-                    nodo.UpdNodo(idEdit, id_nodo_padre, txtDescNodoSel.Text.Trim(), nivel_nodo_padre.ToString(), estado_nodo, txtCodRmes.Text.Trim(), principal.lblUsuario.Text, fecha_instalacion2.Value, txtPrioridad2.Text.Trim(), txtCodSap2.Text.Trim(), aplica_mant, cmbGrupoNodo2.Text, cod_resp, resp)
+                    nodo.UpdNodo(idEdit, id_nodo_padre, txtDescNodoSel.Text.Trim(), nivel_nodo_padre.ToString(), estado_nodo, txtCodRmes.Text.Trim(), Usuario.ObtenerSesionActualSegura(), fecha_instalacion2.Value, txtPrioridad2.Text.Trim(), txtCodSap2.Text.Trim(), aplica_mant, cmbGrupoNodo2.Text, cod_resp, resp)
 
                     If cod_resp = 1 Then
                         FrmResumenes.InvalidarCacheJerarquia()
@@ -289,7 +374,9 @@ Public Class FrmAdminNodos
                 End If
                 ds_arbol = nd.CRG_NODOS_DST()
                 If arbol4.SelectedNode IsNot Nothing Then
-                    If arbol4.SelectedNode.Name <> "1" AndAlso arbol4.SelectedNode.Parent IsNot Nothing Then
+                    If arbol4.SelectedNode.Name = "1" Then
+                        id_nodo_padre = "0"
+                    ElseIf arbol4.SelectedNode.Parent IsNot Nothing Then
                         id_nodo_padre = arbol4.SelectedNode.Parent.Name
                     End If
                     id_nodo_select = arbol4.SelectedNode.Name
@@ -313,6 +400,7 @@ Public Class FrmAdminNodos
                         Dim fila As DataRow = ds_arbol.Tables(0).Rows.Find(claveBuscada)
                         PoblarDetalleNodoDesdeFila(fila)
                     End If
+                    ActualizarResumenImpactoActual()
                 End If
                 form_limpio = False
             End If
@@ -347,6 +435,65 @@ Public Class FrmAdminNodos
                 dlg.Text = "Datos Técnicos - " & arbol4.SelectedNode.Text
                 dlg.ShowDialog(Me)
             End Using
+        End If
+    End Sub
+
+    Private Sub btnCambiarEstadoNodo_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If Not TienePermisoNodos() Then
+            MessageBox.Show(Me, "No posee permisos para cambiar el estado de nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+        Dim idInt As Integer = 0
+        If Not Integer.TryParse(If(txtIDNodoSel.Text, String.Empty).Trim(), idInt) OrElse idInt <= 1 Then
+            MessageBox.Show(Me, "Seleccione un equipo o componente válido (distinto de raíz).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+        Dim nuevoEstado As Boolean = Not opcActivado.Checked
+        Dim nd As New Nodo()
+        If Not nuevoEstado Then
+            Dim imp = nd.ObtenerResumenImpactoNodo(idInt)
+            If imp.TotalDependencias > 0 AndAlso
+               MessageBox.Show(Me, String.Format("El nodo '{0}' tiene {1:N0} dependencias ({2} subnodos, {3} OT, {4} MP).{5}¿Desea desactivarlo de todos modos? (No se eliminará ningún registro histórico.)", txtDescNodoSel.Text.Trim(), imp.TotalDependencias, imp.Subnodos, imp.Ots, imp.Preventivas, Environment.NewLine), "Confirmar Desactivación", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
+                Exit Sub
+            End If
+        End If
+        Dim cod As Integer = 0
+        Dim resp As String = String.Empty
+        nd.UpdNodo(idInt.ToString(), id_nodo_padre, txtDescNodoSel.Text.Trim(), nivel_nodo_padre.ToString(), nuevoEstado, txtCodRmes.Text.Trim(), Usuario.ObtenerSesionActualSegura(), fecha_instalacion2.Value, txtPrioridad2.Text.Trim(), txtCodSap2.Text.Trim(), opcAplicaMantSi2.Checked, cmbGrupoNodo2.Text, cod, resp)
+        If cod = 1 Then
+            FrmResumenes.InvalidarCacheJerarquia()
+            RecargarArbolYDatos(idInt.ToString())
+            ActualizarResumenImpactoActual()
+            MessageBox.Show(Me, If(nuevoEstado, "Nodo activado correctamente.", "Nodo desactivado correctamente."), "Nodos", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        ElseIf cod <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+            MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End If
+    End Sub
+
+    Private Sub btnEliminarNodo_Click(ByVal sender As Object, ByVal e As EventArgs)
+        If Not TienePermisoNodos() Then
+            MessageBox.Show(Me, "No posee permisos para eliminar nodos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Exit Sub
+        End If
+        Dim idInt As Integer = 0
+        If Not Integer.TryParse(If(txtIDNodoSel.Text, String.Empty).Trim(), idInt) OrElse idInt <= 1 Then
+            MessageBox.Show(Me, "Seleccione un nodo hoja sin dependencias para eliminar.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+        If MessageBox.Show(Me, String.Format("¿Está seguro de eliminar el nodo '{0}' (ID {1})? Solo se permiten eliminar nodos sin historial ni subnodos.", txtDescNodoSel.Text.Trim(), idInt), "Confirmar Eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then
+            Exit Sub
+        End If
+        Dim nd As New Nodo()
+        Dim cod As Integer = 0
+        Dim resp As String = String.Empty
+        nd.DelNodo(idInt.ToString(), Usuario.ObtenerSesionActualSegura(), cod, resp)
+        If cod = 1 Then
+            FrmResumenes.InvalidarCacheJerarquia()
+            RecargarArbolYDatos("1")
+            nd.LimpiarFormNodos()
+            MessageBox.Show(Me, resp, "Nodos", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        ElseIf cod <> -1 AndAlso Not String.IsNullOrWhiteSpace(resp) Then
+            MessageBox.Show(Me, resp, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End If
     End Sub
 

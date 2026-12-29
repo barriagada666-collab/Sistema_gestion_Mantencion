@@ -76,7 +76,7 @@ Partial Class FrmCargo
         'txtDescCargo
         '
         Me.txtDescCargo.Location = New System.Drawing.Point(139, 39)
-        Me.txtDescCargo.MaxLength = 100
+        Me.txtDescCargo.MaxLength = 30
         Me.txtDescCargo.Name = "txtDescCargo"
         Me.txtDescCargo.Size = New System.Drawing.Size(199, 20)
         Me.txtDescCargo.TabIndex = 2

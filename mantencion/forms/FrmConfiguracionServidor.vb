@@ -24,6 +24,13 @@ Public Class FrmConfiguracionServidor
     Private _timeoutInicial As Integer = 15
     Private ReadOnly _recursosADesechar As New List(Of IDisposable)()
 
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property AutorizadoRecuperacionPreLogin As Boolean = False
+
+    Private Function TienePermisoConfigurarServidor() As Boolean
+        Return (Usuario.UsuarioAutenticado AndAlso Usuario.EsAdministrador) OrElse AutorizadoRecuperacionPreLogin
+    End Function
+
     Private grpParametros As GroupBox
     Private lblServidor As Label
     Private txtServidor As TextBox
@@ -251,7 +258,9 @@ Public Class FrmConfiguracionServidor
         btnEntornoPruebas = New Button()
         btnEntornoPruebas.Name = "btnEntornoPruebas"
         btnEntornoPruebas.Text = "Pruebas"
-        btnEntornoPruebas.Image = Global.mantencion.My.Resources.Resources.operations
+        Dim bmpOp As New Bitmap(Global.mantencion.My.Resources.Resources.operations, New Size(16, 16))
+        _recursosADesechar.Add(bmpOp)
+        btnEntornoPruebas.Image = bmpOp
         btnEntornoPruebas.Location = New Point(442, 170)
         btnEntornoPruebas.Size = New Size(123, 28)
         btnEntornoPruebas.Font = CrearFuente("Segoe UI", 8.5F, FontStyle.Bold)
@@ -371,7 +380,7 @@ Public Class FrmConfiguracionServidor
     End Sub
 
     Private Sub FrmConfiguracionServidor_Load(ByVal sender As Object, ByVal e As EventArgs)
-        If Usuario.UsuarioAutenticado AndAlso Not Usuario.EsAdministrador Then
+        If Not TienePermisoConfigurarServidor() Then
             MessageBox.Show(Me, "Solo los usuarios con perfil Administrador pueden acceder a la configuración del servidor.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Me.DialogResult = DialogResult.Cancel
             Me.Close()
@@ -562,7 +571,7 @@ Public Class FrmConfiguracionServidor
     End Sub
 
     Private Sub btnGuardar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardar.Click
-        If Usuario.UsuarioAutenticado AndAlso Not Usuario.EsAdministrador Then
+        If Not TienePermisoConfigurarServidor() Then
             MessageBox.Show(Me, "Solo los usuarios con perfil Administrador pueden modificar la configuración del servidor.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Exit Sub
         End If

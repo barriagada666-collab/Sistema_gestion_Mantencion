@@ -506,6 +506,158 @@ Public Class Nodo
         Return id_nodo
     End Function
 
+    Public Structure ImpactoNodoResumen
+        Public Subnodos As Integer
+        Public Ots As Integer
+        Public Preventivas As Integer
+        Public DatosTecnicos As Integer
+        Public Tareas As Integer
+        Public Componentes As Integer
+        Public Pedidos As Integer
+        Public ReadOnly Property TotalDependencias As Integer
+            Get
+                Return Subnodos + Ots + Preventivas + DatosTecnicos + Tareas + Componentes + Pedidos
+            End Get
+        End Property
+    End Structure
+
+    Public Function ObtenerResumenImpactoNodo(ByVal idNodoInt As Integer) As ImpactoNodoResumen
+        Dim res As New ImpactoNodoResumen()
+        If idNodoInt <= 0 Then Return res
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Dim sql As String =
+                    "SELECT " &
+                    "(SELECT COUNT(*) FROM dbo.nodo WHERE nodo_padre = @id) AS subnodos, " &
+                    "(SELECT COUNT(*) FROM dbo.orden_trabajo WHERE idnodo = @id) + (SELECT COUNT(*) FROM dbo.orden_trabajo_historico WHERE idnodo = @id) + CASE WHEN OBJECT_ID('dbo.ot_nodos','U') IS NOT NULL THEN (SELECT COUNT(*) FROM dbo.ot_nodos WHERE idnodo = @id AND es_principal = 0) ELSE 0 END AS ots, " &
+                    "(SELECT COUNT(*) FROM dbo.mant_preventiva WHERE idnodo = @id) AS mps, " &
+                    "(SELECT COUNT(*) FROM dbo.datos_tecnicos_nodo WHERE id_nodo = @id) AS dts, " &
+                    "(SELECT COUNT(*) FROM dbo.tareas_nodo WHERE idnodo = @id) AS tareas, " &
+                    "(SELECT COUNT(*) FROM dbo.componente WHERE id_nodo = @id) AS comps, " &
+                    "(SELECT COUNT(*) FROM dbo.pedidos WHERE idnodo = @id) AS peds;"
+                Using cmd As New SqlCommand(sql, cnx)
+                    cmd.Parameters.AddWithValue("@id", idNodoInt)
+                    Using dr = cmd.ExecuteReader()
+                        If dr.Read() Then
+                            res.Subnodos = Convert.ToInt32(dr(0))
+                            res.Ots = Convert.ToInt32(dr(1))
+                            res.Preventivas = Convert.ToInt32(dr(2))
+                            res.DatosTecnicos = Convert.ToInt32(dr(3))
+                            res.Tareas = Convert.ToInt32(dr(4))
+                            res.Componentes = Convert.ToInt32(dr(5))
+                            res.Pedidos = Convert.ToInt32(dr(6))
+                        End If
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistroErrores.RegistrarAdvertencia("Nodos", "ObtenerResumenImpactoNodo", ex.Message)
+        End Try
+        Return res
+    End Function
+
+    Private Shared Function ValidarDuplicadoNodoEnConexion(ByVal cnx As SqlConnection,
+                                                           ByVal tx As SqlTransaction,
+                                                           ByVal esNuevo As Boolean,
+                                                           ByVal idNodoInt As Integer,
+                                                           ByVal nodoPadreInt As Integer,
+                                                           ByVal descLimpia As String,
+                                                           ByVal codRmesLimpio As String,
+                                                           ByVal codSapLimpio As String,
+                                                           ByRef errMsg As String) As Boolean
+        errMsg = String.Empty
+        Using cmdDesc As New SqlCommand("SELECT COUNT(1) FROM dbo.nodo WHERE nodo_padre = @padre AND UPPER(LTRIM(RTRIM(desc_nodo))) = UPPER(@desc) AND (@esNuevo = 1 OR idnodo <> @id)", cnx, tx)
+            cmdDesc.Parameters.AddWithValue("@padre", nodoPadreInt)
+            cmdDesc.Parameters.AddWithValue("@desc", descLimpia)
+            cmdDesc.Parameters.AddWithValue("@esNuevo", If(esNuevo, 1, 0))
+            cmdDesc.Parameters.AddWithValue("@id", idNodoInt)
+            If Convert.ToInt32(cmdDesc.ExecuteScalar()) > 0 Then
+                errMsg = String.Format("Ya existe otro ítem con la descripción '{0}' bajo el mismo nodo padre.", descLimpia)
+                Return False
+            End If
+        End Using
+
+        If Not String.IsNullOrWhiteSpace(codRmesLimpio) AndAlso codRmesLimpio <> "0" AndAlso codRmesLimpio <> "-" Then
+            Using cmdRmes As New SqlCommand("SELECT TOP 1 desc_nodo FROM dbo.nodo WHERE UPPER(LTRIM(RTRIM(ISNULL(cod_rmes,'')))) = UPPER(@cod) AND (@esNuevo = 1 OR idnodo <> @id)", cnx, tx)
+                cmdRmes.Parameters.AddWithValue("@cod", codRmesLimpio)
+                cmdRmes.Parameters.AddWithValue("@esNuevo", If(esNuevo, 1, 0))
+                cmdRmes.Parameters.AddWithValue("@id", idNodoInt)
+                Dim dupR = cmdRmes.ExecuteScalar()
+                If dupR IsNot Nothing AndAlso Not IsDBNull(dupR) Then
+                    errMsg = String.Format("El código RMES '{0}' ya está asignado al nodo '{1}'.", codRmesLimpio, dupR.ToString().Trim())
+                    Return False
+                End If
+            End Using
+        End If
+
+        If Not String.IsNullOrWhiteSpace(codSapLimpio) AndAlso codSapLimpio <> "0" AndAlso codSapLimpio <> "-" Then
+            Using cmdSap As New SqlCommand("SELECT TOP 1 desc_nodo FROM dbo.nodo WHERE UPPER(LTRIM(RTRIM(ISNULL(codigo_sap,'')))) = UPPER(@sap) AND (@esNuevo = 1 OR idnodo <> @id)", cnx, tx)
+                cmdSap.Parameters.AddWithValue("@sap", codSapLimpio)
+                cmdSap.Parameters.AddWithValue("@esNuevo", If(esNuevo, 1, 0))
+                cmdSap.Parameters.AddWithValue("@id", idNodoInt)
+                Dim dupS = cmdSap.ExecuteScalar()
+                If dupS IsNot Nothing AndAlso Not IsDBNull(dupS) Then
+                    errMsg = String.Format("El código SAP '{0}' ya está asignado al nodo '{1}'.", codSapLimpio, dupS.ToString().Trim())
+                    Return False
+                End If
+            End Using
+        End If
+
+        Return True
+    End Function
+
+    Public Sub DelNodo(ByVal id_nodo As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        cod_resp = 0
+        resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoNodos) Then
+            resp = "No posee permisos para eliminar nodos."
+            Exit Sub
+        End If
+        Dim idNodoInt As Integer = 0
+        If Not Integer.TryParse(If(id_nodo, String.Empty).Trim(), idNodoInt) OrElse idNodoInt <= 0 Then
+            resp = "Debe seleccionar un nodo válido."
+            Exit Sub
+        End If
+
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Using com As New SqlCommand("DEL_NODO", cnx)
+                    com.CommandType = CommandType.StoredProcedure
+                    com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                    com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                    Try
+                        com.Parameters.AddWithValue("@sesion", If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim()))
+                        Using DR = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), 0, Convert.ToInt32(DR(0)))
+                                resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                            End If
+                        End Using
+                    Catch exParam As SqlException When exParam.Number = 8144
+                        com.Parameters.RemoveAt("@sesion")
+                        Using DR = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), 0, Convert.ToInt32(DR(0)))
+                                resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                            End If
+                        End Using
+                    End Try
+                End Using
+            End Using
+            If cod_resp = 1 Then
+                InvalidarCacheNodos()
+                FrmResumenes.InvalidarCacheJerarquia()
+            End If
+        Catch ex As Exception
+            cod_resp = -1
+            RegistroErrores.MostrarYRegistrar(ex, "Eliminar Nodo")
+        End Try
+    End Sub
+
     Public Sub IngNodo(ByVal id_nodo As String, ByVal nodo_padre As String, ByVal desc_nodo As String, ByVal nivel As String, ByVal estado_nodo As Boolean, ByVal cod_rmes As String, ByVal sesion As String, ByVal fecha_instalacion As DateTime, ByVal prioridad As String, ByVal cod_sap As String, ByVal aplica_mant As Boolean, ByVal grupo As String, ByRef cod_resp As Integer, ByRef resp As String)
         cod_resp = 0
         resp = String.Empty
@@ -525,34 +677,57 @@ Public Class Nodo
         If Not Integer.TryParse(If(prioridad, String.Empty).Trim(), prioInt) Then
             prioInt = 0
         End If
+        Dim descLimpia As String = If(desc_nodo, String.Empty).Trim()
+        Dim codRmesLimpio As String = If(cod_rmes, String.Empty).Trim()
+        Dim codSapLimpio As String = If(cod_sap, String.Empty).Trim()
 
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Using com As New SqlCommand("ING_NODO", cnx)
-                    com.CommandType = CommandType.StoredProcedure
-
-                    com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                    com.Parameters.AddWithValue("@nodo_padre", nodoPadreInt)
-                    com.Parameters.AddWithValue("@desc_nodo", If(desc_nodo, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@nivel", nivelInt)
-                    com.Parameters.AddWithValue("@estado_nodo", estado_nodo)
-                    com.Parameters.AddWithValue("@cod_rmes", If(cod_rmes, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                    Utilitarios.AgregarParametroFecha(com, "@fecha_instalacion", fecha_instalacion)
-                    Utilitarios.AgregarParametroFecha(com, "@fecha_creacion", DateTime.Today)
-                    com.Parameters.AddWithValue("@prioridad", prioInt)
-                    com.Parameters.AddWithValue("@codigo_sap", If(cod_sap, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@aplica_mantencion", aplica_mant)
-                    com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty).Trim())
-
-                    Using DR As SqlDataReader = com.ExecuteReader
-                        If DR.Read() Then
-                            cod_resp = If(IsDBNull(DR(0)), 0, Convert.ToInt32(DR(0)))
-                            resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        If Not ValidarDuplicadoNodoEnConexion(cnx, tx, True, idNodoInt, nodoPadreInt, descLimpia, codRmesLimpio, codSapLimpio, resp) Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            Exit Sub
                         End If
-                    End Using
+                        Using com As New SqlCommand("ING_NODO", cnx, tx)
+                            com.CommandType = CommandType.StoredProcedure
+
+                            com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                            com.Parameters.AddWithValue("@nodo_padre", nodoPadreInt)
+                            com.Parameters.AddWithValue("@desc_nodo", descLimpia)
+                            com.Parameters.AddWithValue("@nivel", nivelInt)
+                            com.Parameters.AddWithValue("@estado_nodo", estado_nodo)
+                            com.Parameters.AddWithValue("@cod_rmes", codRmesLimpio)
+                            com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
+                            com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                            Utilitarios.AgregarParametroFecha(com, "@fecha_instalacion", fecha_instalacion)
+                            Utilitarios.AgregarParametroFecha(com, "@fecha_creacion", DateTime.Today)
+                            com.Parameters.AddWithValue("@prioridad", prioInt)
+                            com.Parameters.AddWithValue("@codigo_sap", codSapLimpio)
+                            com.Parameters.AddWithValue("@aplica_mantencion", aplica_mant)
+                            com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty).Trim())
+
+                            Using DR As SqlDataReader = com.ExecuteReader
+                                If DR.Read() Then
+                                    cod_resp = If(IsDBNull(DR(0)), 0, Convert.ToInt32(DR(0)))
+                                    resp = If(DR.FieldCount > 1 AndAlso Not IsDBNull(DR(1)), DR(1).ToString(), String.Empty)
+                                End If
+                            End Using
+                        End Using
+                        If cod_resp = 1 Then
+                            tx.Commit()
+                        Else
+                            tx.Rollback()
+                        End If
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
                 End Using
             End Using
             If cod_resp = 1 Then
@@ -633,34 +808,76 @@ Public Class Nodo
             resp = "Datos numéricos del nodo o nodo padre inválidos."
             Exit Sub
         End If
+        If idNodoInt = 1 Then
+            resp = "El nodo raíz institucional no puede ser modificado."
+            Exit Sub
+        End If
         Integer.TryParse(If(prioridad, String.Empty).Trim(), prioInt)
+        Dim descLimpia As String = If(desc_nodo, String.Empty).Trim()
+        Dim codRmesLimpio As String = If(cod_rmes, String.Empty).Trim()
+        Dim codSapLimpio As String = If(cod_sap, String.Empty).Trim()
 
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Using com As New SqlCommand("UPD_NODO", cnx)
-                    com.CommandType = CommandType.StoredProcedure
-
-                    com.Parameters.AddWithValue("@id_nodo", idNodoInt)
-                    com.Parameters.AddWithValue("@nodo_padre", nodoPadreInt)
-                    com.Parameters.AddWithValue("@desc_nodo", If(desc_nodo, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@nivel", nivelInt)
-                    com.Parameters.AddWithValue("@estado_nodo", estado_nodo)
-                    com.Parameters.AddWithValue("@cod_rmes", If(cod_rmes, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-                    Utilitarios.AgregarParametroFecha(com, "@fecha_instalacion", fecha_instalacion)
-                    com.Parameters.AddWithValue("@prioridad", prioInt)
-                    com.Parameters.AddWithValue("@codigo_sap", If(cod_sap, String.Empty).Trim())
-                    com.Parameters.AddWithValue("@aplica_mantencion", aplica_mant)
-                    com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty).Trim())
-
-                    Using DR As SqlDataReader = com.ExecuteReader
-                        If DR.Read() Then
-                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                            resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        If Not ValidarDuplicadoNodoEnConexion(cnx, tx, False, idNodoInt, nodoPadreInt, descLimpia, codRmesLimpio, codSapLimpio, resp) Then
+                            tx.Rollback()
+                            cod_resp = 0
+                            Exit Sub
                         End If
-                    End Using
+
+                        Using com As New SqlCommand("UPD_NODO", cnx, tx)
+                            com.CommandType = CommandType.StoredProcedure
+
+                            com.Parameters.AddWithValue("@id_nodo", idNodoInt)
+                            com.Parameters.AddWithValue("@nodo_padre", nodoPadreInt)
+                            com.Parameters.AddWithValue("@desc_nodo", descLimpia)
+                            com.Parameters.AddWithValue("@nivel", nivelInt)
+                            com.Parameters.AddWithValue("@estado_nodo", estado_nodo)
+                            com.Parameters.AddWithValue("@cod_rmes", codRmesLimpio)
+                            com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
+                            com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                            Utilitarios.AgregarParametroFecha(com, "@fecha_instalacion", fecha_instalacion)
+                            com.Parameters.AddWithValue("@prioridad", prioInt)
+                            com.Parameters.AddWithValue("@codigo_sap", codSapLimpio)
+                            com.Parameters.AddWithValue("@aplica_mantencion", aplica_mant)
+                            com.Parameters.AddWithValue("@grupo", If(grupo, String.Empty).Trim())
+
+                            Using DR As SqlDataReader = com.ExecuteReader
+                                If DR.Read() Then
+                                    cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                                    resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                                End If
+                            End Using
+                        End Using
+
+                        If cod_resp = 1 Then
+                            ' Recalcular niveles de toda la descendencia tras un traslado de nodo padre
+                            Dim sqlCascada As String =
+                                ";WITH SUB AS (" &
+                                "    SELECT idnodo, @nivelBase AS nv FROM dbo.nodo WHERE idnodo = @idRaiz " &
+                                "    UNION ALL " &
+                                "    SELECT n.idnodo, s.nv + 1 FROM dbo.nodo n INNER JOIN SUB s ON n.nodo_padre = s.idnodo " &
+                                ") " &
+                                "UPDATE n SET n.nivel = s.nv FROM dbo.nodo n INNER JOIN SUB s ON n.idnodo = s.idnodo WHERE n.nivel <> s.nv;"
+                            Using cmdSub As New SqlCommand(sqlCascada, cnx, tx)
+                                cmdSub.Parameters.AddWithValue("@idRaiz", idNodoInt)
+                                cmdSub.Parameters.AddWithValue("@nivelBase", nivelInt)
+                                cmdSub.ExecuteNonQuery()
+                            End Using
+                            tx.Commit()
+                        Else
+                            tx.Rollback()
+                        End If
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
                 End Using
             End Using
             If cod_resp = 1 Then

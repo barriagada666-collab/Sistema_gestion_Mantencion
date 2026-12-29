@@ -34,7 +34,7 @@ Public Class Planta
         Return Usuario.UsuarioAutenticado AndAlso (Usuario.EsAdministrador OrElse Usuario.PermisoItems)
     End Function
 
-    Public Sub IngPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+    Public Sub IngPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String, Optional ByVal activo As Boolean = True)
         cod_resp = 0
         resp = String.Empty
         If Not TienePermisoItems() Then
@@ -50,11 +50,14 @@ Public Class Planta
         If String.IsNullOrEmpty(codLimpio) Then
             resp = "Código de planta en blanco, favor ingresar."
             Exit Sub
-        ElseIf Not Integer.TryParse(codLimpio, idCentro) Then
-            resp = "El código de planta debe ser numérico."
+        ElseIf Not Integer.TryParse(codLimpio, idCentro) OrElse idCentro <= 0 Then
+            resp = "El código de planta debe ser numérico mayor a cero."
             Exit Sub
         ElseIf String.IsNullOrEmpty(nomLimpio) Then
             resp = "Nombre de planta en blanco, favor ingresar."
+            Exit Sub
+        ElseIf nomLimpio.Length > 30 Then
+            resp = "El nombre de planta no puede superar los 30 caracteres."
             Exit Sub
         End If
 
@@ -67,14 +70,27 @@ Public Class Planta
                     com.Parameters.AddWithValue("@desc_centro", nomLimpio)
                     com.Parameters.AddWithValue("@sesion", If(sesion, String.Empty).Trim())
                     com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-
-                    Using DR As SqlDataReader = com.ExecuteReader()
-                        If DR.Read() Then
-                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                            resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
-                            If cod_resp = 1 Then Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
-                        End If
-                    End Using
+                    Try
+                        com.Parameters.AddWithValue("@activo", activo)
+                        Using DR As SqlDataReader = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                                resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                            End If
+                        End Using
+                    Catch exParam As SqlException When exParam.Number = 8144
+                        com.Parameters.RemoveAt("@activo")
+                        Using DR As SqlDataReader = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                                resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                            End If
+                        End Using
+                    End Try
+                    If cod_resp = 1 Then
+                        Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
+                        EstadisticasService.InvalidarCacheJerarquia()
+                    End If
                 End Using
             End Using
         Catch ex As Exception
@@ -83,7 +99,7 @@ Public Class Planta
         End Try
     End Sub
 
-    Public Sub UpdPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+    Public Sub UpdPlanta(ByVal cod_planta As String, ByVal nombre_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String, Optional ByVal activo As Boolean? = Nothing)
         Dim conexion As New Conexion
         cod_resp = 0
         resp = String.Empty
@@ -100,11 +116,14 @@ Public Class Planta
         If String.IsNullOrEmpty(codLimpio) Then
             resp = "Código de planta en blanco, favor ingresar."
             Exit Sub
-        ElseIf Not Integer.TryParse(codLimpio, idCentro) Then
-            resp = "El código de planta debe ser numérico."
+        ElseIf Not Integer.TryParse(codLimpio, idCentro) OrElse idCentro <= 0 Then
+            resp = "El código de planta debe ser numérico mayor a cero."
             Exit Sub
         ElseIf String.IsNullOrEmpty(nomLimpio) Then
             resp = "Nombre de planta en blanco, favor ingresar."
+            Exit Sub
+        ElseIf nomLimpio.Length > 30 Then
+            resp = "El nombre de planta no puede superar los 30 caracteres."
             Exit Sub
         End If
 
@@ -117,14 +136,27 @@ Public Class Planta
                     com.Parameters.AddWithValue("@desc_centro", nomLimpio)
                     com.Parameters.AddWithValue("@sesion", sesionLimpia)
                     com.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
-
-                    Using DR As SqlDataReader = com.ExecuteReader()
-                        If DR.Read() Then
-                            cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
-                            resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
-                            If cod_resp = 1 Then Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
-                        End If
-                    End Using
+                    Try
+                        com.Parameters.AddWithValue("@activo", If(activo.HasValue, CObj(activo.Value), DBNull.Value))
+                        Using DR As SqlDataReader = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                                resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                            End If
+                        End Using
+                    Catch exParam As SqlException When exParam.Number = 8144
+                        com.Parameters.RemoveAt("@activo")
+                        Using DR As SqlDataReader = com.ExecuteReader()
+                            If DR.Read() Then
+                                cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
+                                resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
+                            End If
+                        End Using
+                    End Try
+                    If cod_resp = 1 Then
+                        Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
+                        EstadisticasService.InvalidarCacheJerarquia()
+                    End If
                 End Using
             End Using
         Catch ex As Exception
@@ -132,6 +164,74 @@ Public Class Planta
             RegistroErrores.MostrarYRegistrar(ex, "Actualizar Planta")
         End Try
     End Sub
+
+    Public Sub CambiarEstadoPlanta(ByVal cod_planta As String, ByVal activo As Boolean, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
+        cod_resp = 0
+        resp = String.Empty
+        If Not TienePermisoItems() Then
+            resp = "No posee permisos para cambiar el estado de plantas."
+            Exit Sub
+        End If
+        Dim idCentro As Integer = 0
+        If Not Integer.TryParse(If(cod_planta, String.Empty).Trim(), idCentro) OrElse idCentro <= 0 Then
+            resp = "Debe seleccionar una planta válida."
+            Exit Sub
+        End If
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Using cmdChk As New SqlCommand("SELECT TOP 1 COL_LENGTH('dbo.centro_trabajo','activo'), desc_centro FROM dbo.centro_trabajo WHERE idcentro = @id", cnx)
+                    cmdChk.Parameters.AddWithValue("@id", idCentro)
+                    Dim hasCol As Boolean = False
+                    Dim descAct As String = String.Empty
+                    Using dr = cmdChk.ExecuteReader()
+                        If Not dr.Read() Then
+                            resp = "La planta especificada no existe."
+                            Exit Sub
+                        End If
+                        hasCol = Not IsDBNull(dr(0))
+                        descAct = If(IsDBNull(dr(1)), String.Empty, dr(1).ToString().Trim())
+                    End Using
+                    If Not hasCol Then
+                        resp = "La columna 'activo' aún no existe en centro_trabajo (ejecute migración DBA v2026.4.0)."
+                        Exit Sub
+                    End If
+                    UpdPlanta(idCentro.ToString(), descAct, sesion, cod_resp, resp, activo)
+                    If cod_resp = 1 Then
+                        resp = If(activo, "Planta activada correctamente.", "Planta desactivada correctamente (historial conservado).")
+                    End If
+                End Using
+            End Using
+        Catch ex As Exception
+            cod_resp = -1
+            RegistroErrores.MostrarYRegistrar(ex, "Cambiar Estado Planta")
+        End Try
+    End Sub
+
+    Public Function CrgSeccionesDePlanta(ByVal idCentro As Integer) As DataTable
+        Dim dt As New DataTable()
+        If idCentro <= 0 Then Return dt
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Dim sql As String =
+                    "IF COL_LENGTH('dbo.seccion','idcentro') IS NOT NULL " &
+                    "SELECT s.idseccion AS [Código], s.desc_seccion AS [Sección], CASE WHEN ISNULL(s.activo,1)=1 THEN 'Activo' ELSE 'Inactivo' END AS [Estado], " &
+                    "(SELECT COUNT(*) FROM dbo.personal p WHERE p.idseccion = s.idseccion) AS [Personal] " &
+                    "FROM dbo.seccion s WHERE s.idcentro = @id ORDER BY s.desc_seccion; " &
+                    "ELSE SELECT CAST(0 AS INT) AS [Código], CAST('Ejecute migración v2026.4.0' AS VARCHAR(50)) AS [Sección], '' AS [Estado], 0 AS [Personal] WHERE 1=0;"
+                Using da As New SqlDataAdapter(sql, cnx)
+                    da.SelectCommand.Parameters.AddWithValue("@id", idCentro)
+                    da.Fill(dt)
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistroErrores.RegistrarAdvertencia("Plantas", "CrgSeccionesDePlanta", ex.Message)
+        End Try
+        Return dt
+    End Function
 
     Public Sub DelPlanta(ByVal cod_planta As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
@@ -166,7 +266,10 @@ Public Class Planta
                         If DR.Read() Then
                             cod_resp = If(IsDBNull(DR(0)), -1, Convert.ToInt32(DR(0)))
                             resp = If(IsDBNull(DR(1)), String.Empty, DR(1).ToString())
-                            If cod_resp = 1 Then Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
+                            If cod_resp = 1 Then
+                        Conexion.InvalidarCacheCatalogos("CRG_CMB_PLANTA")
+                        EstadisticasService.InvalidarCacheJerarquia()
+                    End If
                         End If
                     End Using
                 End Using
@@ -191,10 +294,17 @@ Public Class Planta
         Try
             Using cnx As New SqlConnection
                 conexion.Conectar(cnx)
-                Using DA As New SqlDataAdapter("CRG_CMB_PLANTA", cnx)
-                    DA.SelectCommand.CommandType = CommandType.StoredProcedure
-                    DA.Fill(DS)
-                End Using
+                Try
+                    Using DA As New SqlDataAdapter("CRG_PLANTAS", cnx)
+                        DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                        DA.Fill(DS)
+                    End Using
+                Catch exProc As SqlException When exProc.Number = 2812
+                    Using DA As New SqlDataAdapter("CRG_CMB_PLANTA", cnx)
+                        DA.SelectCommand.CommandType = CommandType.StoredProcedure
+                        DA.Fill(DS)
+                    End Using
+                End Try
             End Using
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Grilla Planta")

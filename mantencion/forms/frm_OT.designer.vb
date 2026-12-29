@@ -130,7 +130,7 @@ Partial Class frm_OT
         Me.txtNot.BackColor = System.Drawing.Color.White
         Me.txtNot.ForeColor = System.Drawing.Color.FromArgb(15, 23, 42)
         Me.txtNot.Location = New System.Drawing.Point(12, 42)
-        Me.txtNot.MaxLength = 7
+        Me.txtNot.MaxLength = 10
         Me.txtNot.Name = "txtNot"
         Me.txtNot.Size = New System.Drawing.Size(76, 20)
         Me.txtNot.TabIndex = 1

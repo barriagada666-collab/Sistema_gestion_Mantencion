@@ -4,6 +4,33 @@ Public Class FrmAdminTareasNodo
     Public nodo_anterior2 As String = ""
     Public DST_TN As New DataSet
     Public form_limpio As Boolean = False
+    Private _btnLimpiarTarea As Button
+
+    Public Sub New()
+        InitializeComponent()
+        cmbTipoMP.DropDownStyle = ComboBoxStyle.DropDownList
+        _btnLimpiarTarea = New Button() With {
+            .Name = "btnLimpiarTarea",
+            .Text = "Limpiar",
+            .Size = New Size(102, 27),
+            .Location = New Point(604, 188),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Right,
+            .Image = My.Resources.Resources._16__Clear_,
+            .ImageAlign = ContentAlignment.MiddleLeft,
+            .TextImageRelation = TextImageRelation.ImageBeforeText,
+            .UseVisualStyleBackColor = True
+        }
+        AddHandler _btnLimpiarTarea.Click, AddressOf btnLimpiarTarea_Click
+        Me.Controls.Add(_btnLimpiarTarea)
+    End Sub
+
+    Private Sub btnLimpiarTarea_Click(ByVal sender As Object, ByVal e As EventArgs)
+        txtIdTarea.ResetText()
+        txtDescTarea.ResetText()
+        txtOrdenDespliegue.ResetText()
+        If cmbTipoMP.Items.Count > 0 Then cmbTipoMP.SelectedIndex = 0
+        txtDescTarea.Focus()
+    End Sub
 
     Private Shared Function CeldaSeguro(ByVal cell As DataGridViewCell) As String
         If cell Is Nothing OrElse cell.Value Is Nothing OrElse IsDBNull(cell.Value) Then Return String.Empty
@@ -35,6 +62,7 @@ Public Class FrmAdminTareasNodo
             arbol6.Nodes.Add(nodoRaiz)
             arbol6.EndUpdate()
             MP.CrgCmbTipoMp(cmbTipoMP)
+            cmbTipoMP.DropDownStyle = ComboBoxStyle.DropDownList
             btnCambiarIDMod.Visible = Usuario.EsAdministrador OrElse Usuario.PermisoCambiarIdModTareas
             Utilitarios.AplicarTemaModerno(Me)
         Catch ex As Exception
@@ -97,7 +125,7 @@ Public Class FrmAdminTareasNodo
             Dim resp As String = ""
             Dim formato_grid As New FormatoGrillas
 
-            nodo.IngTareaNodo(txtIdTarea.Text.Trim(), txtIdModulo.Text.Trim(), txtDescTarea.Text.Trim(), cmbTipoMP.Text, ordenDespliegue, principal.lblUsuario.Text, cod_resp, resp)
+            nodo.IngTareaNodo(txtIdTarea.Text.Trim(), txtIdModulo.Text.Trim(), txtDescTarea.Text.Trim(), cmbTipoMP.Text, ordenDespliegue, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Tareas Nodo", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -168,7 +196,7 @@ Public Class FrmAdminTareasNodo
             Dim resp As String = ""
             Dim formato_grid As New FormatoGrillas
 
-            nodo.DelTareaNodo(txtIdTarea.Text.Trim(), principal.lblUsuario.Text, cod_resp, resp)
+            nodo.DelTareaNodo(txtIdTarea.Text.Trim(), Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Tareas Nodo", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -286,7 +314,7 @@ Public Class FrmAdminTareasNodo
                         Dim cod_resp As Integer = 0
                         Dim resp As String = ""
 
-                        nodo.IngTareaNodo(idTarea, id_nodo_select, descTarea, tipoMp, ordenVal, principal.lblUsuario.Text, cod_resp, resp)
+                        nodo.IngTareaNodo(idTarea, id_nodo_select, descTarea, tipoMp, ordenVal, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
                         If cod_resp = 1 Then
                             actualizadas += 1
                             ultimoMsg = resp

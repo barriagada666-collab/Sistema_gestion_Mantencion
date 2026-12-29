@@ -41,6 +41,7 @@ Partial Class FrmDatosTecnicosNodo
         Me.ToolTip4 = New System.Windows.Forms.ToolTip(Me.components)
         Me.Panel2 = New System.Windows.Forms.Panel
         Me.btnExportarExcel = New System.Windows.Forms.Button
+        Me.btnExportarPdf = New System.Windows.Forms.Button
         Me.Label3 = New System.Windows.Forms.Label
         Me.btnAgrDatosTecnicos = New System.Windows.Forms.Button
         Me.ToolTip5 = New System.Windows.Forms.ToolTip(Me.components)
@@ -180,14 +181,15 @@ Partial Class FrmDatosTecnicosNodo
         '
         Me.Panel2.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.Panel2.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        Me.Panel2.Controls.Add(Me.btnExportarPdf)
         Me.Panel2.Controls.Add(Me.btnExportarExcel)
         Me.Panel2.Controls.Add(Me.btnGuardarDatos)
         Me.Panel2.Controls.Add(Me.btnSalirDatos)
         Me.Panel2.Controls.Add(Me.btnBuscarDatoTecnico)
         Me.Panel2.Controls.Add(Me.btnLimpiarDatos)
-        Me.Panel2.Location = New System.Drawing.Point(774, 46)
+        Me.Panel2.Location = New System.Drawing.Point(740, 46)
         Me.Panel2.Name = "Panel2"
-        Me.Panel2.Size = New System.Drawing.Size(184, 49)
+        Me.Panel2.Size = New System.Drawing.Size(218, 49)
         Me.Panel2.TabIndex = 6
         '
         'btnExportarExcel
@@ -197,15 +199,25 @@ Partial Class FrmDatosTecnicosNodo
         Me.btnExportarExcel.Name = "btnExportarExcel"
         Me.btnExportarExcel.Size = New System.Drawing.Size(29, 29)
         Me.btnExportarExcel.TabIndex = 12
-        Me.ToolTip7.SetToolTip(Me.btnExportarExcel, "Exportar a Excel")
+        Me.ToolTip7.SetToolTip(Me.btnExportarExcel, "Exportar a Excel (.xlsx)")
         Me.btnExportarExcel.UseVisualStyleBackColor = True
+        '
+        'btnExportarPdf
+        '
+        Me.btnExportarPdf.Image = Global.mantencion.My.Resources.Resources.icono_pdf
+        Me.btnExportarPdf.Location = New System.Drawing.Point(179, 15)
+        Me.btnExportarPdf.Name = "btnExportarPdf"
+        Me.btnExportarPdf.Size = New System.Drawing.Size(29, 29)
+        Me.btnExportarPdf.TabIndex = 13
+        Me.ToolTip7.SetToolTip(Me.btnExportarPdf, "Exportar a PDF Corporativo (A4)")
+        Me.btnExportarPdf.UseVisualStyleBackColor = True
         '
         'Label3
         '
         Me.Label3.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.Label3.AutoSize = True
         Me.Label3.Font = New System.Drawing.Font("Calibri", 9.75!, CType((System.Drawing.FontStyle.Bold Or System.Drawing.FontStyle.Italic), System.Drawing.FontStyle), System.Drawing.GraphicsUnit.Point, CType(0, Byte))
-        Me.Label3.Location = New System.Drawing.Point(781, 39)
+        Me.Label3.Location = New System.Drawing.Point(747, 39)
         Me.Label3.Name = "Label3"
         Me.Label3.Size = New System.Drawing.Size(74, 15)
         Me.Label3.TabIndex = 7
@@ -366,6 +378,7 @@ Partial Class FrmDatosTecnicosNodo
     Friend WithEvents Label1 As System.Windows.Forms.Label
     Friend WithEvents Label2 As System.Windows.Forms.Label
     Friend WithEvents btnExportarExcel As System.Windows.Forms.Button
+    Friend WithEvents btnExportarPdf As System.Windows.Forms.Button
     Friend WithEvents ToolTip7 As System.Windows.Forms.ToolTip
     Friend WithEvents Label4 As System.Windows.Forms.Label
     Friend WithEvents cmbGrupoDatoTecnico As System.Windows.Forms.ComboBox

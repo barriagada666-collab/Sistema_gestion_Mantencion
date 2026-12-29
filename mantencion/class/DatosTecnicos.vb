@@ -379,6 +379,126 @@ Public Class DatosTecnicos
         End With
     End Sub
 
+    Public Structure LoteDatoTecnicoNodoItem
+        Public IdDatoTecnico As Integer
+        Public IdNodo As Integer
+        Public Valor As String
+    End Structure
+
+    ''' <summary>
+    ''' Persiste altas, modificaciones y eliminaciones de datos técnicos de un nodo dentro de una única transacción SQL atómica.
+    ''' </summary>
+    Public Sub GuardarLoteDatosTecnicosNodo(ByVal itemsGuardar As IEnumerable(Of LoteDatoTecnicoNodoItem),
+                                            ByVal itemsEliminar As IEnumerable(Of Tuple(Of Integer, Integer)),
+                                            ByVal sesion As String,
+                                            ByRef contIng As Integer,
+                                            ByRef contUpd As Integer,
+                                            ByRef contDel As Integer,
+                                            ByRef cod_resp As Integer,
+                                            ByRef resp As String)
+        contIng = 0
+        contUpd = 0
+        contDel = 0
+        cod_resp = 0
+        resp = String.Empty
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoItems) Then
+            resp = "No posee permisos para modificar datos técnicos."
+            Exit Sub
+        End If
+
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+        If sesionLimpia.Length > 15 Then sesionLimpia = sesionLimpia.Substring(0, 15)
+
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Using tx As SqlTransaction = cnx.BeginTransaction()
+                    Try
+                        If itemsGuardar IsNot Nothing Then
+                            For Each item In itemsGuardar
+                                If item.IdDatoTecnico <= 0 OrElse item.IdNodo <= 0 Then Continue For
+                                Dim existe As Integer = 0
+                                Using cmdChk As New SqlCommand("BUSCAR_ID_DATO_TECNICO_NODO", cnx, tx)
+                                    cmdChk.CommandType = CommandType.StoredProcedure
+                                    cmdChk.Parameters.AddWithValue("@id_dato_tecnico", item.IdDatoTecnico)
+                                    cmdChk.Parameters.AddWithValue("@id_nodo", item.IdNodo)
+                                    Using drChk = cmdChk.ExecuteReader()
+                                        If drChk.Read() AndAlso Not IsDBNull(drChk(0)) Then
+                                            Integer.TryParse(drChk(0).ToString().Trim(), existe)
+                                        End If
+                                    End Using
+                                End Using
+
+                                Dim proc As String = If(existe = 0, "ING_DATO_TECNICO_NODO", "UPD_DATO_TECNICO_NODO")
+                                Using cmdOp As New SqlCommand(proc, cnx, tx)
+                                    cmdOp.CommandType = CommandType.StoredProcedure
+                                    cmdOp.Parameters.AddWithValue("@id_dato_tecnico", item.IdDatoTecnico)
+                                    cmdOp.Parameters.AddWithValue("@id_nodo", item.IdNodo)
+                                    cmdOp.Parameters.AddWithValue("@valor_dato_tecnico", If(item.Valor, String.Empty).Trim())
+                                    cmdOp.Parameters.AddWithValue("@sesion", sesionLimpia)
+                                    cmdOp.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                                    Using drOp = cmdOp.ExecuteReader()
+                                        If drOp.Read() Then
+                                            Dim c As Integer = If(IsDBNull(drOp(0)), -1, Convert.ToInt32(drOp(0)))
+                                            Dim m As String = If(drOp.FieldCount > 1 AndAlso Not IsDBNull(drOp(1)), drOp(1).ToString(), String.Empty)
+                                            If c <> 1 Then
+                                                tx.Rollback()
+                                                cod_resp = 0
+                                                resp = If(String.IsNullOrWhiteSpace(m), "Error al guardar dato técnico en transacción.", m)
+                                                Exit Sub
+                                            End If
+                                        End If
+                                    End Using
+                                End Using
+                                If existe = 0 Then contIng += 1 Else contUpd += 1
+                            Next
+                        End If
+
+                        If itemsEliminar IsNot Nothing Then
+                            For Each itemDel In itemsEliminar
+                                If itemDel.Item1 <= 0 OrElse itemDel.Item2 <= 0 Then Continue For
+                                Using cmdDel As New SqlCommand("DEL_DATO_TECNICO_NODO", cnx, tx)
+                                    cmdDel.CommandType = CommandType.StoredProcedure
+                                    cmdDel.Parameters.AddWithValue("@id_dato_tecnico", itemDel.Item1)
+                                    cmdDel.Parameters.AddWithValue("@id_nodo", itemDel.Item2)
+                                    cmdDel.Parameters.AddWithValue("@sesion", sesionLimpia)
+                                    cmdDel.Parameters.AddWithValue("@nombre_pc", My.Computer.Name)
+                                    Using drDel = cmdDel.ExecuteReader()
+                                        If drDel.Read() Then
+                                            Dim c As Integer = If(IsDBNull(drDel(0)), -1, Convert.ToInt32(drDel(0)))
+                                            Dim m As String = If(drDel.FieldCount > 1 AndAlso Not IsDBNull(drDel(1)), drDel(1).ToString(), String.Empty)
+                                            If c <> 1 Then
+                                                tx.Rollback()
+                                                cod_resp = 0
+                                                resp = If(String.IsNullOrWhiteSpace(m), "Error al eliminar dato técnico en transacción.", m)
+                                                Exit Sub
+                                            End If
+                                        End If
+                                    End Using
+                                End Using
+                                contDel += 1
+                            Next
+                        End If
+
+                        tx.Commit()
+                        cod_resp = 1
+                    Catch
+                        Try
+                            tx.Rollback()
+                        Catch
+                        End Try
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            cod_resp = -1
+            resp = ex.Message
+            RegistroErrores.MostrarYRegistrar(ex, "Guardar Lote Datos Técnicos Nodo")
+        End Try
+    End Sub
+
     Public Sub DelDatoTecnicoNodo(ByVal id_dato_tecnico As String, ByVal id_nodo As String, ByVal sesion As String, ByRef cod_resp As Integer, ByRef resp As String)
         Dim conexion As New Conexion
         cod_resp = 0

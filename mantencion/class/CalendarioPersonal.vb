@@ -61,6 +61,82 @@ Public Class CalendarioPersonal
         End With
     End Sub
 
+    Public Shared Sub GuardarAsignacionesEnBd(ByVal grillaAsignaciones As DataGridView, ByVal sesion As String, ByRef registrosGuardados As Integer)
+        registrosGuardados = 0
+        If grillaAsignaciones Is Nothing OrElse grillaAsignaciones.RowCount = 0 Then Exit Sub
+        If Not Usuario.UsuarioAutenticado OrElse (Not Usuario.EsAdministrador AndAlso Not Usuario.PermisoPersonal) Then
+            Throw New UnauthorizedAccessException("No posee permisos para guardar turnos de personal.")
+        End If
+
+        Dim sesionLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+        Using cnx As New Microsoft.Data.SqlClient.SqlConnection()
+            Dim conexion As New Conexion()
+            conexion.Conectar(cnx)
+            Using cmdChk As New Microsoft.Data.SqlClient.SqlCommand("SELECT OBJECT_ID('dbo.calendario_asignaciones_turno','U')", cnx)
+                If IsDBNull(cmdChk.ExecuteScalar()) Then
+                    Throw New InvalidOperationException("La tabla dbo.calendario_asignaciones_turno no existe en esta base de datos. Ejecute la migración DBA v2026.4.0.")
+                End If
+            End Using
+
+            Using tx = cnx.BeginTransaction()
+                Try
+                    For Each row As DataGridViewRow In grillaAsignaciones.Rows
+                        If row.IsNewRow Then Continue For
+                        Dim nombre As String = Convert.ToString(row.Cells(0).Value).Trim()
+                        Dim fIni As DateTime = Utilitarios.ObtenerFechaSegura(row.Cells(1).Value).Date
+                        Dim fFin As DateTime = Utilitarios.ObtenerFechaSegura(row.Cells(2).Value, fIni).Date
+                        Dim turnoNom As String = Convert.ToString(row.Cells(3).Value).Trim()
+                        If String.IsNullOrEmpty(nombre) OrElse String.IsNullOrEmpty(turnoNom) Then Continue For
+
+                        Dim sql As String =
+                            "IF NOT EXISTS (SELECT 1 FROM dbo.calendario_asignaciones_turno WHERE UPPER(LTRIM(RTRIM(nombre_personal))) = UPPER(@nom) AND fecha_desde = @fd AND fecha_hasta = @fh AND UPPER(LTRIM(RTRIM(turno))) = UPPER(@turno) AND activo = 1) " &
+                            "BEGIN " &
+                            "  DECLARE @rutEnc VARCHAR(20) = (SELECT TOP 1 LTRIM(RTRIM(rut)) FROM dbo.personal WHERE UPPER(LTRIM(RTRIM(CONCAT(nombres,' ',ap_paterno,' ',ap_materno)))) = UPPER(@nom) OR UPPER(LTRIM(RTRIM(alias))) = UPPER(@nom)); " &
+                            "  INSERT INTO dbo.calendario_asignaciones_turno (rut, nombre_personal, fecha_desde, fecha_hasta, turno, usuario_registro, activo) " &
+                            "  VALUES (@rutEnc, @nom, @fd, @fh, @turno, @usr, 1); " &
+                            "END"
+                        Using cmd As New Microsoft.Data.SqlClient.SqlCommand(sql, cnx, tx)
+                            cmd.Parameters.AddWithValue("@nom", nombre)
+                            Utilitarios.AgregarParametroFecha(cmd, "@fd", fIni)
+                            Utilitarios.AgregarParametroFecha(cmd, "@fh", fFin)
+                            cmd.Parameters.AddWithValue("@turno", turnoNom)
+                            cmd.Parameters.AddWithValue("@usr", sesionLimpia)
+                            cmd.ExecuteNonQuery()
+                        End Using
+                        registrosGuardados += 1
+                    Next
+                    tx.Commit()
+                Catch
+                    Try
+                        tx.Rollback()
+                    Catch
+                    End Try
+                    Throw
+                End Try
+            End Using
+        End Using
+    End Sub
+
+    Public Shared Function CargarAsignacionesDesdeBd(ByVal fechaDesde As DateTime, ByVal fechaHasta As DateTime) As DataTable
+        Dim dt As New DataTable()
+        Using cnx As New Microsoft.Data.SqlClient.SqlConnection()
+            Dim conexion As New Conexion()
+            conexion.Conectar(cnx)
+            Dim sql As String =
+                "IF OBJECT_ID('dbo.calendario_asignaciones_turno','U') IS NOT NULL " &
+                "SELECT idasignacion, nombre_personal, fecha_desde, fecha_hasta, turno " &
+                "FROM dbo.calendario_asignaciones_turno " &
+                "WHERE activo = 1 AND fecha_hasta >= @fd AND fecha_desde <= @fh " &
+                "ORDER BY fecha_desde, nombre_personal;"
+            Using da As New Microsoft.Data.SqlClient.SqlDataAdapter(sql, cnx)
+                Utilitarios.AgregarParametroFecha(da.SelectCommand, "@fd", fechaDesde.Date)
+                Utilitarios.AgregarParametroFecha(da.SelectCommand, "@fh", fechaHasta.Date)
+                da.Fill(dt)
+            End Using
+        End Using
+        Return dt
+    End Function
+
     Public Sub limpiarProgramacionTurno()
         With FrmCalendarioTurno
             .txtPersonalTurno.ResetText()

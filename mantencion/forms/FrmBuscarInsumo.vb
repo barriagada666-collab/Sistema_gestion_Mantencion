@@ -2,6 +2,10 @@ Public Class FrmBuscarInsumo
     Public filtro_insumos As New DataView
     Public nombre_form As String
     Private Sub FrmBuscarInsumo_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoGuardarOt OrElse Usuario.PermisoIngresarOt OrElse Usuario.PermisoModificarOt OrElse Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp, "Buscar Insumo", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.KeyPreview = True
         Me.SuspendLayout()
@@ -12,8 +16,8 @@ Public Class FrmBuscarInsumo
 
             INSUMOS.CrgInsumosMp(DS)
             If DS.Tables.Count > 0 Then
-                grillaInsumos.DataSource = DS.Tables(0)
                 filtro_insumos.Table = DS.Tables(0)
+                grillaInsumos.DataSource = filtro_insumos
                 grillas.grillasMp(grillaInsumos)
                 Utilitarios.AjustarColumnasGrilla(grillaInsumos)
             End If
@@ -35,8 +39,6 @@ Public Class FrmBuscarInsumo
             ElseIf opcDesc.Checked Then
                 filtro_insumos.RowFilter = "Descripción like '%" & valorLimpio & "%' "
             End If
-            grillaInsumos.DataSource = filtro_insumos
-            Utilitarios.AjustarColumnasGrilla(grillaInsumos)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Insumo (Filtro)", True, Me)
         End Try

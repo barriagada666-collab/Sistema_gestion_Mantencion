@@ -92,9 +92,10 @@ internal static class ConfigStore
                 habiaArchivoIlegible = false;
                 return contenido;
             }
-            catch (Exception)
+            catch (Exception exCfg)
             {
-                // Archivo dañado, de otro usuario o formato inválido: marcar alerta y probar siguiente candidato.
+                // Archivo dañado, de otro usuario o formato inválido: registrar advertencia y probar siguiente candidato.
+                RegistrarLog("WARN", "No se pudo leer configuración en '" + ruta + "': " + exCfg.Message);
                 habiaArchivoIlegible = true;
             }
         }
@@ -103,6 +104,23 @@ internal static class ConfigStore
 
     /// <summary>Devuelve la configuración vigente (o la predeterminada si no existe o está dañada).</summary>
     internal static string Leer() => LeerConEstado(out _);
+
+    private static void RegistrarLog(string severidad, string mensaje)
+    {
+        try
+        {
+            string dirLogs = EsPortable
+                ? Path.Combine(DirBase, "logs")
+                : Path.Combine(DirUsuario, "logs");
+            Directory.CreateDirectory(dirLogs);
+            string ruta = Path.Combine(dirLogs, $"config_servidor_{DateTime.Now:yyyyMM}.log");
+            string linea = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] [{severidad}] {mensaje}{Environment.NewLine}";
+            File.AppendAllText(ruta, linea, Encoding.UTF8);
+        }
+        catch
+        {
+        }
+    }
 
     /// <summary>Valida, cifra con DPAPI y guarda la configuración (con respaldo de la anterior).</summary>
     internal static void Guardar(string cadena)
@@ -117,6 +135,7 @@ internal static class ConfigStore
         string destino = RutaDestino;
         string carpeta = Path.GetDirectoryName(destino);
         if (!string.IsNullOrEmpty(carpeta)) Directory.CreateDirectory(carpeta);
+        RegistrarLog("INFO", $"Configuración SQL actualizada: Servidor='{sb.DataSource}', BD='{sb.InitialCatalog}', Timeout={sb.ConnectTimeout}s.");
 
         if (File.Exists(destino))
         {

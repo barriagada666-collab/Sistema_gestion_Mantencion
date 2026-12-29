@@ -122,6 +122,9 @@ Public Class Cargo
         If String.IsNullOrEmpty(descLimpia) Then
             resp = "Debe ingresar la descripción del cargo."
             Exit Sub
+        ElseIf descLimpia.Length > 30 Then
+            resp = "La descripción del cargo no puede superar los 30 caracteres."
+            Exit Sub
         End If
 
         Try
@@ -196,6 +199,9 @@ Public Class Cargo
         End If
         If String.IsNullOrEmpty(descLimpia) Then
             resp = "Debe ingresar la descripción del cargo."
+            Exit Sub
+        ElseIf descLimpia.Length > 30 Then
+            resp = "La descripción del cargo no puede superar los 30 caracteres."
             Exit Sub
         End If
 

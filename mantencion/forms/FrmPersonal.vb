@@ -27,13 +27,7 @@ Public Class FrmPersonal
     End Sub
 
     Private Function ObtenerUsuarioSesion() As String
-        Try
-            If principal IsNot Nothing AndAlso principal.lblUsuario IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(principal.lblUsuario.Text) Then
-                Return principal.lblUsuario.Text.Trim()
-            End If
-        Catch
-        End Try
-        Return "SISTEMA"
+        Return Usuario.ObtenerSesionActualSegura()
     End Function
 
     Private Function ValidarCamposObligatorios(ByRef mensajeError As String) As Boolean
@@ -662,7 +656,7 @@ Public Class FrmPersonal
 
     Private Sub btnBuscarPersonal_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnBuscarPersonal.Click
         FrmBuscarPersonal.nombre_form = "personal"
-        FrmBuscarPersonal.Show()
+        FrmBuscarPersonal.ShowDialog(Me)
     End Sub
 
     Private Sub btnCrearUsuario_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnCrearUsuario.Click

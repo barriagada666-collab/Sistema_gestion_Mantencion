@@ -51,7 +51,7 @@ Partial Class FrmAcercaDe
         Me.pnlHeaderAcerca.Dock = System.Windows.Forms.DockStyle.Top
         Me.pnlHeaderAcerca.Location = New System.Drawing.Point(0, 0)
         Me.pnlHeaderAcerca.Name = "pnlHeaderAcerca"
-        Me.pnlHeaderAcerca.Size = New System.Drawing.Size(548, 96)
+        Me.pnlHeaderAcerca.Size = New System.Drawing.Size(592, 96)
         Me.pnlHeaderAcerca.TabIndex = 0
         '
         'pnlLogoAcerca
@@ -82,7 +82,7 @@ Partial Class FrmAcercaDe
         Me.lblAppTitulo.ForeColor = System.Drawing.Color.White
         Me.lblAppTitulo.Location = New System.Drawing.Point(96, 20)
         Me.lblAppTitulo.Name = "lblAppTitulo"
-        Me.lblAppTitulo.Size = New System.Drawing.Size(436, 28)
+        Me.lblAppTitulo.Size = New System.Drawing.Size(480, 28)
         Me.lblAppTitulo.TabIndex = 1
         Me.lblAppTitulo.Text = "Sistema de Gestión Departamento Mantención"
         '
@@ -93,7 +93,7 @@ Partial Class FrmAcercaDe
         Me.lblEmpresaAcerca.ForeColor = System.Drawing.Color.FromArgb(102, 201, 211)
         Me.lblEmpresaAcerca.Location = New System.Drawing.Point(96, 50)
         Me.lblEmpresaAcerca.Name = "lblEmpresaAcerca"
-        Me.lblEmpresaAcerca.Size = New System.Drawing.Size(436, 22)
+        Me.lblEmpresaAcerca.Size = New System.Drawing.Size(480, 22)
         Me.lblEmpresaAcerca.TabIndex = 2
         Me.lblEmpresaAcerca.Text = "Cambiaso Hnos. S.A.C. — División de Mantención Industrial"
         '
@@ -113,7 +113,7 @@ Partial Class FrmAcercaDe
         Me.pnlCardDetalle.Controls.Add(Me.lblTitVersion)
         Me.pnlCardDetalle.Location = New System.Drawing.Point(18, 114)
         Me.pnlCardDetalle.Name = "pnlCardDetalle"
-        Me.pnlCardDetalle.Size = New System.Drawing.Size(512, 198)
+        Me.pnlCardDetalle.Size = New System.Drawing.Size(556, 198)
         Me.pnlCardDetalle.TabIndex = 1
         '
         'lblTitVersion
@@ -133,9 +133,9 @@ Partial Class FrmAcercaDe
         Me.lblValorVersion.ForeColor = System.Drawing.Color.FromArgb(2, 94, 135)
         Me.lblValorVersion.Location = New System.Drawing.Point(196, 17)
         Me.lblValorVersion.Name = "lblValorVersion"
-        Me.lblValorVersion.Size = New System.Drawing.Size(300, 26)
+        Me.lblValorVersion.Size = New System.Drawing.Size(344, 26)
         Me.lblValorVersion.TabIndex = 1
-        Me.lblValorVersion.Text = "v2026.3.4"
+        Me.lblValorVersion.Text = "v--"
         Me.lblValorVersion.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblTitInstalacion
@@ -155,7 +155,7 @@ Partial Class FrmAcercaDe
         Me.lblValorFechaInstalacion.ForeColor = System.Drawing.Color.FromArgb(15, 45, 68)
         Me.lblValorFechaInstalacion.Location = New System.Drawing.Point(196, 52)
         Me.lblValorFechaInstalacion.Name = "lblValorFechaInstalacion"
-        Me.lblValorFechaInstalacion.Size = New System.Drawing.Size(300, 24)
+        Me.lblValorFechaInstalacion.Size = New System.Drawing.Size(344, 24)
         Me.lblValorFechaInstalacion.TabIndex = 3
         Me.lblValorFechaInstalacion.Text = "--"
         Me.lblValorFechaInstalacion.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
@@ -177,9 +177,9 @@ Partial Class FrmAcercaDe
         Me.lblValorCompilacion.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59)
         Me.lblValorCompilacion.Location = New System.Drawing.Point(196, 86)
         Me.lblValorCompilacion.Name = "lblValorCompilacion"
-        Me.lblValorCompilacion.Size = New System.Drawing.Size(300, 22)
+        Me.lblValorCompilacion.Size = New System.Drawing.Size(344, 22)
         Me.lblValorCompilacion.TabIndex = 5
-        Me.lblValorCompilacion.Text = "2026.3.4.0 (.NET 11 Windows Desktop)"
+        Me.lblValorCompilacion.Text = "--"
         Me.lblValorCompilacion.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'lblTitOrigen
@@ -199,7 +199,7 @@ Partial Class FrmAcercaDe
         Me.lblValorOrigen.ForeColor = System.Drawing.Color.FromArgb(30, 41, 59)
         Me.lblValorOrigen.Location = New System.Drawing.Point(196, 118)
         Me.lblValorOrigen.Name = "lblValorOrigen"
-        Me.lblValorOrigen.Size = New System.Drawing.Size(300, 22)
+        Me.lblValorOrigen.Size = New System.Drawing.Size(344, 22)
         Me.lblValorOrigen.TabIndex = 7
         Me.lblValorOrigen.Text = "Registro de instalación Windows"
         Me.lblValorOrigen.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
@@ -222,17 +222,18 @@ Partial Class FrmAcercaDe
         Me.lblValorRuta.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105)
         Me.lblValorRuta.Location = New System.Drawing.Point(196, 150)
         Me.lblValorRuta.Name = "lblValorRuta"
-        Me.lblValorRuta.Size = New System.Drawing.Size(300, 34)
+        Me.lblValorRuta.Size = New System.Drawing.Size(344, 34)
         Me.lblValorRuta.TabIndex = 9
         Me.lblValorRuta.Text = "--"
         '
         'lblCopyrightAcerca
         '
+        Me.lblCopyrightAcerca.AutoEllipsis = True
         Me.lblCopyrightAcerca.Font = New System.Drawing.Font("Segoe UI", 8.5!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.lblCopyrightAcerca.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105)
         Me.lblCopyrightAcerca.Location = New System.Drawing.Point(18, 332)
         Me.lblCopyrightAcerca.Name = "lblCopyrightAcerca"
-        Me.lblCopyrightAcerca.Size = New System.Drawing.Size(382, 24)
+        Me.lblCopyrightAcerca.Size = New System.Drawing.Size(426, 24)
         Me.lblCopyrightAcerca.TabIndex = 2
         Me.lblCopyrightAcerca.Text = "Copyright © 2026 Cambiaso Hnos. S.A.C. — Todos los derechos reservados"
         Me.lblCopyrightAcerca.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
@@ -243,7 +244,7 @@ Partial Class FrmAcercaDe
         Me.btnCerrar.DialogResult = System.Windows.Forms.DialogResult.OK
         Me.btnCerrar.Image = Global.mantencion.My.Resources.Resources.salir
         Me.btnCerrar.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
-        Me.btnCerrar.Location = New System.Drawing.Point(410, 326)
+        Me.btnCerrar.Location = New System.Drawing.Point(454, 326)
         Me.btnCerrar.Name = "btnCerrar"
         Me.btnCerrar.Size = New System.Drawing.Size(120, 36)
         Me.btnCerrar.TabIndex = 3
@@ -258,7 +259,7 @@ Partial Class FrmAcercaDe
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
         Me.BackColor = System.Drawing.Color.FromArgb(229, 235, 235)
         Me.CancelButton = Me.btnCerrar
-        Me.ClientSize = New System.Drawing.Size(548, 378)
+        Me.ClientSize = New System.Drawing.Size(592, 378)
         Me.Controls.Add(Me.btnCerrar)
         Me.Controls.Add(Me.lblCopyrightAcerca)
         Me.Controls.Add(Me.pnlCardDetalle)

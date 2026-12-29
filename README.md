@@ -6,143 +6,186 @@
 
 # Sistema de Gestión Departamento Mantención
 ### Cambiaso Hnos. S.A.C. — División de Mantención Industrial
-**Aplicación corporativa de escritorio para Windows (64 bits) sobre .NET 11 e Inno Setup 7 — Órdenes de Trabajo, Mantención Preventiva, Carta Gantt, Activos y Personal**
+**Plataforma corporativa de escritorio Windows (`64 bits`) sobre Microsoft .NET 11, ClosedXML `.xlsx`, PDF A4, Dashboard Ejecutivo KPI y Fusión Inteligente de Personal**
 
-[![Último Release](https://img.shields.io/badge/Release-v2026.3.6%20(.NET%2011)-512bd4.svg?style=for-the-badge&labelColor=2d1b69&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6) [![CI/CD](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/Sistema_gestion_Mantencion/build-and-package.yml?branch=main&style=for-the-badge&label=CI%2FCD&labelColor=0e4f63)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml) [![Inno Setup 7](https://img.shields.io/badge/Inno%20Setup-Inno%20Setup%207-0891b2?style=for-the-badge&logoColor=white&labelColor=0e4f63)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6) [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-f97316.svg?style=for-the-badge&labelColor=9a3412&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases) [![Descargar Instalador Windows v2026.3.6](https://img.shields.io/badge/%E2%AC%87%EF%B8%8F_INSTALADOR_WINDOWS-v2026.3.6-0891b2?style=for-the-badge&labelColor=164e63&logo=windows&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe) [![Descargar Paquete Portable v2026.3.6](https://img.shields.io/badge/%F0%9F%93%A6_PAQUETE_PORTABLE_ZIP-v2026.3.6-0891b2?style=for-the-badge&labelColor=164e63&logo=files&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip) [![Descargar Paquete Debug v2026.3.6](https://img.shields.io/badge/%F0%9F%9B%A0%EF%B8%8F_PAQUETE_DEBUG_ZIP-v2026.3.6-d63384?style=for-the-badge&labelColor=831843&logo=windows&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_DEBUG.zip)
+[![Último Release](https://img.shields.io/badge/Release-v2026.4.0%20(.NET%2011)-025E87.svg?style=for-the-badge&labelColor=0F2D44&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.4.0) [![CI/CD](https://img.shields.io/github/actions/workflow/status/barriagada666-collab/Sistema_gestion_Mantencion/build-and-package.yml?branch=main&style=for-the-badge&label=CI%2FCD&labelColor=0191B3)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/actions/workflows/build-and-package.yml) [![Inno Setup 7](https://img.shields.io/badge/Inno%20Setup-Inno%20Setup%207.1-0191B3?style=for-the-badge&logoColor=white&labelColor=0F2D44)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.4.0) [![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2010%20%2F%2011%20(64%20bits)-025E87.svg?style=for-the-badge&labelColor=0F2D44&logoColor=white)](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases)
 
 </div>
 
 ---
 
-## 📌 Descripción del Proyecto
+## 1. Nombre y Descripción
 
-El **Sistema de Gestión Departamento Mantención** es una aplicación corporativa de escritorio para **Windows 10 y Windows 11 (64 bits)** desarrollada sobre **Microsoft .NET 11** y empaquetada con **Inno Setup 7**, diseñada para planificar, registrar, ejecutar y controlar integralmente las operaciones de mantenimiento correctivo y preventivo, la programación Carta Gantt, el inventario jerárquico de equipos y la gestión del personal técnico de **Cambiaso Hnos. S.A.C.**
+**Sistema de Gestión Departamento Mantención** (`v2026.4.0`) es la aplicación corporativa de escritorio de **Cambiaso Hnos. S.A.C.** desarrollada en Visual Basic .NET / C# sobre **Microsoft .NET 11 (`net11.0-windows`)**, **Windows Forms**, **SQL Server** (`Microsoft.Data.SqlClient 8.0.0`) e **Inno Setup 7**.
 
----
-
-## ⚙️ Características Principales
-
-- **Plataforma Moderna `.NET 11` + `Inno Setup 7` (Zero-Dependency):** Ejecutable autocontenido de alto rendimiento sin dependencias previas de runtime, con motor de datos moderno (`Microsoft.Data.SqlClient 8`, `Microsoft.Bcl.Cryptography 10.0.16` sin vulnerabilidades), motor PDF nativo actualizado (`iTextSharp 3.8`), herramienta independiente **`Configurar Servidor SQL.exe`** en la carpeta de instalación/portable, asistente adaptable al tema claro/oscuro de Windows y **modo portable real** (`portable.mode`).
-- **Órdenes de Trabajo (OT) e Informes Interactivos:** Creación, edición, asignación de técnicos, tiempos de detención, insumos/repuestos, OT externas y cierre o anulación controlada por permisos; con **menú contextual por clic derecho** en el **Informe de Órdenes de Trabajo** y reportes de detalle OT para **Visualizar OT**, **Editar OT** (con apertura directa del editor) o **Copiar N° OT**.
-- **Mantención Preventiva y Carta Gantt:** Pautas periódicas, planificación masiva de ciclos, selección múltiple por casillas (`Solo Marcados`), búsqueda directa por **N° de Mantención (`N° MP`)**, **ID de Ciclo**, máquina, estado o fecha de inicio, vista multi-año en color sólido puro y panel detallado de tareas.
-- **Gestión Integral de Personal (CRUD Completo y Lotes):** Padrón completo (activos e inactivos) en pantalla única con búsqueda en vivo, filtros combinables por **Estado**, **Planta**, **Sección** y **Cargo**, CRUD completo (compatible con dígito verificador `K`), **gestión masiva por lotes con checkboxes (`Sel.`)** y exportación selectiva a **Excel** y **PDF**.
-- **Activos, Fichas Técnicas y Turnos:** Árbol jerárquico acelerado con carga diferida, especificaciones técnicas, catálogos operativos y calendario de turnos.
-- **Informes y Exportación Íntegra a Excel y PDF:** Exportación directa a **Excel** (COM / SpreadsheetML con formato serial invariante `dd-mm-yyyy` y `dd-mm-yyyy hh:mm` inmune a configuración regional `en-US`) y **PDF horizontal completo** sobre las **7 plantillas `.xls` auditadas**.
-- **Seguridad, Trazabilidad y Calidad Verificada:** Protección aislada de conexión mediante cifrado **Windows DPAPI** (`.dpapi.cfg`), control granular **fail-closed** centralizado (`Usuario.TienePermisoModulo`) en las **21** facultades por perfil y en la capa de servicios (`Personal`, `OT`, `MantPreventiva`, catálogos, usuarios), bitácora de auditoría operativa, compilación estricta (`0 errores, 0 advertencias` con `-p:NoWarn=""`), suite de pruebas automatizadas **`mantencion.Tests`** (`xUnit`, `13/13` aprobadas incluyendo pruebas en vivo SQL Server y Excel COM) y ventana **Acerca de** con fecha/hora exacta de instalación.
+Centraliza la operación completa del área de mantención industrial: Órdenes de Trabajo (OT), detenciones de máquinas, mantención preventiva, Carta Gantt multi-año, jerarquía Plantas/Secciones/Máquinas, personal técnico, fusión inteligente de identidades, Dashboard Ejecutivo KPI y reportería nativa `.xlsx` + `.pdf` **sin dependencia alguna de Microsoft Office COM**.
 
 ---
 
-## 🖼️ Capturas del Sistema
+## 2. Objetivo
+
+Entregar una plataforma industrial auditada, estable, segura y autónoma (*Zero-Dependency*), con integridad histórica verificable en base de datos, estadísticas confiables sin doble contabilización y exportación estandarizada **XLSX + PDF A4**.
+
+---
+
+## 3. Características Principales
+
+- **Cero Dependencias de Office COM / Runtimes Externos:** Exportación genuina OpenXML **`.xlsx`** mediante **`ClosedXML 0.105.1`** y **PDF A4** estandarizado con **`iTextSharp.LGPLv2.Core 3.8.8`**, más distribución **Zero-Dependency** con `.NET 11` embebido.
+- **Dashboard Ejecutivo Modernizado (8 KPIs + 6 Gráficos GDI+ + Drill-Down):** Tarjetas clicables con comparativa período vs período, filtros globales sincronizados (`Desde`, `Hasta`, `Planta`, `Sección`, `Máquina`, `Técnico`, `Estado`, `Tipo Mantenimiento`), algoritmo *Sweep-Line* sin solapamiento de detenciones y visor modal de detalle con clic derecho OT.
+- **Fusión Inteligente de Personal y Usuarios:** Asistente transaccional de consolidación múltiple por checkboxes y radio button principal en 5 etapas (Datos Personales, Órdenes de Trabajo, Datos Asociados Cruzados, Conflictos y Resumen) con equivalencias históricas reversibles.
+- **CRUD Integral de Activos, OT Multi-Máquina y Detenciones:** Administración completa de **Plantas** (`FrmPlantas`), **Secciones** (`FrmSeccion`), **Cargos** (`FrmCargo`), **Nodos/Máquinas** (`FrmAdminNodos`) con cascada CTE, **OT Multi-Nodo** (`dbo.ot_nodos`) y **Detenciones de Equipos** (`dbo.ot_detenciones`).
+- **Seguridad Reforzada:** Hashing **PBKDF2-SHA256** (`SeguridadHelper.vb`) migrado progresivamente en el inicio de sesión (`NVARCHAR(255)`), cifrado de conexión **Windows DPAPI** (`conexion_servidor.dpapi.cfg`), validación **RUT Módulo 11**, redacción de secretos en bitácoras y autorización **fail-closed** (`PermisoFusionPersonal = 22`).
+- **Observabilidad Centralizada:** `RegistroErrores.vb` con identificador de correlación, rotación automática a `5 MB`, redacción automática de secretos y lógica de reintento ante fallos SQL transitorios.
+
+---
+
+## 4. Módulos y Funcionalidades
+
+| Módulo | Formularios Clave | Funcionalidades Principales |
+| :--- | :--- | :--- |
+| **Acceso y Shell** | `Inicio`, `Login`, `principal`, `FrmAcercaDe`, `FrmConfiguracionServidor`, `Configurar Servidor SQL.exe` | Arranque corporativo, sesión PBKDF2/DPAPI, shell MDI con barra de estado, configuración SQL por UI o CLI (`--produccion`, `--pruebas`, `--original`). |
+| **Órdenes de Trabajo** | `frm_OT`, `FrmDetalleOt`, `FrmInfOT` | CRUD transaccional OT, asociación multi-máquina (`ot_nodos`), registro de detenciones (`ot_detenciones`), menú contextual clic derecho (Visualizar / Editar / Copiar N° OT) y exportación `InfOT.xlsx`/A4 PDF. |
+| **Mantención Preventiva y Gantt** | `FrmMp`, `FrmPlanificarCiclos`, `FrmAdminTareasNodo`, `FrmInfMantPrev`, `FrmInfMantPrevCiclosMaq`, `FrmCartaGantt` | Pautas preventivas, ciclos, tareas, planificación por lotes, Carta Gantt multi-año interactiva en color sólido y exportación XLSX/PDF. |
+| **Activos y Fichas Técnicas** | `FrmPlantas`, `FrmSeccion`, `FrmAdminNodos`, `FrmDatosTecnicos`, `FrmDatosTecnicosNodo`, `FrmVerDatosTecnicos` | Alta/edición/activación/desactivación de Plantas y Secciones, árbol diferido con recálculo CTE de niveles, fichas técnicas por máquina con exportación XLSX/PDF. |
+| **Personal y Fusión** | `FrmPersonal`, `FrmCargo`, `FrmCalendarioTurno`, `FrmFusionPersonal`, `FrmBuscarPersonal` | Padrón integral CRUD + acciones por lotes + validación RUT `K` + calendario de turnos + **Fusión Inteligente de Personal** y reversión transaccional. |
+| **Dashboard y Estadísticas** | `FrmResumenes`, `FrmDrillDownDashboard`, `EstadisticasService`, `PanelGraficosGdi` | **8 KPIs ejecutivos clicables**, filtros globales, comparación temporal, 6 gráficos vectoriales GDI+ planos, tablas consistentes y exportaciones XLSX/PDF 1:1. |
+| **Seguridad y Auditoría** | `FrmAdminUsuarios`, `FrmAdminAuditoria` | Gestión de usuarios y perfiles (`22` facultades), auditoría operativa con KPIs, filtro en vivo y atajos (`F5`, `Esc`). |
+
+---
+
+## 5. Tecnologías y Arquitectura
+
+- **Lenguaje y Framework:** Visual Basic .NET & C# sobre **Microsoft .NET 11.0 (`net11.0-windows`, x64)**.
+- **Arquitectura:** Cliente Windows Forms MDI modular dividida en Capa de Presentación (**42 formularios**), Capa de Servicios (`EstadisticasService`, `FusionPersonalService`, `ExportadorXlsxCorporativo`, `ExportadorPdfCorporativo`, `SeguridadHelper`, `RegistroErrores`, `OT`, `MantPreventiva`, `Personal`, `Nodo`, `Planta`, `Seccion`, `Cargo`, `Usuario`) y Capa de Datos SQL Server (`Conexion.vb`).
+- **Base de Datos:** Microsoft SQL Server con acceso parametrizado vía **`Microsoft.Data.SqlClient 8.0.0`**, transacciones explícitas `SqlTransaction`, tablas relacionales históricas y migración DBA incremental.
+
+Ver detalle extendido en [docs/ARQUITECTURA_TECNICA.md](docs/ARQUITECTURA_TECNICA.md).
+
+---
+
+## 6. Requisitos y Dependencias
+
+- **Sistema Operativo:** Windows 10 o Windows 11 (`64 bits`).
+- **Red / Datos:** Acceso a SQL Server corporativo (`SrvMagicInfo`).
+- **Dependencias NuGet (`0` vulnerabilidades conocidas `NU1903`):**
+  - `Microsoft.Data.SqlClient` `8.0.0`
+  - `Microsoft.Bcl.Cryptography` `10.0.16`
+  - `ClosedXML` `0.105.1` *(generación OpenXML `.xlsx` nativa sin Office)*
+  - `iTextSharp.LGPLv2.Core` `3.8.8` *(generación PDF A4 corporativa)*
+  - Suite de pruebas: `xunit 2.9.3`, `xunit.runner.visualstudio 3.1.5`, `Microsoft.NET.Test.Sdk 17.14.1`.
+- **Instalación y Portable Zero Dependencies:** No requieren instalar `.NET 11 Runtime` ni Microsoft Office por separado.
+
+---
+
+## 7. Instalación, Configuración y Uso Portable
+
+### Instalación Estándar (`SETUP_ZERO_DEPENDENCIES.exe`)
+1. Descargue `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe`.
+2. Ejecute el asistente Inno Setup 7 (soporta instalación silenciosa: `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` o `/DIR="C:\Ruta"`).
+3. El instalador conserva configuraciones personalizadas y habilita desinstalación limpia (`unins000.exe`).
+
+### Guía de Versión Portable (`PORTABLE_ZERO_DEPENDENCIES.zip`)
+1. Descomprima `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` en cualquier carpeta escribible.
+2. Ejecute `Sistema de Gestion Mantencion.exe`. Al detectar `portable.mode`, la configuración cifrada DPAPI (`conexion_servidor.dpapi.cfg`) y los logs (`logs\`) permanecen contenidos en la misma carpeta portable.
+3. Para cambiar servidor/BD antes de entrar: ejecute `Configurar Servidor SQL.exe` (soporta interfaz gráfica y flags CLI `--produccion`, `--pruebas`, `--original`, `--help`).
+
+Ver guía completa en [docs/GUIA_DESPLIEGUE.md](docs/GUIA_DESPLIEGUE.md) y [docs/MANUAL_FUNCIONAL.md](docs/MANUAL_FUNCIONAL.md).
+
+---
+
+## 8. Base de Datos, Respaldos y Migraciones
+
+- **Esquema y Migración `v2026.4.0`:** Scripts idempotentes versionados en [`docs/sql/migracion_dba_v2026.4.0.sql`](docs/sql/migracion_dba_v2026.4.0.sql) y reversión documentada en [`docs/sql/rollback_dba_v2026.4.0.sql`](docs/sql/rollback_dba_v2026.4.0.sql).
+- **Objetos incorporados/actualizados en `v2026.4.0`:**
+  - `dbo.ot_nodos`, `dbo.ot_detenciones`, `dbo.calendario_asignaciones_turno`, `dbo.personal_fusion_lotes`, `dbo.personal_fusion_equivalencias`.
+  - Columnas de trazabilidad y estado activo en `centro_trabajo`, `seccion`, `cargos`, `personal`, `usuario`.
+  - 9 índices optimizados para consultas de Dashboard, detenciones y auditoría, más facultad `PermisoFusionPersonal = 22`.
+- **Protección de Datos:** Respaldo obligatorio antes de cualquier cambio de esquema; pruebas automatizadas ejecutadas exclusivamente sobre la base aislada **`mantencion_debug`** preservando intacta la base productiva.
+
+---
+
+## 9. Dashboard Ejecutivo, Fusión de Personal y Reportes XLSX/PDF
+
+### Dashboard Ejecutivo (`FrmResumenes`)
+- **8 KPIs Oficiales:** (1) Órdenes de Trabajo, (2) Cumplimiento OT (`Terminadas / (Total - Anuladas)`), (3) OT Atrasadas (`> 7 días`), (4) Mantención Preventiva, (5) Detenciones Netas sin solapamiento (*Sweep-Line*), (6) Rendimiento de Máquinas, (7) Distribución por Sección, (8) Carga de Trabajo Técnicos.
+- **6 Gráficos Vectoriales Limpios (`PanelGraficosGdi`):** Donut OT por Estado, Evolución Mensual, Detenciones Netas por Máquina, Donut Preventivo, OT por Sección y Causas de Falla — sin efectos 3D ni sobrecarga visual.
+- **Drill-Down Verificable:** Cada KPI, gráfico o fila de grilla abre `FrmDrillDownDashboard` con búsqueda instantánea, exportación XLSX/PDF y menú contextual clic derecho para visualizar/editar la OT original.
+
+### Fusión Inteligente de Personal (`FrmFusionPersonal`)
+- Grilla filtrable con selección múltiple por checkbox, detección de duplicados por RUT Módulo 11, correo, alias y nombre; elección de **registro principal** por radio button; asistente de 5 etapas con revisión manual de conflictos y cuentas de usuario (sin copiar ni mezclar contraseñas); registro histórico y botón de reversión por lote.
+
+### Exportaciones Corporativas `.xlsx` y PDF A4
+- **Nombres estandarizados:** `Cambiaso_Mantencion_<TipoInforme>_YYYYMMDD_HHMM.xlsx` / `.pdf`.
+- **XLSX Corporativo (`ClosedXML`):** Logotipo Cambiaso, paleta azul corporativa (`#025E87` / `#0191B3`), autofiltro, filas congeladas, fechas tipadas inmunes a cultura `en-US`, fórmulas verificadas (`=SUM`, `=COUNTA`, `=AVERAGE`), configuración A4 y fidelidad estructural exacta en `InfOT`.
+- **PDF Corporativo (`iTextSharp`):** Encabezado repetido automático, franja ejecutiva KPI, orientación A4, tabla ajustada sin cortes y pie `"Página X de Y"`, compartiendo los mismos datos y filtros del libro Excel.
+
+---
+
+## 10. Seguridad, Diagnóstico y Pruebas
+
+- **Seguridad:** Hashing `PBKDF2-SHA256` (`SeguridadHelper.vb`), cifrado DPAPI de conexión, autorización fail-closed en UI y capa de servicios, sanitización DDE (`'`), validación RUT Módulo 11 y ausencia total de credenciales en repositorio.
+- **Diagnóstico (`RegistroErrores.vb`):** Trazas estructuradas con `CorrelationId`, rotación de archivos a `5 MB`, redacción automática de contraseñas y reintento controlado ante errores SQL transitorios.
+- **Compilación y Calidad:**
+  - `Debug` y `Release` compilados con `-p:NoWarn=""`: **0 errores, 0 advertencias**.
+  - **Suite `mantencion.Tests` (xUnit):** **`18/18` pruebas aprobadas en Debug** (unitarias, seguridad, UI de los **42 formularios** y botones, exportaciones `.xlsx`/PDF en culturas `en-US` y `es-CL`, paridad SQL del Dashboard, CRUD Plantas/Secciones y ciclo completo de Multi-Fusión + Reversión en `mantencion_debug`) y **`14/14` pruebas offline en Release**.
+
+Ver detalle de compilación en [docs/GUIA_COMPILACION.md](docs/GUIA_COMPILACION.md).
+
+---
+
+## 11. Capturas Actualizadas (`v2026.4.0`)
 
 <p align="center">
-  <img src="docs/screenshots/carrusel_mockups.gif" alt="Vista general de módulos del Sistema de Gestión Mantención v2026.3.6 (.NET 11)" width="880" />
+  <img src="docs/screenshots/15_FrmResumenes.png" alt="Dashboard Ejecutivo KPI v2026.4.0" width="440" />
+  <img src="docs/screenshots/42_FrmFusionPersonal.png" alt="Fusión Inteligente de Personal v2026.4.0" width="440" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/43_FrmDrillDownDashboard.png" alt="Visor Drill-Down Verificable v2026.4.0" width="440" />
+  <img src="docs/screenshots/41_FrmAcercaDe.png" alt="Ventana Acerca de v2026.4.0" width="440" />
 </p>
 
 <details>
-<summary>📸 <strong>Ver las 40 capturas individuales (incluyendo Arranque .NET 11, Gestión de Personal y Acerca de)</strong></summary>
+<summary>📸 <strong>Galería de capturas anteriores por módulo</strong></summary>
 
-<br/>
-
-| Vista (Impar) | Vista (Par) |
-| :---: | :---: |
-| **01.** Pantalla de Arranque Corporativa (`.NET 11`)<br/>[<img src="docs/screenshots/01_Inicio.png" width="400" alt="01"/>](docs/screenshots/01_Inicio.png) | **02.** Inicio de Sesión Corporativo<br/>[<img src="docs/screenshots/02_Login.png" width="400" alt="02"/>](docs/screenshots/02_Login.png) |
-| **03.** Escritorio Principal MDI<br/>[<img src="docs/screenshots/03_principal.png" width="400" alt="03"/>](docs/screenshots/03_principal.png) | **04.** Configuración de Conexión Corporativa<br/>[<img src="docs/screenshots/04_FrmConfiguracionServidor.png" width="400" alt="04"/>](docs/screenshots/04_FrmConfiguracionServidor.png) |
-| **05.** Gestión de Órdenes de Trabajo<br/>[<img src="docs/screenshots/05_frm_OT.png" width="400" alt="05"/>](docs/screenshots/05_frm_OT.png) | **06.** Detalle Completo de OT<br/>[<img src="docs/screenshots/06_FrmDetalleOt.png" width="400" alt="06"/>](docs/screenshots/06_FrmDetalleOt.png) |
-| **07.** Gestión de Mantención Preventiva<br/>[<img src="docs/screenshots/07_FrmMp.png" width="400" alt="07"/>](docs/screenshots/07_FrmMp.png) | **08.** Tareas Preventivas por Máquina<br/>[<img src="docs/screenshots/08_FrmAdminTareasNodo.png" width="400" alt="08"/>](docs/screenshots/08_FrmAdminTareasNodo.png) |
-| **09.** Planificador Masivo de Ciclos<br/>[<img src="docs/screenshots/09_FrmPlanificarCiclos.png" width="400" alt="09"/>](docs/screenshots/09_FrmPlanificarCiclos.png) | **10.** Informe de Órdenes de Trabajo<br/>[<img src="docs/screenshots/10_FrmInfOT.png" width="400" alt="10"/>](docs/screenshots/10_FrmInfOT.png) |
-| **11.** Informe de Mantención Preventiva<br/>[<img src="docs/screenshots/12_FrmInfMantPrev.png" width="400" alt="11"/>](docs/screenshots/12_FrmInfMantPrev.png) | **12.** Comparativo de Ciclos Multi-Máquina<br/>[<img src="docs/screenshots/13_FrmInfMantPrevCiclosMaq.png" width="400" alt="12"/>](docs/screenshots/13_FrmInfMantPrevCiclosMaq.png) |
-| **13.** Carta Gantt Preventiva<br/>[<img src="docs/screenshots/14_FrmCartaGantt.png" width="400" alt="13"/>](docs/screenshots/14_FrmCartaGantt.png) | **14.** Resúmenes y KPIs Estadísticos<br/>[<img src="docs/screenshots/15_FrmResumenes.png" width="400" alt="14"/>](docs/screenshots/15_FrmResumenes.png) |
-| **15.** Detalle OT Por Día<br/>[<img src="docs/screenshots/16_FrmDetalleOTDia.png" width="400" alt="15"/>](docs/screenshots/16_FrmDetalleOTDia.png) | **16.** Detalle OT Por Técnico<br/>[<img src="docs/screenshots/17_FrmDetalleOTPorTecnico.png" width="400" alt="16"/>](docs/screenshots/17_FrmDetalleOTPorTecnico.png) |
-| **17.** Detalle OT Por Estado<br/>[<img src="docs/screenshots/18_FrmDetalleOtEstado.png" width="400" alt="17"/>](docs/screenshots/18_FrmDetalleOtEstado.png) | **18.** Detalle OTs Pendientes<br/>[<img src="docs/screenshots/19_FrmDetalleOtPendientes.png" width="400" alt="18"/>](docs/screenshots/19_FrmDetalleOtPendientes.png) |
-| **19.** Detalle OT Por Falla<br/>[<img src="docs/screenshots/20_FrmDetalleOtTipoFalla.png" width="400" alt="19"/>](docs/screenshots/20_FrmDetalleOtTipoFalla.png) | **20.** Detalle OT Por Turno<br/>[<img src="docs/screenshots/21_FrmDetalleOtTurno.png" width="400" alt="20"/>](docs/screenshots/21_FrmDetalleOtTurno.png) |
-| **21.** Estructura Jerárquica de Activos<br/>[<img src="docs/screenshots/22_FrmAdminNodos.png" width="400" alt="21"/>](docs/screenshots/22_FrmAdminNodos.png) | **22.** Catálogo de Datos Técnicos<br/>[<img src="docs/screenshots/23_FrmDatosTecnicos.png" width="400" alt="22"/>](docs/screenshots/23_FrmDatosTecnicos.png) |
-| **23.** Fichas Técnicas por Máquina<br/>[<img src="docs/screenshots/24_FrmDatosTecnicosNodo.png" width="400" alt="23"/>](docs/screenshots/24_FrmDatosTecnicosNodo.png) | **24.** Consulta de Ficha Técnica<br/>[<img src="docs/screenshots/25_FrmVerDatosTecnicos.png" width="400" alt="24"/>](docs/screenshots/25_FrmVerDatosTecnicos.png) |
-| **25.** Gestión Integral de Personal (CRUD y Lotes)<br/>[<img src="docs/screenshots/26_FrmPersonal.png" width="400" alt="25"/>](docs/screenshots/26_FrmPersonal.png) | **26.** Calendario de Turnos<br/>[<img src="docs/screenshots/27_FrmCalendarioTurno.png" width="400" alt="26"/>](docs/screenshots/27_FrmCalendarioTurno.png) |
-| **27.** Administración de Cargos<br/>[<img src="docs/screenshots/28_FrmCargo.png" width="400" alt="27"/>](docs/screenshots/28_FrmCargo.png) | **28.** Mantenedor de Plantas<br/>[<img src="docs/screenshots/29_FrmPlantas.png" width="400" alt="28"/>](docs/screenshots/29_FrmPlantas.png) |
-| **29.** Mantenedor de Secciones<br/>[<img src="docs/screenshots/30_FrmSeccion.png" width="400" alt="29"/>](docs/screenshots/30_FrmSeccion.png) | **30.** Usuarios, Perfiles y Permisos<br/>[<img src="docs/screenshots/31_FrmAdminUsuarios.png" width="400" alt="30"/>](docs/screenshots/31_FrmAdminUsuarios.png) |
-| **31.** Auditoría de Operaciones<br/>[<img src="docs/screenshots/32_FrmAdminAuditoria.png" width="400" alt="31"/>](docs/screenshots/32_FrmAdminAuditoria.png) | **32.** Selector de Mantención Preventiva<br/>[<img src="docs/screenshots/33_FrmBuscarMp.png" width="400" alt="32"/>](docs/screenshots/33_FrmBuscarMp.png) |
-| **33.** Selector de Ciclos MP<br/>[<img src="docs/screenshots/34_FrmBuscarCiclo.png" width="400" alt="33"/>](docs/screenshots/34_FrmBuscarCiclo.png) | **34.** Selector de Tareas Preventivas<br/>[<img src="docs/screenshots/35_FrmBuscarTareasMp.png" width="400" alt="34"/>](docs/screenshots/35_FrmBuscarTareasMp.png) |
-| **35.** Selector de Personal<br/>[<img src="docs/screenshots/36_FrmBuscarPersonal.png" width="400" alt="35"/>](docs/screenshots/36_FrmBuscarPersonal.png) | **36.** Búsqueda de Insumos y Repuestos<br/>[<img src="docs/screenshots/37_FrmBuscarInsumo.png" width="400" alt="36"/>](docs/screenshots/37_FrmBuscarInsumo.png) |
-| **37.** Selector de Datos Técnicos<br/>[<img src="docs/screenshots/38_FrmBuscarDatosTecnicos.png" width="400" alt="37"/>](docs/screenshots/38_FrmBuscarDatosTecnicos.png) | **38.** Selector de Plantas<br/>[<img src="docs/screenshots/39_FrmBuscarPlanta.png" width="400" alt="38"/>](docs/screenshots/39_FrmBuscarPlanta.png) |
-| **39.** Selector de Secciones<br/>[<img src="docs/screenshots/40_FrmBuscarSeccion.png" width="400" alt="39"/>](docs/screenshots/40_FrmBuscarSeccion.png) | **40.** Acerca de (Versión, `.NET 11` y Fecha de Instalación)<br/>[<img src="docs/screenshots/41_FrmAcercaDe.png" width="400" alt="40"/>](docs/screenshots/41_FrmAcercaDe.png) |
+Consulte las capturas completas en [`docs/screenshots/`](docs/screenshots) y el carrusel general en [`docs/screenshots/carrusel_mockups.gif`](docs/screenshots/carrusel_mockups.gif).
 
 </details>
 
 ---
 
-## 📦 Descarga Oficial (`v2026.3.6` · `.NET 11` + `Inno Setup 7`)
+## 12. Descarga Oficial (`v2026.4.0`) y Checksums SHA-256
 
-> **100% Zero-Dependency (Setup y Portable):** Incluyen el runtime `.NET 11` completo. No requieren instalar previamente .NET Runtime, Crystal Reports ni Microsoft Office. Se incluye además un paquete **DEBUG** con símbolos `.pdb` para diagnóstico técnico.
+> **Descargas oficiales en GitHub Releases:** [https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.4.0](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.4.0)
 
-| Modalidad | Archivo | Tamaño | Descarga |
-| :--- | :--- | :---: | :--- |
-| 🪟 **Instalador Setup Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `44.00 MB` | [⬇️ **Descargar Setup (.exe)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe) |
-| 📦 **Paquete Portable Zero-Dep (`64 bits`)** | `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `59.09 MB` | [⬇️ **Descargar Portable (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip) |
-| 🛠️ **Compilación Debug (Símbolos `.pdb`)** | `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `36.88 MB` | [⬇️ **Descargar Debug (.zip)**](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/download/v2026.3.6/Sistema_Mantencion_v2026.3.6_DEBUG.zip) |
+| Modalidad | Archivo | Tamaño exacto | SHA-256 | Requisitos |
+| :--- | :--- | :---: | :--- | :--- |
+| 🪟 **Instalador Windows Zero-Dep** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.41 MB` (`47,618,720 bytes`) | `1FD24DB84F0726E619C5B48CD23DD726C30F3A3819F7F04A5C22753F6B5A60E0` | Windows 10/11 x64 |
+| 📦 **Portable Zero-Dep** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.17 MB` (`64,141,381 bytes`) | `AB6BDA62A32D3DFCB31AED1C97E2242080AB7157B8EB5AF05378831E4B92526C` | Windows 10/11 x64 |
+| 🛠️ **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `38.99 MB` (`40,883,671 bytes`) | `5DF48BD07AEF01AD7AEA308812EAA24F151F657F9426113E45BA50D40C7050F2` | `.NET 11` Desktop Runtime x64 |
 
-<details>
-<summary>🔐 Verificación de Integridad Oficial (SHA-256)</summary>
-
-| Archivo | Tamaño exacto | SHA-256 |
-| :--- | :---: | :--- |
-| `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe` | `46,133,843 bytes` | `AAF4396DB80A5B9F20A243EC7960F2FD3A8ED3D354D4B4BF8DC55CBA13039D26` |
-| `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` | `61,962,897 bytes` | `687A56898CEE8D14E74E3B06CA1B8873ECCFF2432A156D8F1CC631CF3B858C48` |
-| `Sistema_Mantencion_v2026.3.6_DEBUG.zip` | `38,668,674 bytes` | `E8BA091E72C69C461B39383CA1EB79B8EF0322301BB7CE539F3491A033D08D54` |
-
-También disponible en [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt), en [RELEASE_NOTES.md](RELEASE_NOTES.md) y en el [Release `v2026.3.6`](https://github.com/barriagada666-collab/Sistema_gestion_Mantencion/releases/tag/v2026.3.6).
-
-</details>
+Verificación rápida en PowerShell:
+```powershell
+Get-FileHash .\Instalador\Sistema_Mantencion_v2026.4.0_* -Algorithm SHA256
+```
 
 ---
 
-## 💻 Requisitos e Instalación en Windows
+## 13. Solución de Problemas y Documentación Relacionada
 
-### Requisitos
-- **Sistema Operativo:** Windows 10 o Windows 11 (`64 bits`).
-- **Red:** Acceso a la red corporativa para conectarse al servicio de datos de la organización.
+| Problema común | Causa probable | Solución recomendada |
+| :--- | :--- | :--- |
+| Error de conexión SQL / Timeout | Servidor inaccesible o cadena previa corrupta | Ejecutar `Configurar Servidor SQL.exe --original` (o `--pruebas`) y revisar conectividad VPN/LAN hacia el servidor SQL. |
+| Acceso restringido a módulos o Fusión | Perfil sin permiso asignado | Un **Administrador** debe habilitar la facultad correspondiente en **Mantenedores → Usuarios y Perfiles**. |
+| Error al abrir archivo exportado | Bloqueo por visor abierto previamente | Cerrar el documento `.xlsx` o `.pdf` anterior o guardar con nuevo nombre. |
+| Diagnóstico técnico | Excepción en operación SQL o exportación | Consultar los logs diarios rotativos en `%LOCALAPPDATA%\SistemaMantencion\logs\` (instalado) o `logs\` (portable). |
 
-### Instalación Estándar (Inno Setup 7)
-1. Descargue y ejecute `Sistema_Mantencion_v2026.3.6_SETUP_ZERO_DEPENDENCIES.exe`.
-2. Siga el asistente en español (soporta instalación desatendida `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` e incluye `Configurar Servidor SQL.exe` en la carpeta de instalación y Menú Inicio).
-
-### Uso del Paquete Portable (Sin Instalación)
-1. Descargue y descomprima `Sistema_Mantencion_v2026.3.6_PORTABLE_ZERO_DEPENDENCIES.zip` en una carpeta escribible.
-2. Ejecute `Sistema de Gestion Mantencion.exe` (o `Configurar Servidor SQL.exe` para cambiar el servidor/BD; acepta también `--produccion`, `--pruebas` u `--original`). Toda la configuración y logs se almacenan en la carpeta portable.
-
----
-
-## 🛠️ Configuración y Uso
-
-1. Inicie la aplicación e ingrese sus credenciales corporativas en **Inicio de Sesión** (si necesita apuntar a otro servidor/BD fuera de sesión, utilice `Configurar Servidor SQL.exe` en la carpeta de instalación o Menú Inicio).
-2. Navegue por los módulos desde la barra superior (**Órdenes de Trabajo**, **Mant. Preventiva**, **Informes**, **Mantenedores**, **Control de Eventos**, **Acerca de**).
-3. En **Informes → Órdenes de Trabajo** (y en las vistas de detalle de OT desde Resúmenes), haga **doble clic** para visualizar el detalle de una OT o **clic derecho** sobre cualquier fila para **Visualizar OT**, **Editar OT** o **Copiar N° OT**.
-4. En **Mantenedores → Personal**, administre trabajadores individualmente o marque múltiples filas con checkboxes (`Sel.`) para operar por lotes y exportar a Excel/PDF.
-5. En **Carta Gantt** e informes por fechas, los selectores inician automáticamente entre **ayer y hoy**, con exportación directa a **Excel** y **PDF**.
-6. La barra inferior muestra el estado de conexión a la izquierda y la versión activa en la esquina inferior derecha (`v2026.3.6`, clic para abrir **Acerca de**). Los usuarios **Administrador** pueden ajustar la conectividad desde **Mantenedores**.
-
----
-
-## 📚 Documentación Completa
-
-- 🏗️ [Documentación Técnica y Arquitectura](docs/ARQUITECTURA_TECNICA.md)
-- 📘 [Manual Funcional del Usuario](docs/MANUAL_FUNCIONAL.md)
-- 🛠️ [Guía de Compilación, Versionado y Pruebas](docs/GUIA_COMPILACION.md)
-- 🚀 [Guía de Despliegue e Instalación](docs/GUIA_DESPLIEGUE.md)
-- 📦 [Paquetes Oficiales (Setup, Portable y Debug)](Instalador/README.md)
-- 📋 [Notas de Versión (`v2026.3.6`)](RELEASE_NOTES.md)
-
----
-
-## 🏷️ Versionado e Historial de Cambios
-
-El proyecto sigue el esquema corporativo `YYYY.M.P` (`v2026.3.6` sobre `.NET 11` + `Inno Setup 7`), gestionado centralmente desde `VERSION.txt`.  
-Consulte el historial completo de versiones en [CHANGELOG.md](CHANGELOG.md).
+- Historial completo de versiones: [CHANGELOG.md](CHANGELOG.md)
+- Notas oficiales de la versión: [RELEASE_NOTES.md](RELEASE_NOTES.md)
+- Artefactos e integridad: [Instalador/README.md](Instalador/README.md) & [`Instalador/checksums_sha256.txt`](Instalador/checksums_sha256.txt)
 
 ---
 
 <div align="center">
-
-## 👷 Créditos
 
 **Cambiaso Hnos. S.A.C.** — *División de Mantención Industrial*  
 Desarrollado y mantenido por **Boris Arriagada**

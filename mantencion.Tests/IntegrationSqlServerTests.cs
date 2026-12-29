@@ -165,13 +165,13 @@ namespace mantencion.Tests
 
                     DateTime expectedStart = DateTime.Today.AddDays(-1);
                     DateTime expectedEnd = DateTime.Today;
-                    foreach (var spec in new (Func<Form> ctor, string startName, string endName)[] {
-                        (() => new mantencion.FrmInfOT(), "fecha_ini_inf_ot", "fecha_fin_inf_ot"),
-                        (() => new mantencion.FrmInfMantPrev(), "f_ini_inf_mp", "f_fin_inf_mp"),
-                        (() => new mantencion.FrmInfMantPrevCiclosMaq(), "fecha_ini_inf_mp", "fecha_fin_inf_mp"),
-                        (() => new mantencion.FrmResumenes(), "fecha_ini_resumen", "fecha_fin_resumen"),
-                        (() => new mantencion.FrmAdminAuditoria(), "fecha_ini_aud", "fecha_fin_aud"),
-                        (() => new mantencion.FrmCalendarioTurno(), "fecha_desde", "fecha_hasta")
+                    foreach (var spec in new (Func<Form> ctor, string startName, string endName, DateTime expIni)[] {
+                        (() => new mantencion.FrmInfOT(), "fecha_ini_inf_ot", "fecha_fin_inf_ot", expectedStart),
+                        (() => new mantencion.FrmInfMantPrev(), "f_ini_inf_mp", "f_fin_inf_mp", expectedStart),
+                        (() => new mantencion.FrmInfMantPrevCiclosMaq(), "fecha_ini_inf_mp", "fecha_fin_inf_mp", expectedStart),
+                        (() => new mantencion.FrmResumenes(), "fecha_ini_resumen", "fecha_fin_resumen", DateTime.Today.AddDays(-30)),
+                        (() => new mantencion.FrmAdminAuditoria(), "fecha_ini_aud", "fecha_fin_aud", expectedStart),
+                        (() => new mantencion.FrmCalendarioTurno(), "fecha_desde", "fecha_hasta", expectedStart)
                     })
                     {
                         using Form f = spec.ctor();
@@ -181,7 +181,7 @@ namespace mantencion.Tests
                         Application.DoEvents();
                         var d1 = (DateTimePicker)f.Controls.Find(spec.startName, true)[0];
                         var d2 = (DateTimePicker)f.Controls.Find(spec.endName, true)[0];
-                        Assert.Equal(expectedStart, d1.Value.Date);
+                        Assert.Equal(spec.expIni, d1.Value.Date);
                         Assert.Equal(expectedEnd, d2.Value.Date);
                         f.Close();
                     }
@@ -223,6 +223,7 @@ namespace mantencion.Tests
                     var frmOt = (mantencion.frm_OT)myForms.GetType().GetProperty("frm_OT").GetValue(myForms);
 
                     mantencion.Usuario.EsAdministrador = false;
+                    mantencion.Usuario.PermisoInformes = true;
                     mantencion.Usuario.PermisoModificarOt = false;
                     mantencion.Usuario.PermisoEliminarOt = false;
 

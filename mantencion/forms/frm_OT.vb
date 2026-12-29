@@ -11,6 +11,125 @@ Public Class frm_OT
     Public form_limpio As Boolean = False
     Public ot_cargada_actual As String = ""
     Private _cargandoOt As Boolean = False
+    Private _tabMaquinasOt As TabPage
+    Private _tabDetencionesOt As TabPage
+    Private _grillaMaquinasOt As DataGridView
+    Private _grillaDetencionesOt As DataGridView
+    Private _dtpDetIni As DateTimePicker
+    Private _dtpDetFin As DateTimePicker
+    Private _txtDetMotivo As TextBox
+
+    Public Sub New()
+        InitializeComponent()
+        InicializarTabsMultiMaquinaYDetenciones()
+    End Sub
+
+    Private Sub InicializarTabsMultiMaquinaYDetenciones()
+        _tabMaquinasOt = New TabPage() With {.Name = "tabMaquinasOt", .Text = "Máquinas Asociadas", .UseVisualStyleBackColor = True}
+        Dim lblMaqTip As New Label() With {.Text = "Seleccione una máquina en el árbol izquierdo y presione '+' (Agregar) para asociar múltiples equipos a esta OT.", .AutoSize = True, .Location = New Point(6, 6)}
+        _grillaMaquinasOt = New DataGridView() With {
+            .Name = "grillaMaquinasOt",
+            .Location = New Point(4, 28),
+            .Size = New Size(478, 134),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .AllowUserToAddRows = False,
+            .AllowUserToDeleteRows = False,
+            .SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            .MultiSelect = False,
+            .RowHeadersVisible = False
+        }
+        _grillaMaquinasOt.Columns.Add("colMaqId", "ID Nodo")
+        _grillaMaquinasOt.Columns.Add("colMaqNombre", "Máquina / Equipo")
+        _grillaMaquinasOt.Columns.Add("colMaqObs", "Observación")
+        _grillaMaquinasOt.Columns(0).ReadOnly = True
+        _grillaMaquinasOt.Columns(0).Width = 70
+        _grillaMaquinasOt.Columns(1).ReadOnly = True
+        _grillaMaquinasOt.Columns(1).Width = 220
+        _grillaMaquinasOt.Columns(2).Width = 170
+        _tabMaquinasOt.Controls.AddRange(New Control() {lblMaqTip, _grillaMaquinasOt})
+
+        _tabDetencionesOt = New TabPage() With {.Name = "tabDetencionesOt", .Text = "Detenciones", .UseVisualStyleBackColor = True}
+        Dim lblD1 As New Label() With {.Text = "Inicio:", .AutoSize = True, .Location = New Point(6, 8)}
+        _dtpDetIni = New DateTimePicker() With {.Name = "dtpDetIni", .Format = DateTimePickerFormat.Custom, .CustomFormat = "dd-MM-yyyy HH:mm", .Location = New Point(46, 4), .Size = New Size(124, 21)}
+        Dim lblD2 As New Label() With {.Text = "Fin:", .AutoSize = True, .Location = New Point(176, 8)}
+        _dtpDetFin = New DateTimePicker() With {.Name = "dtpDetFin", .Format = DateTimePickerFormat.Custom, .CustomFormat = "dd-MM-yyyy HH:mm", .Location = New Point(204, 4), .Size = New Size(124, 21)}
+        _txtDetMotivo = New TextBox() With {.Name = "txtDetMotivo", .Location = New Point(334, 4), .Size = New Size(148, 21), .MaxLength = 150, .PlaceholderText = "Motivo de detención..."}
+        _grillaDetencionesOt = New DataGridView() With {
+            .Name = "grillaDetencionesOt",
+            .Location = New Point(4, 30),
+            .Size = New Size(478, 132),
+            .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
+            .AllowUserToAddRows = False,
+            .AllowUserToDeleteRows = False,
+            .ReadOnly = True,
+            .SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+            .MultiSelect = False,
+            .RowHeadersVisible = False
+        }
+        _grillaDetencionesOt.Columns.Add("colDetIdNodo", "ID Nodo")
+        _grillaDetencionesOt.Columns.Add("colDetMaquina", "Máquina")
+        _grillaDetencionesOt.Columns.Add("colDetIni", "Inicio")
+        _grillaDetencionesOt.Columns.Add("colDetFin", "Fin")
+        _grillaDetencionesOt.Columns.Add("colDetHrs", "Horas")
+        _grillaDetencionesOt.Columns.Add("colDetMotivo", "Motivo")
+        _grillaDetencionesOt.Columns(0).Width = 55
+        _grillaDetencionesOt.Columns(1).Width = 115
+        _grillaDetencionesOt.Columns(2).Width = 98
+        _grillaDetencionesOt.Columns(3).Width = 98
+        _grillaDetencionesOt.Columns(4).Width = 50
+        _grillaDetencionesOt.Columns(5).Width = 100
+        _tabDetencionesOt.Controls.AddRange(New Control() {lblD1, _dtpDetIni, lblD2, _dtpDetFin, _txtDetMotivo, _grillaDetencionesOt})
+
+        TabOt.TabPages.Add(_tabMaquinasOt)
+        TabOt.TabPages.Add(_tabDetencionesOt)
+    End Sub
+
+    Public Sub LimpiarMaquinasYDetencionesUi()
+        If _grillaMaquinasOt IsNot Nothing Then _grillaMaquinasOt.Rows.Clear()
+        If _grillaDetencionesOt IsNot Nothing Then _grillaDetencionesOt.Rows.Clear()
+        If _txtDetMotivo IsNot Nothing Then _txtDetMotivo.Clear()
+    End Sub
+
+    Public Function RecolectarNodosAdicionalesOt() As List(Of OT.OtNodoItem)
+        Dim lista As New List(Of OT.OtNodoItem)()
+        If _grillaMaquinasOt Is Nothing Then Return lista
+        For Each row As DataGridViewRow In _grillaMaquinasOt.Rows
+            If row.IsNewRow Then Continue For
+            Dim idN As Integer = Utilitarios.SafeInt(CeldaStr(row, 0), 0)
+            If idN > 0 Then
+                lista.Add(New OT.OtNodoItem() With {
+                    .IdNodo = idN,
+                    .DescNodo = CeldaStr(row, 1),
+                    .EsPrincipal = False,
+                    .Observacion = CeldaStr(row, 2)
+                })
+            End If
+        Next
+        Return lista
+    End Function
+
+    Public Function RecolectarDetencionesOt() As List(Of OT.OtDetencionItem)
+        Dim lista As New List(Of OT.OtDetencionItem)()
+        If _grillaDetencionesOt Is Nothing Then Return lista
+        For Each row As DataGridViewRow In _grillaDetencionesOt.Rows
+            If row.IsNewRow Then Continue For
+            Dim idN As Integer = Utilitarios.SafeInt(CeldaStr(row, 0), 0)
+            Dim fIni As DateTime = Utilitarios.ObtenerFechaSegura(CeldaStr(row, 2))
+            Dim fFin As DateTime = Utilitarios.ObtenerFechaSegura(CeldaStr(row, 3), fIni)
+            Dim hrs As Double = Utilitarios.SafeDouble(CeldaStr(row, 4), 0.0R)
+            If idN > 0 Then
+                lista.Add(New OT.OtDetencionItem() With {
+                    .IdNodo = idN,
+                    .DescNodo = CeldaStr(row, 1),
+                    .FechaInicio = fIni,
+                    .FechaFin = fFin,
+                    .DuracionHoras = hrs,
+                    .Motivo = CeldaStr(row, 5)
+                })
+            End If
+        Next
+        Return lista
+    End Function
 
     Private Function CeldaStr(ByVal row As DataGridViewRow, ByVal colIndex As Integer) As String
         If row Is Nothing OrElse colIndex < 0 OrElse colIndex >= row.Cells.Count Then Return ""
@@ -141,6 +260,26 @@ Public Class frm_OT
                 formato_grid.grillasOT(grillaOtExternas)
             End If
         End If
+
+        LimpiarMaquinasYDetencionesUi()
+        Dim dtMaq As DataTable = otSvc.CrgNodosAdicionalesOt(txtNot.Text)
+        If dtMaq IsNot Nothing AndAlso dtMaq.Rows.Count > 0 AndAlso _grillaMaquinasOt IsNot Nothing Then
+            For Each r As DataRow In dtMaq.Rows
+                Dim esPrin As Boolean = (Not IsDBNull(r("Principal")) AndAlso Convert.ToBoolean(r("Principal")))
+                If Not esPrin Then
+                    _grillaMaquinasOt.Rows.Add(r("ID Nodo"), r("Máquina / Equipo"), r("Observación"))
+                End If
+            Next
+        End If
+
+        Dim dtDet As DataTable = otSvc.CrgDetencionesOt(txtNot.Text)
+        If dtDet IsNot Nothing AndAlso dtDet.Rows.Count > 0 AndAlso _grillaDetencionesOt IsNot Nothing Then
+            For Each r As DataRow In dtDet.Rows
+                Dim fIni As DateTime = Utilitarios.ObtenerFechaSegura(r("Inicio"))
+                Dim fFin As DateTime = Utilitarios.ObtenerFechaSegura(r("Fin"), fIni)
+                _grillaDetencionesOt.Rows.Add(r("ID Nodo"), r("Máquina"), fIni.ToString("dd-MM-yyyy HH:mm"), fFin.ToString("dd-MM-yyyy HH:mm"), Utilitarios.SafeDouble(r("Duración (Hrs)"), 0.0R).ToString("0.00"), Convert.ToString(r("Motivo")).Trim())
+            Next
+        End If
     End Sub
 
     Private Sub btn_guardar_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_guardar.Click
@@ -202,8 +341,9 @@ Public Class frm_OT
                                  dt_fecha_ter.Value, dt_hr_ter.Value, dt_fecha_cierre.Value, dt_hr_cierre.Value,
                                  txtDuracionOt.Text, ValorComboStr(cmb_Tipo_Det), cmb_det.Text, text_des_falla.Text, txtDescTrab.Text,
                                  txtSolicitadoPor.Text, txtRecibidoPor.Text, txtCerradoPor.Text, ValorComboStr(cmb_Tipo_trab),
-                                 principal.lblUsuario.Text, estado_ot, mant_interna,
-                                 RecolectarPersonalOt(), RecolectarInsumosOt(), RecolectarExternasOt(), cod_resp, resp)
+                                 Usuario.ObtenerSesionActualSegura(), estado_ot, mant_interna,
+                                 RecolectarPersonalOt(), RecolectarInsumosOt(), RecolectarExternasOt(), cod_resp, resp,
+                                 RecolectarNodosAdicionalesOt(), RecolectarDetencionesOt())
 
             If cod_resp = 1 Then
                 MsgBox(resp, MsgBoxStyle.Information, "Validación")
@@ -317,6 +457,57 @@ Public Class frm_OT
                     Else
                         grillaOtExternas.Rows.Add()
                     End If
+
+                Case "Máquinas Asociadas"
+                    If arbol3.SelectedNode Is Nothing OrElse String.IsNullOrWhiteSpace(id_nodo_ot_select) Then
+                        MsgBox("Seleccione una máquina o componente adicional en el árbol izquierdo antes de agregar.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    Dim idAdd As Integer = Utilitarios.SafeInt(id_nodo_ot_select, 0)
+                    If idAdd <= 1 Then
+                        MsgBox("Seleccione una máquina válida distinta del nodo raíz.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    For Each r As DataGridViewRow In _grillaMaquinasOt.Rows
+                        If Utilitarios.SafeInt(CeldaStr(r, 0), 0) = idAdd Then
+                            MsgBox("La máquina '" & arbol3.SelectedNode.Text & "' ya se encuentra asociada.", MsgBoxStyle.Information, "Validación")
+                            Exit Sub
+                        End If
+                    Next
+                    _grillaMaquinasOt.Rows.Add(idAdd.ToString(), arbol3.SelectedNode.Text, "")
+
+                Case "Detenciones"
+                    If arbol3.SelectedNode Is Nothing OrElse String.IsNullOrWhiteSpace(id_nodo_ot_select) Then
+                        MsgBox("Seleccione la máquina en el árbol izquierdo para registrar el intervalo de detención.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    Dim idDetNode As Integer = Utilitarios.SafeInt(id_nodo_ot_select, 0)
+                    Dim fIni As DateTime = _dtpDetIni.Value
+                    Dim fFin As DateTime = _dtpDetFin.Value
+                    If fFin <= fIni Then
+                        MsgBox("La fecha/hora de término de la detención debe ser posterior al inicio.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    Dim candidato = RecolectarDetencionesOt()
+                    Dim hrsSolo As Double = Math.Round((fFin - fIni).TotalHours, 2)
+                    candidato.Add(New OT.OtDetencionItem() With {
+                        .IdNodo = idDetNode,
+                        .DescNodo = arbol3.SelectedNode.Text,
+                        .FechaInicio = fIni,
+                        .FechaFin = fFin,
+                        .DuracionHoras = hrsSolo,
+                        .Motivo = _txtDetMotivo.Text.Trim()
+                    })
+                    Dim totalNetas As Double = 0.0R
+                    Dim errDet As String = String.Empty
+                    If Not OT.ValidarYCalcularDetenciones(candidato, totalNetas, errDet) Then
+                        MsgBox(errDet, MsgBoxStyle.Exclamation, "Solapamiento de Detenciones")
+                        Exit Sub
+                    End If
+                    _grillaDetencionesOt.Rows.Add(idDetNode.ToString(), arbol3.SelectedNode.Text, fIni.ToString("dd-MM-yyyy HH:mm"), fFin.ToString("dd-MM-yyyy HH:mm"), hrsSolo.ToString("0.00"), _txtDetMotivo.Text.Trim())
+                    _txtDetMotivo.Clear()
+                    cmb_det.Text = "SI"
+                    txtDuracionOt.Text = totalNetas.ToString("0.0")
             End Select
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Agregar Fila OT)", True, Me)
@@ -327,7 +518,7 @@ Public Class frm_OT
         If grillaPersonalOt.CurrentCell IsNot Nothing AndAlso grillaPersonalOt.CurrentCell.ColumnIndex = 1 Then
             If e.KeyCode = Keys.Enter Then
                 FrmBuscarPersonal.nombre_form = "frm_OT"
-                FrmBuscarPersonal.Show()
+                FrmBuscarPersonal.ShowDialog(Me)
             End If
         End If
     End Sub
@@ -431,6 +622,7 @@ Public Class frm_OT
 
             btn_guardar.Enabled = (Not esHistorico) AndAlso Usuario.PermisoModificarOt
             btn_eliminar.Enabled = (Not esHistorico) AndAlso Usuario.PermisoEliminarOt
+            txtNot.ReadOnly = True
 
             CargarGrillasHijasOt(OT)
             ot_cargada_actual = txtNot.Text.Trim()
@@ -482,7 +674,7 @@ Public Class frm_OT
                 Dim cod_resp As Integer = 0
                 Dim resp As String = ""
 
-                ot.DelOrdenTrabajo(txtNot.Text, principal.lblUsuario.Text, cod_resp, resp)
+                ot.DelOrdenTrabajo(txtNot.Text, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
                 If cod_resp = 1 Then
                     MsgBox(resp, MsgBoxStyle.Information, "Validación")
@@ -595,6 +787,26 @@ Public Class frm_OT
                             End If
                         End If
                     End With
+
+                Case "Máquinas Asociadas"
+                    If _grillaMaquinasOt.CurrentRow Is Nothing OrElse _grillaMaquinasOt.CurrentRow.IsNewRow Then
+                        MsgBox("Seleccione una máquina asociada para quitar.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    _grillaMaquinasOt.Rows.Remove(_grillaMaquinasOt.CurrentRow)
+
+                Case "Detenciones"
+                    If _grillaDetencionesOt.CurrentRow Is Nothing OrElse _grillaDetencionesOt.CurrentRow.IsNewRow Then
+                        MsgBox("Seleccione una fila de detención para quitar.", MsgBoxStyle.Exclamation, "Validación")
+                        Exit Sub
+                    End If
+                    _grillaDetencionesOt.Rows.Remove(_grillaDetencionesOt.CurrentRow)
+                    Dim detsRest = RecolectarDetencionesOt()
+                    Dim totalRest As Double = 0.0R
+                    Dim errMsg As String = String.Empty
+                    If detsRest.Count > 0 AndAlso OT.ValidarYCalcularDetenciones(detsRest, totalRest, errMsg) Then
+                        txtDuracionOt.Text = totalRest.ToString("0.0")
+                    End If
             End Select
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Órdenes de Trabajo (Eliminar Fila OT)", True, Me)
@@ -605,7 +817,7 @@ Public Class frm_OT
     Private Sub grillaInsumosOt_KeyDown(ByVal sender As Object, ByVal e As System.Windows.Forms.KeyEventArgs) Handles grillaInsumosOt.KeyDown
         If e.KeyCode = Keys.Enter Then
             FrmBuscarInsumo.nombre_form = "OT"
-            FrmBuscarInsumo.Show()
+            FrmBuscarInsumo.ShowDialog(Me)
         End If
     End Sub
 
@@ -639,7 +851,7 @@ Public Class frm_OT
 
     Private Sub btn_buscar_per_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_buscar_per.Click
         FrmBuscarPersonal.nombre_form = "frm_OT"
-        FrmBuscarPersonal.Show()
+        FrmBuscarPersonal.ShowDialog(Me)
     End Sub
 
     Private Sub arbol3_Enter(ByVal sender As Object, ByVal e As System.EventArgs) Handles arbol3.Enter

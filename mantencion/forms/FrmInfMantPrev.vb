@@ -12,6 +12,10 @@ Public Class FrmInfMantPrev
     Private _timerSelMp As Timer
 
     Private Sub FrmInfMantPrev_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
+        If Not Usuario.AutorizarModulo(Usuario.PermisoInformes, "Informe de Mantenciones Preventivas", Me) Then
+            Me.Close()
+            Exit Sub
+        End If
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         _cargandoFiltros = True

@@ -34,7 +34,7 @@ namespace mantencion.Tests
                         .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
                         .ToList();
 
-                    Assert.Equal(40, formTypes.Count);
+                    Assert.Equal(42, formTypes.Count);
                     Assert.All(formTypes, f => Assert.NotEqual("FrmInfOtCR", f.Name, StringComparer.OrdinalIgnoreCase));
 
                     string[] mdiFormNames = {
@@ -42,7 +42,7 @@ namespace mantencion.Tests
                         "FrmAdminUsuarios", "FrmInfOT", "FrmAdminTareasNodo", "FrmResumenes",
                         "FrmInfMantPrev", "FrmInfMantPrevCiclosMaq", "FrmAdminAuditoria",
                         "FrmCargo", "FrmCalendarioTurno", "FrmAdminNodos", "FrmDatosTecnicos",
-                        "FrmDatosTecnicosNodo"
+                        "FrmDatosTecnicosNodo", "FrmFusionPersonal"
                     };
                     var mdiSet = new HashSet<string>(mdiFormNames, StringComparer.OrdinalIgnoreCase);
 
@@ -213,7 +213,12 @@ namespace mantencion.Tests
         {
             TestHelpers.RunInSta(() =>
             {
-                var regs = new List<mantencion.FrmCartaGantt.RegistroCicloGantt>
+                mantencion.Usuario.LimpiarSesion();
+                mantencion.Usuario.UsuarioAutenticado = true;
+                mantencion.Usuario.PermisoInformes = true;
+                try
+                {
+                    var regs = new List<mantencion.FrmCartaGantt.RegistroCicloGantt>
                 {
                     new mantencion.FrmCartaGantt.RegistroCicloGantt
                     {
@@ -269,6 +274,11 @@ namespace mantencion.Tests
                 {
                     if (File.Exists(pdfOut)) File.Delete(pdfOut);
                     gForm.Close();
+                }
+                }
+                finally
+                {
+                    mantencion.Usuario.LimpiarSesion();
                 }
             });
         }

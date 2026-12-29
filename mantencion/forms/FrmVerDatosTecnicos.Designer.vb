@@ -26,8 +26,51 @@ Partial Class FrmVerDatosTecnicos
         Dim DataGridViewCellStyle5 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle
         Dim DataGridViewCellStyle6 As System.Windows.Forms.DataGridViewCellStyle = New System.Windows.Forms.DataGridViewCellStyle
         Me.grillaDatosTecnicosAsoc = New System.Windows.Forms.DataGridView
+        Me.btnExportarExcelVer = New System.Windows.Forms.Button
+        Me.btnExportarPdfVer = New System.Windows.Forms.Button
+        Me.btnCerrarVer = New System.Windows.Forms.Button
         CType(Me.grillaDatosTecnicosAsoc, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.SuspendLayout()
+        '
+        'btnExportarExcelVer
+        '
+        Me.btnExportarExcelVer.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnExportarExcelVer.Image = Global.mantencion.My.Resources.Resources.icono_excel1
+        Me.btnExportarExcelVer.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnExportarExcelVer.Location = New System.Drawing.Point(13, 12)
+        Me.btnExportarExcelVer.Name = "btnExportarExcelVer"
+        Me.btnExportarExcelVer.Size = New System.Drawing.Size(132, 32)
+        Me.btnExportarExcelVer.TabIndex = 1
+        Me.btnExportarExcelVer.Text = "Exportar XLSX"
+        Me.btnExportarExcelVer.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnExportarExcelVer.UseVisualStyleBackColor = True
+        '
+        'btnExportarPdfVer
+        '
+        Me.btnExportarPdfVer.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnExportarPdfVer.Image = Global.mantencion.My.Resources.Resources.icono_pdf
+        Me.btnExportarPdfVer.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnExportarPdfVer.Location = New System.Drawing.Point(153, 12)
+        Me.btnExportarPdfVer.Name = "btnExportarPdfVer"
+        Me.btnExportarPdfVer.Size = New System.Drawing.Size(128, 32)
+        Me.btnExportarPdfVer.TabIndex = 2
+        Me.btnExportarPdfVer.Text = "Exportar PDF"
+        Me.btnExportarPdfVer.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnExportarPdfVer.UseVisualStyleBackColor = True
+        '
+        'btnCerrarVer
+        '
+        Me.btnCerrarVer.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnCerrarVer.Cursor = System.Windows.Forms.Cursors.Hand
+        Me.btnCerrarVer.Image = Global.mantencion.My.Resources.Resources.salir
+        Me.btnCerrarVer.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnCerrarVer.Location = New System.Drawing.Point(439, 12)
+        Me.btnCerrarVer.Name = "btnCerrarVer"
+        Me.btnCerrarVer.Size = New System.Drawing.Size(100, 32)
+        Me.btnCerrarVer.TabIndex = 3
+        Me.btnCerrarVer.Text = "Cerrar"
+        Me.btnCerrarVer.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.btnCerrarVer.UseVisualStyleBackColor = True
         '
         'grillaDatosTecnicosAsoc
         '
@@ -70,6 +113,9 @@ Partial Class FrmVerDatosTecnicos
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font
         Me.BackColor = System.Drawing.Color.FromArgb(229, 235, 235)
         Me.ClientSize = New System.Drawing.Size(551, 383)
+        Me.Controls.Add(Me.btnExportarExcelVer)
+        Me.Controls.Add(Me.btnExportarPdfVer)
+        Me.Controls.Add(Me.btnCerrarVer)
         Me.Controls.Add(Me.grillaDatosTecnicosAsoc)
         Me.MaximizeBox = False
         Me.Name = "FrmVerDatosTecnicos"
@@ -81,4 +127,7 @@ Partial Class FrmVerDatosTecnicos
 
     End Sub
     Friend WithEvents grillaDatosTecnicosAsoc As System.Windows.Forms.DataGridView
+    Friend WithEvents btnExportarExcelVer As System.Windows.Forms.Button
+    Friend WithEvents btnExportarPdfVer As System.Windows.Forms.Button
+    Friend WithEvents btnCerrarVer As System.Windows.Forms.Button
 End Class

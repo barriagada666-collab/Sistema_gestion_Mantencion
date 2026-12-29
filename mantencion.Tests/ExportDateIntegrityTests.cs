@@ -1,608 +1,367 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Windows.Forms;
-using System.Xml.Linq;
+using ClosedXML.Excel;
 using iTextSharp.text.pdf;
-using Microsoft.Data.SqlClient;
 using Xunit;
-using Excel = Microsoft.Office.Interop.Excel;
 
 namespace mantencion.Tests
 {
     [Collection("SerialWinForms")]
     public class ExportDateIntegrityTests
     {
+        private static string LeerTextoPdfCompleto(string rutaPdf)
+        {
+            var sb = new StringBuilder();
+            using var reader = new PdfReader(rutaPdf);
+            for (int p = 1; p <= reader.NumberOfPages; p++)
+            {
+                byte[] bytes = reader.GetPageContent(p);
+                sb.AppendLine(Encoding.Latin1.GetString(bytes));
+            }
+            return sb.ToString();
+        }
+
         [Fact]
-        public void DateExportHelpers_NeverInvertMonthDay_UnderEnUsAndEsCl()
+        public void ExportDateIntegrity_InfOtXlsxAndPdf_EnUsAndEsCl()
         {
             CultureInfo prev = Thread.CurrentThread.CurrentCulture;
-            CultureInfo prevUi = Thread.CurrentThread.CurrentUICulture;
-            try
+            var temps = new List<string>();
+            TestHelpers.RunInSta(() =>
             {
-                foreach (string cultureName in new[] { "en-US", "es-CL" })
+                try
                 {
-                    var ci = new CultureInfo(cultureName);
-                    Thread.CurrentThread.CurrentCulture = ci;
-                    Thread.CurrentThread.CurrentUICulture = ci;
-
-                    DateTime dtParsed = DateTime.MinValue;
-                    bool tieneHora = false;
-
-                    // 1. DateTime values (e.g., INF_OT_2 Fecha/Hora_Inicio 11-12-2026 08:25)
-                    Assert.True(mantencion.Utilitarios.TryParseFechaParaExportExcel(new DateTime(2026, 12, 11, 8, 25, 0), ref dtParsed, ref tieneHora));
-                    Assert.Equal(new DateTime(2026, 12, 11, 8, 25, 0), dtParsed);
-                    Assert.True(tieneHora);
-
-                    // 2. Ambiguous dd-MM-yyyy strings (11-12-2026 = Dec 11, 01-05-2026 = May 1)
-                    bool esFecha = false;
-                    object oaDec11 = mantencion.Utilitarios.PrepararValorExcelCom("11-12-2026 08:25:00", ref esFecha, ref tieneHora);
-                    Assert.True(esFecha);
-                    Assert.True(tieneHora);
-                    Assert.IsType<double>(oaDec11);
-                    Assert.Equal(new DateTime(2026, 12, 11, 8, 25, 0), DateTime.FromOADate((double)oaDec11));
-
-                    object oaMay1 = mantencion.Utilitarios.PrepararValorExcelCom("01-05-2026", ref esFecha, ref tieneHora);
-                    Assert.True(esFecha);
-                    Assert.False(tieneHora);
-                    Assert.Equal(new DateTime(2026, 5, 1), DateTime.FromOADate((double)oaMay1));
-
-                    object oaMidnightStr = mantencion.Utilitarios.PrepararValorExcelCom("11-12-2026 0:00:00", ref esFecha, ref tieneHora);
-                    Assert.True(esFecha);
-                    Assert.False(tieneHora);
-                    Assert.Equal(new DateTime(2026, 12, 11), DateTime.FromOADate((double)oaMidnightStr));
-
-                    object oaDec14 = mantencion.Utilitarios.PrepararValorExcelCom("14-12-2026 10:30", ref esFecha, ref tieneHora);
-                    Assert.True(esFecha);
-                    Assert.True(tieneHora);
-                    Assert.Equal(new DateTime(2026, 12, 14, 10, 30, 0), DateTime.FromOADate((double)oaDec14));
-
-                    // 3. Reject pure time strings, 8-digit IDs, short codes and Excel formulas
-                    foreach (string nonDate in new[] { "07:16:25", "20261211", "450299", "12-10", "12-10-01", "=CMD()", "+11-12-2026" })
+                    foreach (string cultureName in new[] { "en-US", "es-CL" })
                     {
-                        bool fNon = false, hNon = false;
-                        object vNon = mantencion.Utilitarios.PrepararValorExcelCom(nonDate, ref fNon, ref hNon);
-                        Assert.False(fNon);
-                        Assert.IsType<string>(vNon);
+                        Thread.CurrentThread.CurrentCulture = new CultureInfo(cultureName);
+                        var dt = new DataTable();
+                        dt.Columns.Add("N° OT", typeof(string));
+                        dt.Columns.Add("Seccion", typeof(string));
+                        dt.Columns.Add("Item/Maquina", typeof(string));
+                        dt.Columns.Add("Fecha/Hora Inicio", typeof(string));
+                        dt.Columns.Add("Fecha/Hora Fin", typeof(string));
+                        dt.Columns.Add("Detencion(Hrs)", typeof(double));
+                        dt.Columns.Add("Detencion", typeof(string));
+                        dt.Columns.Add("Descripcion_Breve", typeof(string));
+                        dt.Columns.Add("Tipo_Trabajo", typeof(string));
+                        dt.Columns.Add("Solicitado_Por", typeof(string));
+                        dt.Columns.Add("Recibido_Por", typeof(string));
+                        dt.Columns.Add("Cerrada_Por", typeof(string));
+                        dt.Columns.Add("Personal_1", typeof(string));
+                        dt.Columns.Add("Personal_2", typeof(string));
+                        dt.Columns.Add("Personal_3", typeof(string));
+
+                        dt.Rows.Add("450299", "SELLADO", "AMUTEC 6", "14-12-2026 08:30", "14-12-2026 11:45", 3.25, "SI", "Perno rodado en polea motriz", "Mecánica", "DARAYA", "MSILVA", "DARAYA", "EPOGGI", "MCARTER", "");
+                        dt.Rows.Add("450300", "EXTRUSION", "E-327", "03-12-2026 00:15", "03-12-2026 01:30", 1.25, "SI", "Falla sensor temperatura =CMD()", "Eléctrica", "JVILCHES", "BBOUSEK", "JVILCHES", "RJAMETT", "", "");
+
+                        using var dgv = new DataGridView { DataSource = dt };
+                        using var fTmp = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                        fTmp.Controls.Add(dgv);
+                        fTmp.Show();
+                        Application.DoEvents();
+
+                        string xlsxPath = Path.Combine(Path.GetTempPath(), $"inf_ot_qa_{cultureName}_{Guid.NewGuid():N}.xlsx");
+                        string pdfPath = Path.Combine(Path.GetTempPath(), $"inf_ot_qa_{cultureName}_{Guid.NewGuid():N}.pdf");
+                        temps.Add(xlsxPath);
+                        temps.Add(pdfPath);
+
+                        DateTime fIni = new DateTime(2026, 12, 3);
+                        DateTime fFin = new DateTime(2026, 12, 14);
+                        bool okX = mantencion.ExportadorXlsxCorporativo.ExportarInfOtXlsx(dgv, fIni, fFin, "PLANTA PE", xlsxPath, true);
+                        Assert.True(okX && File.Exists(xlsxPath));
+
+                        using (var wb = new XLWorkbook(xlsxPath))
+                        {
+                            var ws = wb.Worksheet("Informe OT");
+                            Assert.Equal(XLDataType.DateTime, ws.Cell("F5").DataType);
+                            Assert.Equal(fIni.Date, ws.Cell("F5").GetDateTime().Date);
+                            Assert.Equal("dd-mm-yyyy", ws.Cell("F5").Style.DateFormat.Format);
+
+                            Assert.Equal(XLDataType.DateTime, ws.Cell("D10").DataType);
+                            DateTime c10 = ws.Cell("D10").GetDateTime();
+                            Assert.Equal(new DateTime(2026, 12, 14, 8, 30, 0), c10);
+                            Assert.Equal("dd-mm-yyyy hh:mm", ws.Cell("D10").Style.DateFormat.Format);
+
+                            Assert.Equal(XLDataType.DateTime, ws.Cell("D11").DataType);
+                            DateTime c11 = ws.Cell("D11").GetDateTime();
+                            Assert.Equal(new DateTime(2026, 12, 3, 0, 15, 0), c11);
+
+                            // Exact InfOT widths & Arial 12pt & >=33pt row height
+                            Assert.Equal(9.0, ws.Column(1).Width, 0.2);
+                            Assert.Equal(60.0, ws.Column(8).Width, 0.2);
+                            Assert.Equal("Arial", ws.Cell("A10").Style.Font.FontName);
+                            Assert.Equal(12.0, ws.Cell("A10").Style.Font.FontSize);
+                            Assert.True(ws.Row(10).Height >= 33.0);
+                            Assert.Equal(XLAlignmentHorizontalValues.Center, ws.Cell("B10").Style.Alignment.Horizontal);
+                            Assert.Equal(XLAlignmentVerticalValues.Center, ws.Cell("B10").Style.Alignment.Vertical);
+
+                            // Freeze rows + AutoFilter + PrintSetup A4 Landscape
+                            Assert.Equal(9, ws.SheetView.SplitRow);
+                            Assert.Equal(XLPaperSize.A4Paper, ws.PageSetup.PaperSize);
+                            Assert.Equal(XLPageOrientation.Landscape, ws.PageSetup.PageOrientation);
+                            Assert.Equal(1, ws.PageSetup.FirstRowToRepeatAtTop);
+                            Assert.Equal(9, ws.PageSetup.LastRowToRepeatAtTop);
+                            Assert.True(ws.PageSetup.PrintAreas.Any());
+                            Assert.Contains("SUM(", ws.Cell("F12").FormulaA1, StringComparison.OrdinalIgnoreCase);
+                        }
+
+                        bool okP = mantencion.ExportadorPdfCorporativo.ExportarDataTableInfOtAPdf(dt, pdfPath, "INFORME DE ÓRDENES DE TRABAJO", "Período: 03-12-2026 al 14-12-2026", "PLANTA PE");
+                        Assert.True(okP && File.Exists(pdfPath));
+                        using (var rdr = new PdfReader(pdfPath))
+                        {
+                            var sz = rdr.GetPageSizeWithRotation(1);
+                            Assert.True(rdr.NumberOfPages >= 1);
+                            Assert.True(sz.Width > sz.Height);
+                            string txtPdf = LeerTextoPdfCompleto(pdfPath);
+                            Assert.Contains("14-12-2026", txtPdf);
+                            Assert.Contains("03-12-2026", txtPdf);
+                            Assert.Contains("1 de ", txtPdf);
+                        }
                     }
-
-                    // 4. Time parser & PDF formatter invariant under en-US
-                    TimeSpan ts = TimeSpan.Zero;
-                    Assert.True(mantencion.Utilitarios.TryParseHoraSegura("08:25:00", ref ts));
-                    Assert.Equal(new TimeSpan(8, 25, 0), ts);
-
-                    Assert.Equal("11-12-2026 08:25", mantencion.Utilitarios.FormatearValorParaPdfOTexto(new DateTime(2026, 12, 11, 8, 25, 0), "Fecha/Hora_Inicio"));
-                    Assert.Equal("14-12-2026", mantencion.Utilitarios.FormatearValorParaPdfOTexto(new DateTime(2026, 12, 14, 0, 0, 0), "Fecha"));
-                    Assert.Equal("11-12-2026", mantencion.Utilitarios.FormatearValorParaPdfOTexto("11-12-2026", "Fecha Operación"));
                 }
-            }
-            finally
-            {
-                Thread.CurrentThread.CurrentCulture = prev;
-                Thread.CurrentThread.CurrentUICulture = prevUi;
-            }
+                finally
+                {
+                    Thread.CurrentThread.CurrentCulture = prev;
+                    foreach (string t in temps)
+                    {
+                        try { if (File.Exists(t)) File.Delete(t); } catch { }
+                    }
+                }
+            });
         }
 
         [Fact]
-        public void NativeSpreadsheetMlAndPdf_PreserveExactIsoDatesAndFormatting_UnderEnUsCulture()
+        public void AllRemainingReports_XlsxAndA4Pdf_ExportCleanlyWithSharedRules()
         {
-            string tempDir = Path.Combine(Path.GetTempPath(), $"mant_offline_exp_{Guid.NewGuid():N}");
-            Directory.CreateDirectory(tempDir);
-            CultureInfo prev = Thread.CurrentThread.CurrentCulture;
-
-            try
+            var temps = new List<string>();
+            TestHelpers.RunInSta(() =>
             {
-                TestHelpers.RunInSta(() =>
+                try
                 {
-                    Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
-                    using var dgv = new DataGridView();
-                    var dt = new DataTable();
-                    dt.Columns.Add("N_OT", typeof(int));
-                    dt.Columns.Add("Fecha/Hora_Inicio", typeof(DateTime));
-                    dt.Columns.Add("Fecha_Texto", typeof(string));
-                    dt.Columns.Add("Detencion_Hrs", typeof(decimal));
-                    dt.Columns.Add("Descripcion", typeof(string));
+                    var inf = new mantencion.Informes();
 
-                    dt.Rows.Add(450301, new DateTime(2026, 12, 11, 8, 25, 0), "01-05-2026", 74.10m, "=CMD()");
-                    dt.Rows.Add(450492, new DateTime(2026, 12, 14, 8, 5, 0), "14-12-2026", 1.90m, "Normal text");
+                    // 1. Listado Ciclos MP (all 11 visible columns + formulas + A4 PDF)
+                    var dtCiclo = new DataTable();
+                    dtCiclo.Columns.Add("ID Ciclo", typeof(int));
+                    dtCiclo.Columns.Add("Sección", typeof(string));
+                    dtCiclo.Columns.Add("Item / Máquina", typeof(string));
+                    dtCiclo.Columns.Add("Observación", typeof(string));
+                    dtCiclo.Columns.Add("Fecha Inicio", typeof(string));
+                    dtCiclo.Columns.Add("Fecha Termino", typeof(string));
+                    dtCiclo.Columns.Add("Duración(Hrs)", typeof(double));
+                    dtCiclo.Columns.Add("ID MP", typeof(int));
+                    dtCiclo.Columns.Add("Estado", typeof(string));
+                    dtCiclo.Columns.Add("Tipo", typeof(string));
+                    dtCiclo.Columns.Add("Fecha Creación", typeof(string));
+                    dtCiclo.Rows.Add(10, "SELLADO", "AMUTEC 6", "Revisión completa", "14-12-2026 09:00", "14-12-2026 11:00", 2.0, 1351, "Terminado", "Mecánica", "01-12-2026");
 
-                    dgv.DataSource = dt;
-                    dgv.BindingContext = new BindingContext();
+                    using var dgvCiclo = new DataGridView();
+                    var chkCol = new DataGridViewCheckBoxColumn { Name = "colSelGantt", HeaderText = "" };
+                    dgvCiclo.Columns.Add(chkCol);
+                    foreach (DataColumn dc in dtCiclo.Columns)
+                        dgvCiclo.Columns.Add(dc.ColumnName, dc.ColumnName);
+                    dgvCiclo.Rows.Add(false, 10, "SELLADO", "AMUTEC 6", "Revisión completa", "14-12-2026 09:00", "14-12-2026 11:00", 2.0, 1351, "Terminado", "Mecánica", "01-12-2026");
+                    using var fCiclo = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                    fCiclo.Controls.Add(dgvCiclo);
+                    fCiclo.Show();
+                    Application.DoEvents();
 
-                    string xlsPath = Path.Combine(tempDir, "nativo.xls");
-                    var hojas = new[] { new KeyValuePair<string, DataGridView>("Informe OT", dgv) };
-                    Assert.True(mantencion.Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, xlsPath, "PRUEBA FECHAS", "Periodo test", true));
-                    Assert.True(File.Exists(xlsPath));
+                    string cicloXlsx = Path.Combine(Path.GetTempPath(), $"ciclos_qa_{Guid.NewGuid():N}.xlsx");
+                    string cicloPdf = Path.Combine(Path.GetTempPath(), $"ciclos_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(cicloXlsx);
+                    temps.Add(cicloPdf);
 
-                    XNamespace ss = "urn:schemas-microsoft-com:office:spreadsheet";
-                    XDocument xdoc = XDocument.Load(xlsPath);
-                    var dataNodes = xdoc.Descendants(ss + "Data").ToList();
-                    Assert.Contains(dataNodes, n => (string)n.Attribute(ss + "Type") == "DateTime" && n.Value == "2026-12-11T08:25:00.000");
-                    Assert.Contains(dataNodes, n => (string)n.Attribute(ss + "Type") == "DateTime" && n.Value == "2026-12-14T08:05:00.000");
-                    Assert.Contains(dataNodes, n => (string)n.Attribute(ss + "Type") == "DateTime" && n.Value == "2026-05-01T00:00:00.000");
-                    Assert.Contains(dataNodes, n => (string)n.Attribute(ss + "Type") == "Number" && n.Value == "450301");
-                    Assert.Contains(dataNodes, n => (string)n.Attribute(ss + "Type") == "String" && n.Value == "'=CMD()");
-
-                    string pdfPath = Path.Combine(tempDir, "nativo.pdf");
-                    Assert.True(mantencion.Utilitarios.ExportarGrillaAPdf(dgv, pdfPath, "INFORME TEST FECHAS", "Periodo test"));
-                    Assert.True(File.Exists(pdfPath));
-                    using var pdf = new PdfReader(pdfPath);
-                    string pdfTxt = ExtractPdfStrings(pdf, 1);
-                    Assert.Contains("11-12-2026 08:25", pdfTxt);
-                    Assert.Contains("14-12-2026 08:05", pdfTxt);
-                    Assert.Contains("01-05-2026", pdfTxt);
-                    Assert.DoesNotContain("12/11/2026", pdfTxt);
-                    Assert.DoesNotContain("01/05/2026", pdfTxt);
-                    // Offline verification of all 7 BIFF8 (.xls) templates without requiring Microsoft Excel COM (validated via COM in live suite)
-                    string tplRoot = Path.Combine(TestHelpers.FindRepoRoot(), "mantencion", "plantillas");
-                    byte[] oleHeader = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
-                    foreach (string tplName in new[] {
-                        "inf_ot.xls",
-                        "inf_auditoria.xls",
-                        "inf_estadistico.xls",
-                        "inf_listado_ciclo_mp.xls",
-                        "inf_datos_tecnicos.xls",
-                        "inf_MP.xls",
-                        "InfGantt.xls"
-                    })
+                    inf.expInfListadoCiclo(dgvCiclo, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), cicloXlsx);
+                    Assert.True(File.Exists(cicloXlsx));
+                    using (var wb = new XLWorkbook(cicloXlsx))
                     {
-                        string tplPath = Path.Combine(tplRoot, tplName);
-                        Assert.True(File.Exists(tplPath), $"Falta plantilla oficial: {tplName}");
-                        byte[] rawTpl = File.ReadAllBytes(tplPath);
-                        Assert.True(rawTpl.Length >= 50000, $"Plantilla inesperadamente pequeña: {tplName}");
-                        Assert.Equal(oleHeader, rawTpl.Take(8).ToArray());
-                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Latin1.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
-                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Unicode.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
-                    }
-                });
-            }
-            finally
-            {
-                Thread.CurrentThread.CurrentCulture = prev;
-                try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); } catch { }
-            }
-        }
-
-        [Fact]
-        [Trait("Category", "RequiresSqlServer")]
-        public void LiveDb_AllExcelAndPdfExports_PreserveExactDatesInExcelCom_UnderEnUsCulture()
-        {
-            if (Type.GetTypeFromProgID("Excel.Application") == null)
-            {
-                throw new InvalidOperationException("Se esperaba Microsoft Excel instalado en el equipo local para auditar exportaciones COM reales.");
-            }
-
-            string prevConn = TestHelpers.GetCachedConnString();
-            CultureInfo prevCulture = Thread.CurrentThread.CurrentCulture;
-            string tempDir = Path.Combine(Path.GetTempPath(), $"mant_com_verify_{Guid.NewGuid():N}");
-            Directory.CreateDirectory(tempDir);
-
-            try
-            {
-                TestHelpers.RunInSta(() =>
-                {
-                    // Simulate worst-case US culture to prove Excel COM LCID=1033 cannot invert dates anymore
-                    Thread.CurrentThread.CurrentCulture = new CultureInfo("en-US");
-                    TestHelpers.SetMemoryConnString(TestHelpers.ProdConn);
-
-                    DateTime fIni = new DateTime(2026, 12, 11);
-                    DateTime fFin = new DateTime(2026, 12, 14);
-                    object myForms = typeof(mantencion.FrmResumenes).Assembly
-                        .GetType("mantencion.My.MyProject", true)
-                        .GetProperty("Forms", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
-                        .GetValue(null);
-
-                    // =========================================================================
-                    // 1. INFORME OT (PLANTA PE, 11-12-2026 .. 14-12-2026 — exact reported case)
-                    // =========================================================================
-                    var otSvc = new mantencion.OT();
-                    int opcOt = 4;
-                    using var dsOtBox = new DataSet();
-                    DataSet dsOt = dsOtBox;
-                    otSvc.infOt("2", "0", fIni, fFin, "", "", ref opcOt, "", "", ref dsOt);
-                    Assert.True(dsOt.Tables.Count > 0 && dsOt.Tables[0].Rows.Count >= 10, "Se esperaban filas reales de PLANTA PE para 11-12-2026..14-12-2026.");
-                    DataTable dtOt = dsOt.Tables[0];
-
-                    string otXls = Path.Combine(tempDir, "inf_ot_real.xls");
-                    string otPdf = Path.Combine(tempDir, "inf_ot_real.pdf");
-                    using (var gOt = CrearGrillaBind(dtOt))
-                    {
-                        DataGridView gOtRef = gOt;
-                        otSvc.exportarInfOtExcel(ref gOtRef, fIni, fFin, "PLANTA PE", otXls);
-                        Assert.True(File.Exists(otXls));
-                        otSvc.exportarInfOtPDF(ref gOtRef, fIni, fFin, "PLANTA PE", otPdf);
-                        Assert.True(File.Exists(otPdf));
-
-                        InspectWithExcelCom(otXls, (wb) =>
-                        {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 5, 6, 2026, 12, 11, false, "InfOT Desde F5");
-                            AssertExcelDateCell(ws, 6, 6, 2026, 12, 14, false, "InfOT Hasta F6");
-
-                            double[] expectedWidths = { 9, 30, 30, 20, 20, 12, 12, 60, 18, 18, 18, 18, 18, 18, 18 };
-                            for (int c = 1; c <= 15; c++)
-                            {
-                                double actualW = Convert.ToDouble(((Excel.Range)ws.Columns[c]).ColumnWidth);
-                                Assert.Equal(expectedWidths[c - 1], actualW, 1);
-                            }
-
-                            int filaFinOt = 9 + dtOt.Rows.Count;
-                            Assert.Equal($"$A$1:$O${filaFinOt}", Convert.ToString(ws.PageSetup.PrintArea));
-                            Assert.Equal("$1:$9", Convert.ToString(ws.PageSetup.PrintTitleRows));
-                            Assert.Equal(1, Convert.ToInt32(ws.PageSetup.FitToPagesWide));
-                            Assert.False(Convert.ToBoolean(ws.PageSetup.FitToPagesTall));
-
-                            bool checkedOt450301 = false;
-                            for (int r = 10; r <= filaFinOt; r++)
-                            {
-                                double rowH = Convert.ToDouble(((Excel.Range)ws.Rows[r]).RowHeight);
-                                Assert.True(rowH >= 33.0, $"InfOT Fila {r} RowHeight={rowH} debe ser >= 33.");
-                                var cellA = (Excel.Range)ws.Cells[r, 1];
-                                var cellH = (Excel.Range)ws.Cells[r, 8];
-                                Assert.Equal("Arial", Convert.ToString(cellA.Font.Name));
-                                Assert.Equal(12.0, Convert.ToDouble(cellA.Font.Size));
-                                Assert.Equal(-4108, Convert.ToInt32(cellA.HorizontalAlignment));
-                                Assert.Equal(-4108, Convert.ToInt32(cellA.VerticalAlignment));
-                                Assert.Equal("Arial", Convert.ToString(cellH.Font.Name));
-                                Assert.Equal(12.0, Convert.ToDouble(cellH.Font.Size));
-                                Assert.Equal(-4108, Convert.ToInt32(cellH.VerticalAlignment));
-
-                                AssertExcelDateCell(ws, r, 4, 2026, 12, null, true, $"InfOT Fila {r} Inicio");
-                                int numOt = Convert.ToInt32(((Excel.Range)ws.Cells[r, 1]).Value2);
-                                if (numOt == 450301)
-                                {
-                                    AssertExcelDateCell(ws, r, 4, 2026, 12, 11, true, "OT 450301 Inicio");
-                                    AssertExcelDateCell(ws, r, 5, 2026, 12, 14, true, "OT 450301 Fin");
-                                    checkedOt450301 = true;
-                                }
-                            }
-                            Assert.True(checkedOt450301, "OT 450301 debe existir en el rango real exportado.");
-                        });
-
-                        using (var pdf = new PdfReader(otPdf))
-                        {
-                            Assert.True(pdf.NumberOfPages >= 2, $"El PDF InfOT real con RowHeight>=33 debe fluir en >=2 páginas sin minimizar (páginas={pdf.NumberOfPages}).");
-                            var pageSize = pdf.GetPageSizeWithRotation(1);
-                            Assert.True(pageSize.Width > pageSize.Height, $"El PDF InfOT debe estar en orientación horizontal (Width={pageSize.Width}, Height={pageSize.Height}).");
-                            Assert.True(new FileInfo(otPdf).Length > 10000, "El PDF InfOT generado por Excel COM está vacío o corrupto.");
-                        }
-
-                        string otFallbackPdf = Path.Combine(tempDir, "inf_ot_fallback.pdf");
-                        var infOtReport = new mantencion.InfOt
-                        {
-                            Titulo = "INFORME DE ÓRDENES DE TRABAJO (OT)",
-                            Planta = "PLANTA PE",
-                            Subtitulo = "Desde: 11-12-2026 | Hasta: 14-12-2026",
-                            DataSource = dtOt
-                        };
-                        infOtReport.ExportarPDF(otFallbackPdf);
-                        Assert.True(File.Exists(otFallbackPdf));
-                        using (var pdfFb = new PdfReader(otFallbackPdf))
-                        {
-                            Assert.True(pdfFb.NumberOfPages >= 1);
-                            string pTxt = ExtractPdfStrings(pdfFb, 1);
-                            Assert.Contains("11-12-2026 08:25", pTxt);
-                            Assert.Contains("14-12-2026 10:30", pTxt);
-                            Assert.DoesNotContain("12-11-2026", pTxt);
-                            Assert.DoesNotContain("12/11/2026", pTxt);
-                        }
+                        var ws = wb.Worksheet(1);
+                        int hdrRow = Enumerable.Range(5, 4).First(r => ws.Cell(r, 1).GetString() == "ID Ciclo");
+                        Assert.Equal("ID Ciclo", ws.Cell(hdrRow, 1).GetString());
+                        Assert.Equal("ID MP", ws.Cell(hdrRow, 8).GetString());
+                        Assert.Equal("Estado", ws.Cell(hdrRow, 9).GetString());
+                        Assert.Equal("Tipo", ws.Cell(hdrRow, 10).GetString());
+                        Assert.Equal("Fecha Creación", ws.Cell(hdrRow, 11).GetString());
+                        Assert.Equal(XLDataType.DateTime, ws.Cell(hdrRow + 1, 5).DataType);
+                        Assert.Equal(new DateTime(2026, 12, 14, 9, 0, 0), ws.Cell(hdrRow + 1, 5).GetDateTime());
                     }
 
-                    // =========================================================================
-                    // 2. AUDITORÍA (varchar 'dd-MM-yyyy' from INF_AUDITORIA + stats sheet)
-                    // =========================================================================
-                    var dsAud = new DataSet();
-                    using (var cnx = new SqlConnection(TestHelpers.ProdConn))
-                    {
-                        cnx.Open();
-                        using var cmd = new SqlCommand("INF_AUDITORIA", cnx) { CommandType = CommandType.StoredProcedure };
-                        mantencion.Utilitarios.AgregarParametroFecha(cmd, "@fecha_inicio", fIni);
-                        mantencion.Utilitarios.AgregarParametroFecha(cmd, "@fecha_fin", mantencion.Utilitarios.SafeSqlDateEnd(fFin));
-                        using var da = new SqlDataAdapter(cmd);
-                        da.Fill(dsAud);
-                    }
-                    Assert.True(dsAud.Tables.Count > 0 && dsAud.Tables[0].Rows.Count > 0);
-                    var dsStats = new DataSet();
-                    var dtPorFecha = new DataTable("Operaciones Por Fecha");
-                    dtPorFecha.Columns.Add("Fecha", typeof(string));
-                    dtPorFecha.Columns.Add("Cantidad", typeof(int));
-                    dtPorFecha.Rows.Add("11-12-2026", 10);
-                    dtPorFecha.Rows.Add("14-12-2026", 5);
-                    dsStats.Tables.Add(dtPorFecha);
+                    inf.expInfListadoCicloPDF(dgvCiclo, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), "AMUTEC 6", "Mecánica", cicloPdf, true);
+                    Assert.True(File.Exists(cicloPdf));
+                    Assert.Contains("AMUTEC 6", LeerTextoPdfCompleto(cicloPdf));
 
-                    string audXls = Path.Combine(tempDir, "inf_auditoria_real.xls");
-                    var infSvc = new mantencion.Informes();
-                    using (var gAud = CrearGrillaBind(dsAud.Tables[0]))
-                    {
-                        infSvc.expInfAuditoria(gAud, fIni, fFin, null, true, dsStats, audXls);
-                        Assert.True(File.Exists(audXls));
-                        InspectWithExcelCom(audXls, wb =>
-                        {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 5, 6, 2026, 12, 11, false, "Auditoria Desde F5");
-                            AssertExcelDateCell(ws, 6, 6, 2026, 12, 14, false, "Auditoria Hasta F6");
-                            int checkCount = Math.Min(15, dsAud.Tables[0].Rows.Count);
-                            for (int i = 0; i < checkCount; i++)
-                            {
-                                AssertExcelDateCell(ws, 9 + i, 6, 2026, 12, null, false, $"Auditoria Fila {9 + i}");
-                            }
-                            var wsSt = (Excel.Worksheet)wb.Sheets["Resumen Estadístico"];
-                            AssertExcelDateCell(wsSt, 7, 1, 2026, 12, 11, false, "Auditoria Stats 11-12-2026");
-                            AssertExcelDateCell(wsSt, 8, 1, 2026, 12, 14, false, "Auditoria Stats 14-12-2026");
-                        });
-                    }
-
-                    // =========================================================================
-                    // 3. LISTADO CICLOS MP VARIAS MÁQUINAS (varchar 'dd-MM-yyyy' strings)
-                    // =========================================================================
-                    var mpSvc = new mantencion.MantPreventiva();
-                    var dsCiclos = new DataSet();
-                    mpSvc.InfCiclosMaquinasMp("1", new DateTime(2025, 1, 1), fFin, "Todos", ref dsCiclos);
-                    if (dsCiclos.Tables.Count > 0 && dsCiclos.Tables[0].Rows.Count > 0)
-                    {
-                        string cicXls = Path.Combine(tempDir, "inf_listado_ciclo_real.xls");
-                        using var gCic = CrearGrillaBind(dsCiclos.Tables[0]);
-                        infSvc.expInfListadoCiclo(gCic, new DateTime(2025, 1, 1), fFin, cicXls);
-                        Assert.True(File.Exists(cicXls));
-                        InspectWithExcelCom(cicXls, wb =>
-                        {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 6, 4, 2025, 1, 1, false, "Listado Ciclo Desde");
-                            AssertExcelDateCell(ws, 7, 4, 2026, 12, 14, false, "Listado Ciclo Hasta");
-                            var rawDt = dsCiclos.Tables[0].Rows[0]["Fecha Inicio"].ToString();
-                            DateTime expectedF = DateTime.MinValue;
-                            if (mantencion.Utilitarios.TryParseFechaExactaSeguro(rawDt, ref expectedF))
-                            {
-                                AssertExcelDateCell(ws, 11, 6, expectedF.Year, expectedF.Month, expectedF.Day, false, "Listado Ciclo Fila 11 Inicio");
-                            }
-                        });
-                    }
-
-                    // =========================================================================
-                    // 4. ESTADÍSTICO OT (FrmResumenes -> OT Por Día DateTime)
-                    // =========================================================================
-                    var frmRes = (mantencion.FrmResumenes)myForms.GetType().GetProperty("FrmResumenes").GetValue(myForms);
-                    frmRes.StartPosition = FormStartPosition.Manual;
-                    frmRes.Location = new System.Drawing.Point(-4000, -4000);
-                    frmRes.Show();
-                    try
-                    {
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaOtPorTurno", true)[0], new[] { ("Turno", typeof(string)), ("Cantidad OTs", typeof(int)) }, new object[] { "Mañana", 20 });
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaOtPorDia", true)[0], new[] { ("Fecha", typeof(object)), ("Cantidad OTs", typeof(int)) },
-                            new object[] { "11-12-2026 0:00:00", 65 },
-                            new object[] { new DateTime(2026, 12, 12), 4 },
-                            new object[] { new DateTime(2026, 12, 14), 26 });
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaTotalesPeriodo", true)[0], new[] { ("Estado", typeof(string)), ("Cantidad OTs", typeof(int)) }, new object[] { "Cerrada", 90 });
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaOtRecibidaPor", true)[0], new[] { ("Recibido Por", typeof(string)), ("Cantidad OTs", typeof(int)) }, new object[] { "MSILVA", 12 });
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaOtCerradaPorTec", true)[0], new[] { ("Técnico / Personal", typeof(string)), ("OTs Cerradas", typeof(int)) }, new object[] { "CPEREZ", 15 });
-                        LlenarGrillaTest((DataGridView)frmRes.Controls.Find("grillaOtPorTipoFalla", true)[0], new[] { ("Tipo de Trabajo / Falla", typeof(string)), ("Cantidad OTs", typeof(int)) }, new object[] { "Mecánica", 70 });
-
-                        string estXls = Path.Combine(tempDir, "inf_estadistico_real.xls");
-                        infSvc.expInfEstadistica(fIni, fFin, estXls);
-                        Assert.True(File.Exists(estXls));
-                        InspectWithExcelCom(estXls, wb =>
-                        {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 4, 7, 2026, 12, 11, false, "Estadistico Desde G4");
-                            AssertExcelDateCell(ws, 5, 7, 2026, 12, 14, false, "Estadistico Hasta G5");
-                            // Top block inserted 1 row so bottom block shifted from 14 -> 15
-                            int rDia = FindRowWithDateYear(ws, 5, 10, 25, 2026, 12, 11);
-                            Assert.True(rDia >= 10, "No se encontró fila '11-12-2026' real en OT Por Día.");
-                            AssertExcelDateCell(ws, rDia, 5, 2026, 12, 11, false, "OT Por Día 11-12-2026");
-                            AssertExcelDateCell(ws, rDia + 1, 5, 2026, 12, 12, false, "OT Por Día 12-12-2026");
-                            AssertExcelDateCell(ws, rDia + 2, 5, 2026, 12, 14, false, "OT Por Día 14-12-2026");
-                        });
-                    }
-                    finally
-                    {
-                        frmRes.Close();
-                    }
-
-                    // =========================================================================
-                    // 5. MANTENCIÓN PREVENTIVA + CARTA GANTT (ambiguous string dates)
-                    // =========================================================================
-                    var gMp = new DataGridView();
-                    gMp.Columns.Add("ID MP", "ID MP");
-                    gMp.Columns.Add("Frecuencia(Hrs)", "Frecuencia(Hrs)");
-                    gMp.Columns.Add("Tiempo Aviso(Hrs)", "Tiempo Aviso(Hrs)");
-                    gMp.Columns.Add("Estado", "Estado");
-                    gMp.Columns.Add("Fecha Creación", "Fecha Creación");
-                    gMp.Columns.Add("Tipo", "Tipo");
-                    gMp.Rows.Add("1351", "24", "4", "Activa", "11-12-2026 08:15:00", "Mecánica");
-                    gMp.BindingContext = new BindingContext();
-                    gMp.CurrentCell = gMp.Rows[0].Cells[0];
-
-                    var gCicMp = new DataGridView();
-                    gCicMp.Columns.Add("ID Ciclo", "ID Ciclo");
-                    gCicMp.Columns.Add("Fecha / Hora Inicio", "Fecha / Hora Inicio");
-                    gCicMp.Columns.Add("Fecha / Hora Termino", "Fecha / Hora Termino");
-                    gCicMp.Columns.Add("Duración(Hrs)", "Duración(Hrs)");
-                    gCicMp.Columns.Add("Observación", "Observación");
-                    gCicMp.Columns.Add("Estado", "Estado");
-                    gCicMp.Rows.Add("1", "11-12-2026 08:00:00", "14-12-2026 17:30:00", "81.5", "Mantención Trimestral", "Terminado");
-                    gCicMp.BindingContext = new BindingContext();
-                    gCicMp.CurrentCell = gCicMp.Rows[0].Cells[0];
-
-                    using (gMp)
-                    using (gCicMp)
-                    using (var gTr = new DataGridView())
+                    // 2. MantPreventiva completa XLSX + PDF
+                    var mp = new mantencion.MantPreventiva();
+                    string mpXlsx = Path.Combine(Path.GetTempPath(), $"mp_qa_{Guid.NewGuid():N}.xlsx");
+                    string mpPdf = Path.Combine(Path.GetTempPath(), $"mp_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(mpXlsx);
+                    temps.Add(mpPdf);
+                    using (var gMp = new DataGridView())
+                    using (var gCic = new DataGridView())
+                    using (var gTarR = new DataGridView())
                     using (var gPer = new DataGridView())
-                    using (var gTp = new DataGridView())
+                    using (var gTarP = new DataGridView())
                     using (var gIns = new DataGridView())
+                    using (var fMpWrap = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) })
                     {
-                        gTr.Columns.Add("M", "M"); gTr.Columns.Add("D", "D"); gTr.Columns.Add("T", "T"); gTr.Columns.Add("O", "O");
-                        gTr.Rows.Add("MOD1", "Ajuste", "30", "OK");
-                        gTr.BindingContext = new BindingContext();
+                        gMp.Columns.Add("ID MP", "ID MP");
+                        gMp.Columns.Add("Frec", "Frec");
+                        gMp.Columns.Add("Aviso", "Aviso");
+                        gMp.Columns.Add("Estado", "Estado");
+                        gMp.Columns.Add("Fecha Creación", "Fecha Creación");
+                        gMp.Columns.Add("Tipo", "Tipo");
+                        gMp.Rows.Add("1351", "720", "48", "Activa", "01-12-2026", "Mecánica");
 
-                        string mpXls = Path.Combine(tempDir, "inf_MP_real.xls");
-                        DataGridView gMpRef = gMp;
-                        DataGridView gCicRef = gCicMp;
-                        DataGridView gTrRef = gTr;
-                        mpSvc.exportarInfMpExcel(ref gMpRef, ref gCicRef, ref gTrRef, gPer, gTp, gIns, "AMUTEC 6", mpXls);
-                        Assert.True(File.Exists(mpXls));
-                        InspectWithExcelCom(mpXls, wb =>
-                        {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 5, 9, 2026, 12, 11, true, "InfMP Fecha Creación I5");
-                            AssertExcelDateCell(ws, 9, 5, 2026, 12, 11, true, "InfMP Inicio E9");
-                            AssertExcelDateCell(ws, 9, 8, 2026, 12, 14, true, "InfMP Termino H9");
-                        });
+                        gCic.Columns.Add("ID Ciclo", "ID Ciclo");
+                        gCic.Columns.Add("Fecha Inicio", "Fecha Inicio");
+                        gCic.Columns.Add("Fecha Termino", "Fecha Termino");
+                        gCic.Columns.Add("Duración", "Duración");
+                        gCic.Columns.Add("Obs", "Obs");
+                        gCic.Columns.Add("Estado", "Estado");
+                        gCic.Rows.Add("1", "14-12-2026 08:00", "14-12-2026 12:00", "4", "Lubricación", "Terminado");
 
-                        string ganttXlsx = Path.Combine(tempDir, "InfGantt_real.xlsx");
-                        var regsGantt = new List<mantencion.FrmCartaGantt.RegistroCicloGantt>
-                        {
-                            new mantencion.FrmCartaGantt.RegistroCicloGantt
-                            {
-                                IdMant = 1351, IdCiclo = 1, IdNodo = 1, ItemMaquina = "AMUTEC 6",
-                                Seccion = "SELLADO", TipoMp = "Mecánica", Estado = "Terminado",
-                                Observacion = "Ciclo Diciembre", Duracion = 81.5,
-                                FechaInicio = new DateTime(2026, 12, 11, 8, 0, 0),
-                                FechaTermino = new DateTime(2026, 12, 14, 17, 30, 0)
-                            }
-                        };
-                        infSvc.ExportarCartaGanttExcel(regsGantt, gMp, "AMUTEC 6", "11-12-2026", "14-12-2026", false, true, ganttXlsx);
-                        Assert.True(File.Exists(ganttXlsx));
-                        InspectWithExcelCom(ganttXlsx, wb =>
-                        {
-                            var ws1 = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws1, 6, 9, 2026, 12, 11, true, "Gantt Fecha Creacion I6");
-                            AssertExcelDateCell(ws1, 12, 5, 2026, 12, 11, true, "Gantt Inicio E12");
-                            AssertExcelDateCell(ws1, 12, 6, 2026, 12, 14, true, "Gantt Termino F12");
-                        });
+                        gTarR.Columns.Add("Tarea", "Tarea");
+                        gTarR.Rows.Add("Verificar presión hidráulica");
+
+                        gPer.Columns.Add("Técnico", "Técnico");
+                        gPer.Rows.Add("BBOUSEK");
+
+                        gTarP.Columns.Add("Tarea Pend", "Tarea Pend");
+                        gIns.Columns.Add("Insumo", "Insumo");
+                        gIns.Rows.Add("Filtro aceite");
+
+                        fMpWrap.Controls.AddRange(new Control[] { gMp, gCic, gTarR, gPer, gTarP, gIns });
+                        fMpWrap.Show();
+                        Application.DoEvents();
+                        gMp.CurrentCell = gMp.Rows[0].Cells[0];
+                        gCic.CurrentCell = gCic.Rows[0].Cells[0];
+
+                        var refMp = gMp;
+                        var refCic = gCic;
+                        var refTarR = gTarR;
+                        mp.exportarInfMpExcel(ref refMp, ref refCic, ref refTarR, gPer, gTarP, gIns, "AMUTEC 6", mpXlsx);
+                        mp.exportarInfMpPDF(ref refMp, ref refCic, ref refTarR, gPer, gTarP, gIns, "AMUTEC 6", mpPdf);
+                        Assert.True(File.Exists(mpXlsx) && File.Exists(mpPdf));
+                        Assert.Contains("AMUTEC 6", LeerTextoPdfCompleto(mpPdf));
                     }
 
-                    // =========================================================================
-                    // 6. SPREADSHEETML (.xls) OPENED IN REAL EXCEL COM (never flips dd-MM)
-                    // =========================================================================
-                    string nativoComXls = Path.Combine(tempDir, "spreadsheetml_com.xls");
-                    using (var gNat = new DataGridView())
+                    // 3. Carta Gantt multi-year XLSX & PDF
+                    var regs = new List<mantencion.FrmCartaGantt.RegistroCicloGantt>
                     {
-                        gNat.Columns.Add("Fecha", "Fecha Ingreso");
-                        gNat.Columns.Add("FechaHora", "Fecha/Hora Evento");
-                        gNat.Rows.Add("01-05-2026", new DateTime(2026, 12, 11, 8, 25, 0));
-                        gNat.BindingContext = new BindingContext();
-                        var hojasNat = new[] { new KeyValuePair<string, DataGridView>("Datos", gNat) };
-                        Assert.True(mantencion.Utilitarios.ExportarGrillasAExcelNativoARuta(hojasNat, nativoComXls, "SPREADSHEETML TEST", "", true));
-                        InspectWithExcelCom(nativoComXls, wb =>
+                        new mantencion.FrmCartaGantt.RegistroCicloGantt
                         {
-                            var ws = (Excel.Worksheet)wb.Sheets[1];
-                            AssertExcelDateCell(ws, 5, 1, 2026, 5, 1, false, "SpreadsheetML 01-05-2026");
-                            AssertExcelDateCell(ws, 5, 2, 2026, 12, 11, true, "SpreadsheetML 11-12-2026 08:25");
-                        });
-                    }
-                    // Offline verification of all 7 BIFF8 (.xls) templates without requiring Microsoft Excel COM (validated via COM in live suite)
-                    string tplRoot = Path.Combine(TestHelpers.FindRepoRoot(), "mantencion", "plantillas");
-                    byte[] oleHeader = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
-                    foreach (string tplName in new[] {
-                        "inf_ot.xls",
-                        "inf_auditoria.xls",
-                        "inf_estadistico.xls",
-                        "inf_listado_ciclo_mp.xls",
-                        "inf_datos_tecnicos.xls",
-                        "inf_MP.xls",
-                        "InfGantt.xls"
-                    })
+                            IdMant = 1, IdCiclo = 1, IdNodo = 2558, Seccion = "SELLADO", ItemMaquina = "AMUTEC 6",
+                            Estado = "Pendiente", Observacion = "Lubricación", FechaInicio = new DateTime(2025, 1, 10, 8, 0, 0),
+                            FechaTermino = new DateTime(2025, 1, 10, 10, 0, 0), Duracion = 2
+                        },
+                        new mantencion.FrmCartaGantt.RegistroCicloGantt
+                        {
+                            IdMant = 2, IdCiclo = 2, IdNodo = 2558, Seccion = "SELLADO", ItemMaquina = "AMUTEC 6",
+                            Estado = "Terminado", Observacion = "Cambio rodamiento", FechaInicio = new DateTime(2026, 6, 15, 8, 0, 0),
+                            FechaTermino = new DateTime(2026, 6, 15, 12, 0, 0), Duracion = 4
+                        }
+                    };
+                    string ganttXlsx = Path.Combine(Path.GetTempPath(), $"gantt_qa_{Guid.NewGuid():N}.xlsx");
+                    string ganttPdf = Path.Combine(Path.GetTempPath(), $"gantt_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(ganttXlsx);
+                    temps.Add(ganttPdf);
+                    inf.ExportarCartaGanttExcel(regs, null, "AMUTEC 6", "10-01-2025", "15-06-2026", false, true, ganttXlsx);
+                    inf.ExportarCartaGanttPdf(regs, null, "AMUTEC 6", "10-01-2025", "15-06-2026", ganttPdf, false, true);
+                    Assert.True(File.Exists(ganttXlsx) && new FileInfo(ganttXlsx).Length > 3000);
+                    Assert.True(File.Exists(ganttPdf) && LeerTextoPdfCompleto(ganttPdf).Contains("AMUTEC 6"));
+
+                    // 4. Datos Técnicos & Auditoría XLSX + PDF
+                    using var gDt = new DataGridView();
+                    using var fDt = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                    gDt.Columns.Add("Dato Técnico", "Dato Técnico");
+                    gDt.Columns.Add("Valor", "Valor");
+                    gDt.Rows.Add("Potencia Motor", "45 kW");
+                    fDt.Controls.Add(gDt);
+                    fDt.Show();
+                    Application.DoEvents();
+
+                    string dtXlsx = Path.Combine(Path.GetTempPath(), $"dt_qa_{Guid.NewGuid():N}.xlsx");
+                    string dtPdf = Path.Combine(Path.GetTempPath(), $"dt_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(dtXlsx);
+                    temps.Add(dtPdf);
+                    inf.expInfDatosTecnicos(gDt, dtXlsx, "E-327");
+                    inf.expInfDatosTecnicosPDF(gDt, dtPdf, "E-327", true);
+                    Assert.True(File.Exists(dtXlsx) && File.Exists(dtPdf));
+                    Assert.Contains("45 kW", LeerTextoPdfCompleto(dtPdf));
+
+                    string audXlsx = Path.Combine(Path.GetTempPath(), $"aud_qa_{Guid.NewGuid():N}.xlsx");
+                    string audPdf = Path.Combine(Path.GetTempPath(), $"aud_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(audXlsx);
+                    temps.Add(audPdf);
+                    using (var gAud = new DataGridView())
+                    using (var fAud = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) })
                     {
-                        string tplPath = Path.Combine(tplRoot, tplName);
-                        Assert.True(File.Exists(tplPath), $"Falta plantilla oficial: {tplName}");
-                        byte[] rawTpl = File.ReadAllBytes(tplPath);
-                        Assert.True(rawTpl.Length >= 50000, $"Plantilla inesperadamente pequeña: {tplName}");
-                        Assert.Equal(oleHeader, rawTpl.Take(8).ToArray());
-                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Latin1.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
-                        Assert.DoesNotContain("dd-mm-yy;@", System.Text.Encoding.Unicode.GetString(rawTpl), StringComparison.OrdinalIgnoreCase);
+                        gAud.Columns.Add("Id", "Id");
+                        gAud.Columns.Add("Operación", "Operación");
+                        gAud.Columns.Add("Fecha", "Fecha");
+                        gAud.Rows.Add("1", "ACTUALIZAR OT", "14-12-2026");
+                        fAud.Controls.Add(gAud);
+                        fAud.Show();
+                        Application.DoEvents();
+
+                        inf.expInfAuditoria(gAud, new DateTime(2026, 12, 1), new DateTime(2026, 12, 14), null, true, null, audXlsx);
+                        inf.expInfAuditoriaPDF(gAud, new DateTime(2026, 12, 1), new DateTime(2026, 12, 14), audPdf, null, true, null, true);
+                        Assert.True(File.Exists(audXlsx) && File.Exists(audPdf));
                     }
-                });
-            }
-            finally
-            {
-                Thread.CurrentThread.CurrentCulture = prevCulture;
-                TestHelpers.SetMemoryConnString(prevConn);
-                try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); } catch { }
-            }
-        }
 
-        private static string ExtractPdfStrings(PdfReader reader, int pageNum)
-        {
-            byte[] content = reader.GetPageContent(pageNum);
-            return System.Text.Encoding.Latin1.GetString(content);
-        }
+                    // 5. Dashboard Resultado shared XLSX & A4 PDF parity
+                    var dashRes = new mantencion.EstadisticasService.DashboardResultado
+                    {
+                        PeriodoConsultadoTexto = "Período: 01-12-2026 al 14-12-2026   |   Ámbito: PLANTA PE",
+                        AmbitoTexto = "PLANTA PE",
+                        Kpis = new mantencion.EstadisticasService.KpiResumenData
+                        {
+                            TotalOts = 10, Terminadas = 8, Pendientes = 1, EnEjecucion = 1, Anuladas = 0,
+                            PorcentajeCumplimientoOt = 80.0, OtsAtrasadas = 1, PorcentajeAtrasadas = 10.0,
+                            MpProgramadas = 5, MpCumplidas = 4, PorcentajeCumplimientoMp = 80.0,
+                            HorasDetencionNetas = 12.5, EventosDetencion = 3, MaquinasIntervenidas = 4,
+                            SeccionesConActividad = 2, TecnicosParticipantes = 3
+                        }
+                    };
+                    var dtEst = new DataTable();
+                    dtEst.Columns.Add("Estado", typeof(string));
+                    dtEst.Columns.Add("Cantidad OTs", typeof(int));
+                    dtEst.Columns.Add("% del Total", typeof(string));
+                    dtEst.Rows.Add("Terminada", 8, "80.0 %");
+                    dtEst.Rows.Add("Pendiente", 1, "10.0 %");
+                    dtEst.Rows.Add("En Ejecución", 1, "10.0 %");
+                    dashRes.DtEstados = dtEst;
+                    dashRes.DtPreventivaResumen = dtEst.Copy();
+                    dashRes.DtSecciones = dtEst.Copy();
 
-        private static DataGridView CrearGrillaBind(DataTable dt)
-        {
-            var g = new DataGridView { AllowUserToAddRows = false, DataSource = dt, BindingContext = new BindingContext() };
-            return g;
-        }
-
-        private static void LlenarGrillaTest(DataGridView g, (string name, Type type)[] cols, params object[][] rows)
-        {
-            g.DataSource = null;
-            g.Columns.Clear();
-            var dt = new DataTable();
-            foreach (var c in cols) dt.Columns.Add(c.name, c.type);
-            foreach (var r in rows) dt.Rows.Add(r);
-            g.DataSource = dt;
-            if (g.BindingContext == null) g.BindingContext = new BindingContext();
-        }
-
-        private static void InspectWithExcelCom(string filePath, Action<Excel.Workbook> verify)
-        {
-            Excel.Application app = null;
-            Excel.Workbook wb = null;
-            try
-            {
-                app = new Excel.Application { Visible = false, DisplayAlerts = false };
-                wb = app.Workbooks.Open(filePath, ReadOnly: true);
-                verify(wb);
-            }
-            finally
-            {
-                mantencion.Utilitarios.LiberarExcel(ref wb, ref app);
-            }
-        }
-
-        private static int FindRowWithDateYear(Excel.Worksheet ws, int col, int rStart, int rEnd, int y, int m, int d)
-        {
-            for (int r = rStart; r <= rEnd; r++)
-            {
-                object v2 = ((Excel.Range)ws.Cells[r, col]).Value2;
-                if (v2 is double oa && oa > 1.0)
-                {
-                    DateTime dt = DateTime.FromOADate(oa);
-                    if (dt.Year == y && dt.Month == m && dt.Day == d) return r;
+                    string dashXlsx = Path.Combine(Path.GetTempPath(), $"dash_qa_{Guid.NewGuid():N}.xlsx");
+                    string dashPdf = Path.Combine(Path.GetTempPath(), $"dash_qa_{Guid.NewGuid():N}.pdf");
+                    temps.Add(dashXlsx);
+                    temps.Add(dashPdf);
+                    Assert.True(inf.ExportarDashboardAXlsx(dashRes, dashXlsx, true));
+                    Assert.True(inf.ExportarDashboardAPdf(dashRes, dashPdf, true));
+                    Assert.True(File.Exists(dashXlsx) && File.Exists(dashPdf));
+                    Assert.Contains("80.0 %", LeerTextoPdfCompleto(dashPdf));
+                    using (var wb = new XLWorkbook(dashXlsx))
+                    {
+                        Assert.Contains("KPI 1", wb.Worksheet("Resumen Ejecutivo").Cell(8, 1).GetString());
+                    }
                 }
-            }
-            return -1;
-        }
-
-        private static void AssertExcelDateCell(Excel.Worksheet ws, int row, int col, int expectedYear, int expectedMonth, int? expectedDay, bool expectTimeFormat, string context)
-        {
-            Excel.Range rng = (Excel.Range)ws.Cells[row, col];
-            object v2 = rng.Value2;
-            string nf = Convert.ToString(rng.NumberFormat) ?? "";
-            string disp = Convert.ToString(rng.Text) ?? "";
-
-            Assert.True(v2 is double, $"{context}: se esperaba OADate numérico en Excel ({row},{col}), encontrado {v2?.GetType().Name ?? "null"} = '{v2}' (NF='{nf}', Text='{disp}').");
-            DateTime actual = DateTime.FromOADate((double)v2);
-            Assert.Equal(expectedYear, actual.Year);
-            Assert.Equal(expectedMonth, actual.Month);
-            if (expectedDay.HasValue)
-            {
-                Assert.Equal(expectedDay.Value, actual.Day);
-            }
-            Assert.DoesNotContain("###", disp);
-            Assert.DoesNotContain("m/d/yyyy", nf, StringComparison.OrdinalIgnoreCase);
-            if (expectTimeFormat)
-            {
-                Assert.Contains("hh:mm", nf, StringComparison.OrdinalIgnoreCase);
-            }
-            else
-            {
-                Assert.Contains("dd-mm-yyyy", nf, StringComparison.OrdinalIgnoreCase);
-            }
+                finally
+                {
+                    foreach (string t in temps)
+                    {
+                        try { if (File.Exists(t)) File.Delete(t); } catch { }
+                    }
+                }
+            });
         }
     }
 }

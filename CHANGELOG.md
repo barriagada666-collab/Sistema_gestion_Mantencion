@@ -4,6 +4,23 @@ Todas las actualizaciones relevantes de **Sistema de Gestión Departamento Mante
 
 ---
 
+## [2026.4.0] — 2026-12-29
+
+### Auditoría Integral, Migración Nativa a `.XLSX` (`ClosedXML`), Dashboard Ejecutivo de 8 KPIs, Fusión Inteligente de Personal y Modernización UI
+- **Migración Completa a Excel `.XLSX` Nativo sin Office COM (`ExportadorXlsxCorporativo.vb`):** Eliminación definitiva de las dependencias `Microsoft.Office.Interop.Excel` y `MicrosoftOfficeCore` (`NoWarn="NU1701"` retirado). Todos los informes (`InfOT` conservando anchos exactos `A=9..H=60..O=18`, `Arial 12` y altura `>= 33 pt`, `Estadísticas`, `MantPreventiva`, `Listado Ciclos MP` con sus 11 columnas de negocio, `Carta Gantt`, `Datos Técnicos`, `Auditoría`, `Calendario Turnos`, `Personal` y `Fusión`) generan libros OpenXML `.xlsx` nativos mediante **ClosedXML 0.105.1**, con encabezados corporativos, autofiltro, filas congeladas, fechas tipadas inmunes a configuración regional `en-US`, fórmulas verificadas (`=SUM`, `=COUNTA`, `=AVERAGE`), sanitización DDE y configuración A4 lista para impresión.
+- **Estandarización Total de Informes PDF A4 (`ExportadorPdfCorporativo.vb`):** Unificación corporativa A4 con encabezado y logotipo repetidos en cada página, pie `"Página X de Y"`, franja KPI resumen, saltos de sección protegidos y coherencia `1:1` con los datos, filtros y cálculos de Excel `.xlsx`. Incorporación de botones PDF faltantes en `FrmDatosTecnicosNodo`, `FrmVerDatosTecnicos` y `FrmCalendarioTurno`.
+- **Dashboard Ejecutivo Modernizado (`FrmResumenes.vb`, `EstadisticasService.vb`, `PanelGraficosGdi.vb`, `FrmDrillDownDashboard.vb`):**
+  - Reemplazo del tablero básico por **8 tarjetas KPI clicables** (Órdenes de Trabajo, Cumplimiento OT, OT Atrasadas `> 7 días`, Mantención Preventiva, Detenciones Netas sin solapamiento por algoritmo *Sweep-Line*, Rendimiento de Máquinas, Distribución por Sección y Carga de Trabajo Técnicos).
+  - Incorporación de filtros globales sincronizados (`Desde`, `Hasta`, `Planta`, `Sección`, `Máquina`, `Técnico`, `Estado`, `Tipo Mantenimiento` y `Comparar período anterior`), botón `Limpiar` e invalidador unificado de caché jerárquico.
+  - **6 gráficos vectoriales GDI+ limpios** sin efectos 3D (`OT por Estado`, `Evolución Mensual`, `Detenciones por Máquina`, `Cumplimiento Preventivo`, `OT por Sección`, `Principales Causas de Falla`) y visor **Drill-Down** (`FrmDrillDownDashboard`) con búsqueda, menú contextual de OT por clic derecho y exportación `.xlsx`/PDF.
+- **Módulo de Fusión Inteligente de Personal y Usuarios (`FusionPersonalService.vb`, `FrmFusionPersonal.vb`):** Consolidación transaccional multi-registro con checkboxes y radio button principal, validación RUT Módulo 11, detección de duplicados, asistente de 5 etapas (Datos Personales, OT, Datos Asociados Cruzados, Conflictos/Cuentas y Resumen), preservación de identidades históricas en `personal_fusion_lotes` y `personal_fusion_equivalencias`, y reversión segura por lote sin duplicar KPIs ni mezclar contraseñas. Corrección SQL en análisis de duplicados `ciclo_mp_personal` (reemplazo de `SUM(CASE WHEN EXISTS ...)` por `LEFT JOIN`).
+- **CRUD Integral de Plantas, Secciones, Nodos, OT Multi-Máquina y Detenciones:** Soporte completo de alta, edición, activación, desactivación y relaciones cruzadas (`ot_nodos`, `ot_detenciones`), recálculo CTE de niveles en `Nodo.vb`, invalidación automática de caché jerárquico en `Planta.vb` y `Seccion.vb`.
+- **Seguridad y Observabilidad (`SeguridadHelper.vb`, `RegistroErrores.vb`, `Usuario.vb`):** Hashing `PBKDF2-SHA256`, nueva facultad `PermisoFusionPersonal = 22`, autorización `fail-closed` en módulos y servicios, rotación automática de logs a `5 MB`, identificador de correlación y redacción automática de secretos.
+- **Base de Datos (`migracion_dba_v2026.4.0.sql` / `rollback_dba_v2026.4.0.sql`):** Respaldo previo verificado y aplicación idempotente en `mantencion_debug` creando tablas operativas y de trazabilidad + 9 índices de alto impacto.
+- **Estética Unificada y Correcciones UI:** Corrección de solapamientos en `FrmAdminUsuarios` (`MinimumSize`), ampliación y actualización dinámica en `FrmAcercaDe` y `Inicio`, atajos `F5`/`Esc` en `FrmAdminAuditoria` y `FrmResumenes`, eliminación de iconos residuales en botones de `FrmResumenes` y ampliación de cobertura de pruebas **`mantencion.Tests`** a **`18/18` correctas en Debug** (incluyendo validación de **42 formularios** y pruebas en vivo contra `mantencion_debug`).
+
+---
+
 ## [2026.3.6] — 2026-12-14
 
 ### Integridad Total de Fechas en Excel/PDF, Reparación de las 7 Plantillas `.xls`, Cero Advertencias y Consolidación en `main`

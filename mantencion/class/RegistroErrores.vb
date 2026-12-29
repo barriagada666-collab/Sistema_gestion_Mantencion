@@ -16,9 +16,21 @@ Public NotInheritable Class RegistroErrores
     Private Shared _ultimaExcepcionRef As WeakReference(Of Exception) = Nothing
     Private Shared _ultimaFechaDialogo As DateTime = DateTime.MinValue
     Private Shared _ultimaDepuracionLogs As DateTime = DateTime.MinValue
+    Private Shared _ultimoIdCorrelacion As String = String.Empty
+    Public Const MaxTamanoLogBytes As Long = 5L * 1024L * 1024L
 
     Private Sub New()
     End Sub
+
+    Public Shared Function GenerarIdCorrelacion() As String
+        Return Guid.NewGuid().ToString("N").Substring(0, 12).ToUpperInvariant()
+    End Function
+
+    Public Shared ReadOnly Property UltimoIdCorrelacion As String
+        Get
+            Return _ultimoIdCorrelacion
+        End Get
+    End Property
 
     ''' <summary>
     ''' Carpeta persistente y siempre escribible donde se guardan los registros de depuración.
@@ -130,24 +142,26 @@ Public NotInheritable Class RegistroErrores
     End Function
 
     ''' <summary>
-    ''' Guarda el detalle completo del error en disco para depuración y reparación.
+    ''' Guarda el detalle completo del error en disco para depuración y reparación con identificador de correlación.
     ''' Devuelve la ruta real escrita o cadena vacía si no fue posible persistir el archivo.
     ''' </summary>
     Public Shared Function RegistrarError(ByVal ex As Exception, Optional ByVal contexto As String = "General", Optional ByVal detalleExtra As String = "") As String
         Dim rutaLog As String = ObtenerRutaLogActual()
         Dim logEscrito As Boolean = False
+        Dim corrId As String = GenerarIdCorrelacion()
         Try
             Dim infoSql As String = ObtenerResumenServidorSeguro()
             Dim usuarioSistema As String = ObtenerUsuarioActivo()
+            Dim detalleLimpio As String = SeguridadHelper.OcultarSecretosTexto(detalleExtra)
 
             Dim sb As New StringBuilder()
             sb.AppendLine("================================================================================")
-            sb.AppendFormat("[{0:yyyy-MM-dd HH:mm:ss.fff}] ERROR CAPTURADO - Módulo: {1}{2}", DateTime.Now, If(String.IsNullOrWhiteSpace(contexto), "General", contexto), Environment.NewLine)
+            sb.AppendFormat("[{0:yyyy-MM-dd HH:mm:ss.fff}] [ERROR] [CORR={1}] Módulo: {2}{3}", DateTime.Now, corrId, If(String.IsNullOrWhiteSpace(contexto), "General", contexto), Environment.NewLine)
             sb.AppendFormat("Equipo: {0} | Usuario SO: {1} | Usuario App: {2}{3}", Environment.MachineName, Environment.UserName, usuarioSistema, Environment.NewLine)
             sb.AppendFormat("SO: {0} | Arq: {1} | .NET: {2}{3}", RuntimeInformation.OSDescription, RuntimeInformation.ProcessArchitecture, Environment.Version, Environment.NewLine)
             sb.AppendFormat("Destino SQL: {0}{1}", infoSql, Environment.NewLine)
-            If Not String.IsNullOrWhiteSpace(detalleExtra) Then
-                sb.AppendFormat("Detalle adicional: {0}{1}", detalleExtra, Environment.NewLine)
+            If Not String.IsNullOrWhiteSpace(detalleLimpio) Then
+                sb.AppendFormat("Detalle adicional: {0}{1}", detalleLimpio, Environment.NewLine)
             End If
 
             Dim excepciones As List(Of Exception) = EnumerarExcepciones(ex)
@@ -155,7 +169,7 @@ Public NotInheritable Class RegistroErrores
                 Dim actual As Exception = excepciones(nivel)
                 Dim prefijo As String = If(nivel = 0, "Excepción", "Excepción Interna #" & nivel.ToString())
                 sb.AppendFormat("{0}: {1} (HResult=0x{2:X8}){3}", prefijo, actual.GetType().FullName, actual.HResult, Environment.NewLine)
-                sb.AppendFormat("Mensaje: {0}{1}", actual.Message, Environment.NewLine)
+                sb.AppendFormat("Mensaje: {0}{1}", SeguridadHelper.OcultarSecretosTexto(actual.Message), Environment.NewLine)
 
                 Dim sqlEx = TryCast(actual, SqlException)
                 If sqlEx IsNot Nothing Then
@@ -175,9 +189,11 @@ Public NotInheritable Class RegistroErrores
 
             Dim textoLog As String = sb.ToString()
             SyncLock SyncLockObj
+                _ultimoIdCorrelacion = corrId
                 Dim depurarAhora As Boolean = (DateTime.UtcNow - _ultimaDepuracionLogs).TotalHours >= 6.0R
                 If depurarAhora Then _ultimaDepuracionLogs = DateTime.UtcNow
 
+                RotarArchivoSiExcedeLimite(rutaLog)
                 File.AppendAllText(rutaLog, textoLog, Encoding.UTF8)
                 logEscrito = True
                 If depurarAhora Then
@@ -191,6 +207,7 @@ Public NotInheritable Class RegistroErrores
                         Dim rutaAppLog As String = Path.Combine(dirAppLogs, Path.GetFileName(rutaLog))
                         If Not String.Equals(Path.GetFullPath(rutaAppLog), Path.GetFullPath(rutaLog), StringComparison.OrdinalIgnoreCase) Then
                             If Not Directory.Exists(dirAppLogs) Then Directory.CreateDirectory(dirAppLogs)
+                            RotarArchivoSiExcedeLimite(rutaAppLog)
                             File.AppendAllText(rutaAppLog, textoLog, Encoding.UTF8)
                             If depurarAhora Then
                                 DepurarLogsAntiguos(dirAppLogs)
@@ -204,6 +221,86 @@ Public NotInheritable Class RegistroErrores
             logEscrito = False
         End Try
         Return If(logEscrito, rutaLog, String.Empty)
+    End Function
+
+    ''' <summary>
+    ''' Registra eventos operativos, advertencias y métricas de tiempo de operaciones críticas sin exponer credenciales.
+    ''' </summary>
+    Public Shared Function RegistrarEvento(ByVal severidad As String,
+                                           ByVal modulo As String,
+                                           ByVal operacion As String,
+                                           ByVal descripcion As String,
+                                           Optional ByVal detalleExtra As String = "",
+                                           Optional ByVal duracionMs As Long = -1) As String
+        Dim corrId As String = GenerarIdCorrelacion()
+        Dim rutaLog As String = ObtenerRutaLogActual()
+        Try
+            Dim sev As String = If(String.IsNullOrWhiteSpace(severidad), "INFO", severidad.Trim().ToUpperInvariant())
+            Dim sb As New StringBuilder()
+            sb.AppendFormat("[{0:yyyy-MM-dd HH:mm:ss.fff}] [{1}] [CORR={2}] Módulo: {3} | Operación: {4} | Usuario: {5}",
+                            DateTime.Now,
+                            sev,
+                            corrId,
+                            If(String.IsNullOrWhiteSpace(modulo), "General", modulo),
+                            If(String.IsNullOrWhiteSpace(operacion), "-", operacion),
+                            ObtenerUsuarioActivo())
+            If duracionMs >= 0 Then
+                sb.AppendFormat(" | Tiempo: {0} ms", duracionMs)
+            End If
+            sb.AppendLine()
+            sb.AppendFormat("  Mensaje: {0}{1}", SeguridadHelper.OcultarSecretosTexto(If(descripcion, String.Empty)), Environment.NewLine)
+            If Not String.IsNullOrWhiteSpace(detalleExtra) Then
+                sb.AppendFormat("  Contexto: {0}{1}", SeguridadHelper.OcultarSecretosTexto(detalleExtra), Environment.NewLine)
+            End If
+
+            Dim linea As String = sb.ToString()
+            SyncLock SyncLockObj
+                _ultimoIdCorrelacion = corrId
+                RotarArchivoSiExcedeLimite(rutaLog)
+                File.AppendAllText(rutaLog, linea, Encoding.UTF8)
+            End SyncLock
+        Catch
+        End Try
+        Return corrId
+    End Function
+
+    Public Shared Function RegistrarAdvertencia(ByVal modulo As String, ByVal operacion As String, ByVal descripcion As String, Optional ByVal detalleExtra As String = "") As String
+        Return RegistrarEvento("WARN", modulo, operacion, descripcion, detalleExtra)
+    End Function
+
+    Public Shared Function RegistrarOperacionCritica(ByVal modulo As String, ByVal operacion As String, ByVal descripcion As String, Optional ByVal duracionMs As Long = -1, Optional ByVal detalleExtra As String = "") As String
+        Return RegistrarEvento("AUDIT", modulo, operacion, descripcion, detalleExtra, duracionMs)
+    End Function
+
+    ''' <summary>
+    ''' Ejecuta una operación SQL idempotente o de lectura con reintento automático ante fallos transitorios de red o bloqueo (deadlock 1205).
+    ''' </summary>
+    Public Shared Function EjecutarConReintentoSql(Of T)(ByVal accion As Func(Of T), ByVal contexto As String, Optional ByVal maxIntentos As Integer = 3) As T
+        If accion Is Nothing Then Throw New ArgumentNullException(NameOf(accion))
+        Dim intentosMax As Integer = Math.Max(1, Math.Min(maxIntentos, 5))
+        Dim intento As Integer = 0
+        While True
+            intento += 1
+            Try
+                Return accion()
+            Catch ex As SqlException When intento < intentosMax AndAlso EsErrorTransitorioSql(ex)
+                RegistrarAdvertencia(contexto, "ReintentoSQL",
+                                     String.Format("Intento {0}/{1} por error SQL transitorio #{2}: {3}", intento, intentosMax, ex.Number, ex.Message))
+                System.Threading.Thread.Sleep(150 * intento)
+            End Try
+        End While
+        Return Nothing
+    End Function
+
+    Private Shared Function EsErrorTransitorioSql(ByVal ex As SqlException) As Boolean
+        If ex Is Nothing Then Return False
+        For Each err As SqlError In ex.Errors
+            Select Case err.Number
+                Case -2, 1205, 10053, 10054, 10060
+                    Return True
+            End Select
+        Next
+        Return False
     End Function
 
     ''' <summary>
@@ -224,9 +321,12 @@ Public NotInheritable Class RegistroErrores
         Dim sqlEx As SqlException = BuscarSqlException(ex)
         Dim msgLower As String = ObtenerMensajesEncadenados(ex).ToLowerInvariant()
         Dim esAdmin As Boolean = Usuario.EsAdministrador
+        Dim corrAviso As String = If(Not String.IsNullOrWhiteSpace(_ultimoIdCorrelacion),
+                                     " [ID: " & _ultimoIdCorrelacion & "]",
+                                     String.Empty)
         Dim rutaAviso As String = If(Not String.IsNullOrWhiteSpace(rutaLog),
-                                     Environment.NewLine & Environment.NewLine & "Registro guardado para diagnóstico:" & Environment.NewLine & rutaLog,
-                                     Environment.NewLine & Environment.NewLine & "No se pudo guardar el archivo de diagnóstico en disco.")
+                                     Environment.NewLine & Environment.NewLine & "Registro guardado para diagnóstico" & corrAviso & ":" & Environment.NewLine & rutaLog,
+                                     Environment.NewLine & Environment.NewLine & "No se pudo guardar el archivo de diagnóstico en disco" & corrAviso & ".")
         Dim notaConfig As String = If(Usuario.UsuarioAutenticado AndAlso esAdmin,
                                       "Revise o cambie el servidor/IP en 'Configuración de Servidor SQL'.",
                                       "Contacte a un Administrador o utilice 'Configurar Servidor SQL.exe' en la carpeta del sistema.")
@@ -493,6 +593,20 @@ Public NotInheritable Class RegistroErrores
         End If
         Return "(Sin sesión)"
     End Function
+
+    Private Shared Sub RotarArchivoSiExcedeLimite(ByVal rutaLog As String)
+        Try
+            If String.IsNullOrWhiteSpace(rutaLog) OrElse Not File.Exists(rutaLog) Then Exit Sub
+            Dim info As New FileInfo(rutaLog)
+            If info.Length >= MaxTamanoLogBytes Then
+                Dim dir As String = Path.GetDirectoryName(rutaLog)
+                Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(rutaLog)
+                Dim archivoRotado As String = Path.Combine(dir, String.Format("{0}_{1:HHmmss}_{2}.log", nombreSinExt, DateTime.Now, Guid.NewGuid().ToString("N").Substring(0, 4)))
+                File.Move(rutaLog, archivoRotado)
+            End If
+        Catch
+        End Try
+    End Sub
 
     Private Shared Sub DepurarLogsAntiguos(ByVal carpeta As String)
         Try

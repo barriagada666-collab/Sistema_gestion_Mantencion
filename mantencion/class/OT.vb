@@ -1,5 +1,4 @@
 ﻿Imports Microsoft.Data.SqlClient
-Imports Excel = Microsoft.Office.Interop.Excel
 
 Public Class OT
 
@@ -18,6 +17,134 @@ Public Class OT
         Public NumOtExterna As String
         Public Observacion As String
     End Structure
+
+    Public Structure OtNodoItem
+        Public IdNodo As Integer
+        Public DescNodo As String
+        Public EsPrincipal As Boolean
+        Public Observacion As String
+    End Structure
+
+    Public Structure OtDetencionItem
+        Public IdDetencion As Integer
+        Public IdNodo As Integer
+        Public DescNodo As String
+        Public FechaInicio As DateTime
+        Public FechaFin As DateTime?
+        Public DuracionHoras As Double
+        Public Motivo As String
+    End Structure
+
+    ''' <summary>
+    ''' Calcula la duración total neta (sin sumar intervalos superpuestos del mismo intervalo global)
+    ''' y valida que no existan solapamientos entre detenciones de la misma máquina.
+    ''' </summary>
+    Public Shared Function ValidarYCalcularDetenciones(ByVal detenciones As IEnumerable(Of OtDetencionItem),
+                                                       ByRef totalHorasNetas As Double,
+                                                       ByRef mensajeError As String) As Boolean
+        totalHorasNetas = 0.0R
+        mensajeError = String.Empty
+        If detenciones Is Nothing Then Return True
+
+        Dim lista As New List(Of OtDetencionItem)(detenciones)
+        If lista.Count = 0 Then Return True
+
+        Dim porNodo As New Dictionary(Of Integer, List(Of Tuple(Of DateTime, DateTime)))()
+        Dim globales As New List(Of Tuple(Of DateTime, DateTime))()
+
+        For i As Integer = 0 To lista.Count - 1
+            Dim d = lista(i)
+            If d.IdNodo <= 0 Then
+                mensajeError = String.Format("Detención #{0}: debe especificar una máquina/nodo válido.", i + 1)
+                Return False
+            End If
+            Dim fFin As DateTime = If(d.FechaFin.HasValue, d.FechaFin.Value, d.FechaInicio.AddHours(Math.Max(0.0R, d.DuracionHoras)))
+            If fFin < d.FechaInicio Then
+                mensajeError = String.Format("Detención #{0}: la fecha/hora de fin no puede ser menor a la de inicio.", i + 1)
+                Return False
+            End If
+            If Not porNodo.ContainsKey(d.IdNodo) Then porNodo(d.IdNodo) = New List(Of Tuple(Of DateTime, DateTime))()
+            For Each prev In porNodo(d.IdNodo)
+                If d.FechaInicio < prev.Item2 AndAlso prev.Item1 < fFin Then
+                    mensajeError = String.Format("Detención #{0} ({1:dd-MM HH:mm} a {2:dd-MM HH:mm}) se superpone con otra detención de la misma máquina.", i + 1, d.FechaInicio, fFin)
+                    Return False
+                End If
+            Next
+            porNodo(d.IdNodo).Add(Tuple.Create(d.FechaInicio, fFin))
+            If fFin > d.FechaInicio Then
+                globales.Add(Tuple.Create(d.FechaInicio, fFin))
+            ElseIf d.DuracionHoras > 0 Then
+                totalHorasNetas += d.DuracionHoras
+            End If
+        Next
+
+        If globales.Count > 0 Then
+            globales.Sort(Function(a, b) a.Item1.CompareTo(b.Item1))
+            Dim curIni As DateTime = globales(0).Item1
+            Dim curFin As DateTime = globales(0).Item2
+            For k As Integer = 1 To globales.Count - 1
+                If globales(k).Item1 <= curFin Then
+                    If globales(k).Item2 > curFin Then curFin = globales(k).Item2
+                Else
+                    totalHorasNetas += (curFin - curIni).TotalHours
+                    curIni = globales(k).Item1
+                    curFin = globales(k).Item2
+                End If
+            Next
+            totalHorasNetas += (curFin - curIni).TotalHours
+        End If
+        totalHorasNetas = Math.Round(totalHorasNetas, 2)
+        Return True
+    End Function
+
+    Public Function CrgNodosAdicionalesOt(ByVal num_ot As String) As DataTable
+        Dim dt As New DataTable()
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse numOtInt <= 0 Then Return dt
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Dim sql As String =
+                    "IF OBJECT_ID('dbo.ot_nodos','U') IS NOT NULL " &
+                    "SELECT onod.idnodo AS [ID Nodo], ISNULL(n.desc_nodo, '') AS [Máquina / Equipo], onod.es_principal AS [Principal], ISNULL(onod.observacion, '') AS [Observación] " &
+                    "FROM dbo.ot_nodos onod LEFT JOIN dbo.nodo n ON n.idnodo = onod.idnodo " &
+                    "WHERE onod.num_ot = @num_ot ORDER BY onod.es_principal DESC, n.desc_nodo;"
+                Using da As New SqlDataAdapter(sql, cnx)
+                    da.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+                    da.Fill(dt)
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistroErrores.RegistrarAdvertencia("OT", "CrgNodosAdicionalesOt", ex.Message)
+        End Try
+        Return dt
+    End Function
+
+    Public Function CrgDetencionesOt(ByVal num_ot As String) As DataTable
+        Dim dt As New DataTable()
+        Dim numOtInt As Integer = 0
+        If Not Utilitarios.TrySafeInt(num_ot, numOtInt) OrElse numOtInt <= 0 Then Return dt
+        Try
+            Using cnx As New SqlConnection
+                Dim conexion As New Conexion
+                conexion.Conectar(cnx)
+                Dim sql As String =
+                    "IF OBJECT_ID('dbo.ot_detenciones','U') IS NOT NULL " &
+                    "SELECT d.iddetencion AS [ID], d.idnodo AS [ID Nodo], ISNULL(n.desc_nodo, '') AS [Máquina], " &
+                    "d.fecha_inicio AS [Inicio], d.fecha_fin AS [Fin], d.duracion_horas AS [Duración (Hrs)], ISNULL(d.motivo, '') AS [Motivo] " &
+                    "FROM dbo.ot_detenciones d LEFT JOIN dbo.nodo n ON n.idnodo = d.idnodo " &
+                    "WHERE d.num_ot = @num_ot ORDER BY d.fecha_inicio;"
+                Using da As New SqlDataAdapter(sql, cnx)
+                    da.SelectCommand.Parameters.AddWithValue("@num_ot", numOtInt)
+                    da.Fill(dt)
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistroErrores.RegistrarAdvertencia("OT", "CrgDetencionesOt", ex.Message)
+        End Try
+        Return dt
+    End Function
 
     Private Shared Sub PrepararCmdOtAbierta(ByVal com As SqlCommand,
                                             ByVal esNuevo As Boolean,
@@ -173,7 +300,9 @@ Public Class OT
                                  ByVal insumos As IEnumerable(Of OtInsumoItem),
                                  ByVal externas As IEnumerable(Of OtExternaItem),
                                  ByRef cod_resp As Integer,
-                                 ByRef resp As String)
+                                 ByRef resp As String,
+                                 Optional ByVal nodosAdicionales As IEnumerable(Of OtNodoItem) = Nothing,
+                                 Optional ByVal detencionesDetalle As IEnumerable(Of OtDetencionItem) = Nothing)
         cod_resp = 0
         resp = String.Empty
 
@@ -288,6 +417,82 @@ Public Class OT
                                 End If
                             Next
                         End If
+
+                        If detencionesDetalle IsNot Nothing Then
+                            Dim hrsNetasDet As Double = 0.0R
+                            Dim errDet As String = String.Empty
+                            If Not ValidarYCalcularDetenciones(detencionesDetalle, hrsNetasDet, errDet) Then
+                                tx.Rollback()
+                                cod_resp = 0
+                                resp = errDet
+                                Exit Sub
+                            End If
+                        End If
+
+                        ' Persistir máquinas asociadas (multi-máquina sin duplicar principal)
+                        Using cmdChkNodos As New SqlCommand("SELECT OBJECT_ID('dbo.ot_nodos','U'), OBJECT_ID('dbo.ot_detenciones','U')", cnx, tx)
+                            Dim tieneOtNodos As Boolean = False
+                            Dim tieneOtDets As Boolean = False
+                            Using drObj = cmdChkNodos.ExecuteReader()
+                                If drObj.Read() Then
+                                    tieneOtNodos = Not IsDBNull(drObj(0))
+                                    tieneOtDets = Not IsDBNull(drObj(1))
+                                End If
+                            End Using
+
+                            If tieneOtNodos Then
+                                If nodosAdicionales IsNot Nothing Then
+                                    Using cmdDelNodos As New SqlCommand("DELETE FROM dbo.ot_nodos WHERE num_ot = @num_ot AND es_principal = 0", cnx, tx)
+                                        cmdDelNodos.Parameters.AddWithValue("@num_ot", nOtInt)
+                                        cmdDelNodos.ExecuteNonQuery()
+                                    End Using
+                                    For Each ndItem In nodosAdicionales
+                                        If ndItem.IdNodo <= 0 OrElse ndItem.IdNodo = idNodoInt Then Continue For
+                                        Using cmdInsN As New SqlCommand(
+                                            "IF NOT EXISTS (SELECT 1 FROM dbo.ot_nodos WHERE num_ot = @num_ot AND idnodo = @idnodo) " &
+                                            "INSERT INTO dbo.ot_nodos (num_ot, idnodo, es_principal, observacion) VALUES (@num_ot, @idnodo, 0, @obs);", cnx, tx)
+                                            cmdInsN.Parameters.AddWithValue("@num_ot", nOtInt)
+                                            cmdInsN.Parameters.AddWithValue("@idnodo", ndItem.IdNodo)
+                                            cmdInsN.Parameters.AddWithValue("@obs", If(ndItem.Observacion, String.Empty))
+                                            cmdInsN.ExecuteNonQuery()
+                                        End Using
+                                    Next
+                                End If
+                                Using cmdMainN As New SqlCommand(
+                                    "IF NOT EXISTS (SELECT 1 FROM dbo.ot_nodos WHERE num_ot = @num_ot AND idnodo = @idnodo) " &
+                                    "INSERT INTO dbo.ot_nodos (num_ot, idnodo, es_principal, observacion) VALUES (@num_ot, @idnodo, 1, 'Máquina principal'); " &
+                                    "ELSE UPDATE dbo.ot_nodos SET es_principal = CASE WHEN idnodo = @idnodo THEN 1 ELSE 0 END WHERE num_ot = @num_ot;", cnx, tx)
+                                    cmdMainN.Parameters.AddWithValue("@num_ot", nOtInt)
+                                    cmdMainN.Parameters.AddWithValue("@idnodo", idNodoInt)
+                                    cmdMainN.ExecuteNonQuery()
+                                End Using
+                            End If
+
+                            If tieneOtDets AndAlso detencionesDetalle IsNot Nothing Then
+                                Using cmdDelDet As New SqlCommand("DELETE FROM dbo.ot_detenciones WHERE num_ot = @num_ot", cnx, tx)
+                                    cmdDelDet.Parameters.AddWithValue("@num_ot", nOtInt)
+                                    cmdDelDet.ExecuteNonQuery()
+                                End Using
+                                Dim sesLimpia As String = If(String.IsNullOrWhiteSpace(sesion), "SISTEMA", sesion.Trim())
+                                For Each dItem In detencionesDetalle
+                                    If dItem.IdNodo <= 0 Then Continue For
+                                    Dim fFinVal As DateTime = If(dItem.FechaFin.HasValue, dItem.FechaFin.Value, dItem.FechaInicio.AddHours(Math.Max(0.0R, dItem.DuracionHoras)))
+                                    Dim durCalc As Double = Math.Round(Math.Max(0.0R, If(fFinVal > dItem.FechaInicio, (fFinVal - dItem.FechaInicio).TotalHours, dItem.DuracionHoras)), 2)
+                                    Using cmdInsD As New SqlCommand(
+                                        "INSERT INTO dbo.ot_detenciones (num_ot, idnodo, fecha_inicio, fecha_fin, duracion_horas, motivo, usuario_registro) " &
+                                        "VALUES (@num_ot, @idnodo, @fini, @ffin, @dur, @motivo, @usr);", cnx, tx)
+                                        cmdInsD.Parameters.AddWithValue("@num_ot", nOtInt)
+                                        cmdInsD.Parameters.AddWithValue("@idnodo", dItem.IdNodo)
+                                        Utilitarios.AgregarParametroFecha(cmdInsD, "@fini", dItem.FechaInicio)
+                                        Utilitarios.AgregarParametroFecha(cmdInsD, "@ffin", fFinVal)
+                                        cmdInsD.Parameters.AddWithValue("@dur", durCalc)
+                                        cmdInsD.Parameters.AddWithValue("@motivo", If(dItem.Motivo, String.Empty))
+                                        cmdInsD.Parameters.AddWithValue("@usr", sesLimpia)
+                                        cmdInsD.ExecuteNonQuery()
+                                    End Using
+                                Next
+                            End If
+                        End Using
 
                         tx.Commit()
                     Catch
@@ -415,22 +620,28 @@ Public Class OT
         Dim i As Integer = 0
 
         With frm_OT
+            .txtNot.ReadOnly = False
             .txtNot.Clear()
             .dt_fecha_rec.ResetText()
             .dt_hr_rec.ResetText()
             .dt_fecha_ini.ResetText()
             .dt_hr_ini.ResetText()
             .text_turno.Clear()
-            .cmb_Tipo_Det.SelectedIndex = -1
-            .cmb_Tipo_Det.Text = String.Empty
-            .cmb_det.SelectedIndex = -1
-            .cmb_det.Text = String.Empty
-            .cmb_Tipo_trab.SelectedIndex = -1
-            .cmb_Tipo_trab.Text = String.Empty
-            .cmbSintoma.SelectedIndex = -1
-            .cmbSintoma.Text = String.Empty
-            .cmbFalla.SelectedIndex = -1
-            .cmbFalla.Text = String.Empty
+            If .cmb_Tipo_Det.Items.Count > 0 Then .cmb_Tipo_Det.SelectedIndex = 0 Else .cmb_Tipo_Det.SelectedIndex = -1
+            If .cmb_det.Items.Count > 0 Then .cmb_det.SelectedIndex = 0 Else .cmb_det.SelectedIndex = -1
+            If .cmb_Tipo_trab.Items.Count > 0 Then .cmb_Tipo_trab.SelectedIndex = 0 Else .cmb_Tipo_trab.SelectedIndex = -1
+            If .cmbSintoma.Items.Count > 0 Then
+                .cmbSintoma.SelectedValue = "S000"
+                If .cmbSintoma.SelectedIndex < 0 Then .cmbSintoma.SelectedIndex = 0
+            Else
+                .cmbSintoma.SelectedIndex = -1
+            End If
+            If .cmbFalla.Items.Count > 0 Then
+                .cmbFalla.SelectedValue = "Q000"
+                If .cmbFalla.SelectedIndex < 0 Then .cmbFalla.SelectedIndex = 0
+            Else
+                .cmbFalla.SelectedIndex = -1
+            End If
             .txtRecibidoPor.Clear()
             .txtSolicitadoPor.Clear()
             .text_des_falla.Clear()
@@ -448,6 +659,7 @@ Public Class OT
             .chkOtMpInterna.Checked = False
             .btn_guardar.Enabled = Usuario.PermisoGuardarOt
             .btn_eliminar.Enabled = Usuario.PermisoEliminarOt
+            .LimpiarMaquinasYDetencionesUi()
             ' -------------------- LIMPIA LAS GRILLAS Y LOS VINCULOS DE DATOS DEL FORMULARIO -------------------------
 
             If .DSPOT.Tables.Count > 0 Then .DSPOT.Tables.Clear()
@@ -846,9 +1058,31 @@ Public Class OT
             End If
 
             Dim esNula As Boolean = String.Equals(.cmbEstadoOt.Text.Trim(), "NULA", StringComparison.OrdinalIgnoreCase)
+            Dim conDetencion As Boolean = String.Equals(.cmb_det.Text.Trim(), "SI", StringComparison.OrdinalIgnoreCase)
             Dim duracionVal As Double = 0.0R
-            If Not Utilitarios.TrySafeDouble(.txtDuracionOt.Text, duracionVal) OrElse If(esNula, duracionVal < 0.0R, duracionVal <= 0.0R) Then
-                resp &= If(esNula, "El tiempo de duración no puede ser negativo", "El tiempo de duración debe ser mayor a cero") & Environment.NewLine
+            If Not Utilitarios.TrySafeDouble(.txtDuracionOt.Text, duracionVal) Then
+                If conDetencion AndAlso Not esNula Then
+                    resp &= "Debe ingresar un tiempo de detención numérico mayor a cero" & Environment.NewLine
+                Else
+                    duracionVal = 0.0R
+                End If
+            ElseIf duracionVal < 0.0R Then
+                resp &= "El tiempo de duración no puede ser negativo" & Environment.NewLine
+            ElseIf conDetencion AndAlso Not esNula AndAlso duracionVal <= 0.0R Then
+                resp &= "Cuando existe detención debe registrar una duración mayor a cero" & Environment.NewLine
+            End If
+
+            If String.IsNullOrWhiteSpace(.cmb_Tipo_Det.Text) OrElse String.IsNullOrWhiteSpace(.cmb_Tipo_trab.Text) Then
+                resp &= "Debe seleccionar Tipo de Detención y Tipo de Falla/Trabajo" & Environment.NewLine
+            End If
+
+            Dim dets = .RecolectarDetencionesOt()
+            If dets.Count > 0 Then
+                Dim netas As Double = 0.0R
+                Dim errDet As String = String.Empty
+                If Not ValidarYCalcularDetenciones(dets, netas, errDet) Then
+                    resp &= errDet & Environment.NewLine
+                End If
             End If
 
             resp &= ValidarGrillasOtHijas()
@@ -1168,248 +1402,76 @@ Public Class OT
     End Sub
 
 
-    Private Sub LlenarHojaInfOt(ByVal worksheet As Excel.Worksheet, ByVal grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal planta As String)
-        Utilitarios.EscribirFechaExcelCom(worksheet, 5, 6, fecha_inicio)
-        Utilitarios.EscribirFechaExcelCom(worksheet, 6, 6, fecha_fin)
-
-        If Not String.IsNullOrEmpty(planta) Then
-            Dim celdaEnc As Excel.Range = Utilitarios.ExcelCelda(worksheet, 1, 4)
-            Dim encabezadoActual As String = Convert.ToString(celdaEnc.Value)
-            worksheet.Cells(1, 4) = Utilitarios.SanitizarValorExcel((encabezadoActual & " " & planta).Trim())
-            Utilitarios.LiberarObjetoCom(celdaEnc)
-        End If
-
-        Dim filasExportar As New List(Of DataGridViewRow)(grilla.RowCount)
-        For i As Integer = 0 To grilla.RowCount - 1
-            Dim row As DataGridViewRow = grilla.Rows(i)
-            If Not row.IsNewRow Then filasExportar.Add(row)
-        Next
-        Dim totalFilas As Integer = filasExportar.Count
-        If totalFilas <= 0 Then Exit Sub
-
-        If totalFilas > 1 Then
-            Dim rangoInsert As Excel.Range = worksheet.Range("A11:O" & (9 + totalFilas).ToString())
-            Try
-                rangoInsert.EntireRow.Insert(Excel.XlInsertShiftDirection.xlShiftDown)
-            Finally
-                Utilitarios.LiberarObjetoCom(rangoInsert)
-            End Try
-        End If
-
-        Dim maxCols As Integer = Math.Min(15, grilla.ColumnCount)
-        Dim colIndices(14) As Integer
-        Dim colNombres(14) As String
-        For c As Integer = 0 To 14
-            If c < maxCols Then
-                colIndices(c) = c
-                colNombres(c) = grilla.Columns(c).HeaderText
-            Else
-                colIndices(c) = -1
-                colNombres(c) = String.Empty
-            End If
-        Next
-
-        Dim colTieneFecha As Boolean() = Nothing
-        Dim colTieneHora As Boolean() = Nothing
-        Dim datos(,) As Object = Utilitarios.PrepararMatrizExcelCom(filasExportar, colIndices, colNombres, colTieneFecha, colTieneHora)
-
-        Dim filaFin As Integer = 10 + totalFilas - 1
-        Dim rangoDatos As Excel.Range = worksheet.Range("A10:O" & filaFin.ToString())
-        Try
-            rangoDatos.Value2 = datos
-            Utilitarios.AplicarFormatoFechasColsEnRangoExcel(worksheet, 10, filaFin, 1, colTieneFecha, colTieneHora)
-            Try
-                ' Mantener exactamente tamaño 12, fuente Arial y centrado horizontal/vertical de la plantilla original
-                rangoDatos.Font.Name = "Arial"
-                rangoDatos.Font.Size = 12
-                rangoDatos.Font.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorTextoPrincipal)
-                rangoDatos.HorizontalAlignment = Excel.XlHAlign.xlHAlignCenter
-                rangoDatos.VerticalAlignment = Excel.XlVAlign.xlVAlignCenter
-                rangoDatos.WrapText = False
-
-                Dim rngB As Excel.Range = worksheet.Range("B10:C" & filaFin.ToString())
-                Dim rngH As Excel.Range = worksheet.Range("H10:H" & filaFin.ToString())
-                Try
-                    rngB.WrapText = True
-                    rngH.WrapText = True
-                Finally
-                    Utilitarios.LiberarObjetoCom(rngH)
-                    Utilitarios.LiberarObjetoCom(rngB)
-                End Try
-
-                ' Conservar alto de fila mínimo de 33 pt (como la plantilla verde original) sin aplastar las filas
-                Dim rangoFilas As Excel.Range = worksheet.Range("A10:A" & filaFin.ToString()).EntireRow
-                Try
-                    rangoFilas.RowHeight = 33
-                Finally
-                    Utilitarios.LiberarObjetoCom(rangoFilas)
-                End Try
-
-                For idxFila As Integer = 0 To totalFilas - 1
-                    Dim txtB As String = If(datos(idxFila, 1) IsNot Nothing, datos(idxFila, 1).ToString(), String.Empty)
-                    Dim txtC As String = If(datos(idxFila, 2) IsNot Nothing, datos(idxFila, 2).ToString(), String.Empty)
-                    Dim txtH As String = If(datos(idxFila, 7) IsNot Nothing, datos(idxFila, 7).ToString(), String.Empty)
-                    If txtB.Length > 34 OrElse txtC.Length > 34 OrElse txtH.Length > 68 Then
-                        Dim filaStr As String = (10 + idxFila).ToString()
-                        Dim filaRng As Excel.Range = worksheet.Range("A" & filaStr & ":O" & filaStr).EntireRow
-                        Try
-                            filaRng.AutoFit()
-                            If Convert.ToDouble(filaRng.RowHeight) < 33.0 Then
-                                filaRng.RowHeight = 33.0
-                            End If
-                        Finally
-                            Utilitarios.LiberarObjetoCom(filaRng)
-                        End Try
-                    End If
-                Next
-            Catch
-            End Try
-        Finally
-            Utilitarios.LiberarObjetoCom(rangoDatos)
-        End Try
-
-        Dim rangoBordes As Excel.Range = worksheet.Range("A10:O" & filaFin.ToString())
-        Try
-            rangoBordes.Borders.LineStyle = Excel.XlLineStyle.xlContinuous
-            Try
-                rangoBordes.Borders.Color = System.Drawing.ColorTranslator.ToOle(Utilitarios.ColorBordeGrilla)
-            Catch
-            End Try
-        Finally
-            Utilitarios.LiberarObjetoCom(rangoBordes)
-        End Try
-
-        ' Ajustar configuración horizontal para que exportaciones extensas ocupen 100% del ancho de página sin encoger verticalmente
-        Utilitarios.ConfigurarPageSetupHorizontalExcel(worksheet, "$A$1:$O$" & filaFin.ToString(), "$1:$9")
-    End Sub
-
     Public Sub exportarInfOtExcel(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, ByVal planta As String, Optional ByVal rutaSalidaSilenciosa As String = "")
+        Dim esSilencioso As Boolean = Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa)
         If grilla Is Nothing OrElse grilla.RowCount = 0 Then
-            If String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
+            If Not esSilencioso Then
                 MsgBox("No hay registros en la grilla para exportar a Excel.", MsgBoxStyle.Exclamation, "Validación")
             End If
             Exit Sub
         End If
 
-        Dim excelApp As Excel.Application = Nothing
-        Dim workbook As Excel.Workbook = Nothing
-        Dim worksheet As Excel.Worksheet = Nothing
+        Utilitarios.UltimaExportacionCancelada = False
+        Dim rutaFinal As String = If(esSilencioso, rutaSalidaSilenciosa, Utilitarios.SolicitarRutaGuardadoExcel("Informe_OT"))
+        If String.IsNullOrWhiteSpace(rutaFinal) Then
+            Utilitarios.UltimaExportacionCancelada = True
+            Exit Sub
+        End If
 
-        Try
-            excelApp = New Excel.Application
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, True)
-            workbook = Utilitarios.CrearLibroDesdePlantilla(excelApp, "inf_ot.xls")
-            worksheet = CType(workbook.Sheets(1), Excel.Worksheet)
-            worksheet.Visible = Excel.XlSheetVisibility.xlSheetVisible
-            worksheet.Activate()
-
-            LlenarHojaInfOt(worksheet, grilla, fecha_inicio, fecha_fin, planta)
-
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
-                Utilitarios.GuardarYCerrarLibroExcelSilencioso(excelApp, workbook, rutaSalidaSilenciosa)
-            Else
-                MsgBox("Archivo Exportado Exitosamente", MsgBoxStyle.Information, "Exportar Excel")
-                excelApp.Visible = True
-            End If
-        Catch ex As Exception
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            Utilitarios.CerrarExcelEnError(excelApp, workbook)
-            Dim subtitulo As String = "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")
-            If Not String.IsNullOrWhiteSpace(planta) Then subtitulo &= " | " & planta
-            If Not String.IsNullOrWhiteSpace(rutaSalidaSilenciosa) Then
-                Dim hojas As New List(Of KeyValuePair(Of String, DataGridView)) From {
-                    New KeyValuePair(Of String, DataGridView)("Informe OT", grilla)
-                }
-                Utilitarios.ExportarGrillasAExcelNativoARuta(hojas, rutaSalidaSilenciosa, "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo, True)
-            ElseIf Not Utilitarios.ExportarGrillaAExcelNativo(grilla, "Informe_OT", "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo) AndAlso
-               Not Utilitarios.UltimaExportacionCancelada Then
-                RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe OT a Excel")
-            End If
-        Finally
-            Utilitarios.LiberarObjetoCom(worksheet)
-            Utilitarios.LiberarObjetoCom(workbook)
-            Utilitarios.LiberarObjetoCom(excelApp)
-        End Try
+        ExportadorXlsxCorporativo.ExportarInfOtXlsx(grilla, fecha_inicio, fecha_fin, planta, rutaFinal, esSilencioso)
     End Sub
 
-
     Public Sub exportarInfOtPDF(ByRef grilla As DataGridView, ByVal fecha_inicio As DateTime, ByVal fecha_fin As DateTime, Optional ByVal planta As String = "", Optional ByVal rutaPdfSilenciosa As String = "")
+        Dim esSilencioso As Boolean = Not String.IsNullOrWhiteSpace(rutaPdfSilenciosa)
         If grilla Is Nothing OrElse grilla.RowCount = 0 Then
-            If String.IsNullOrWhiteSpace(rutaPdfSilenciosa) Then
+            If Not esSilencioso Then
                 MsgBox("No hay registros en la grilla para exportar a PDF.", MsgBoxStyle.Exclamation, "Validación")
             End If
             Exit Sub
         End If
 
-        Dim esSilencioso As Boolean = Not String.IsNullOrWhiteSpace(rutaPdfSilenciosa)
         Dim rutaPdf As String = If(esSilencioso, rutaPdfSilenciosa, Utilitarios.SolicitarRutaGuardadoPdf("Informe_OT"))
         If String.IsNullOrEmpty(rutaPdf) Then
             Exit Sub
         End If
 
-        Dim excelApp As Excel.Application = Nothing
-        Dim workbook As Excel.Workbook = Nothing
-        Dim worksheet As Excel.Worksheet = Nothing
-
         Try
-            excelApp = New Excel.Application
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, True)
-            workbook = Utilitarios.CrearLibroDesdePlantilla(excelApp, "inf_ot.xls")
-            worksheet = CType(workbook.Sheets(1), Excel.Worksheet)
-            worksheet.Visible = Excel.XlSheetVisibility.xlSheetVisible
-            worksheet.Activate()
-
-            LlenarHojaInfOt(worksheet, grilla, fecha_inicio, fecha_fin, planta)
-
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            If Not Utilitarios.ImprimirLibroAPdfWindows(excelApp, workbook, rutaPdf, "Informe_OT", respetarFitExistente:=True, silencioso:=True) Then
-                Throw New InvalidOperationException("No fue posible generar Informe OT en PDF mediante Excel.")
-            End If
-        Catch ex As Exception
-            Utilitarios.ConfigurarModoRapidoExcel(excelApp, False)
-            Utilitarios.LiberarObjetoCom(worksheet)
-            Utilitarios.CerrarExcelEnError(excelApp, workbook)
-            ' Respaldo directo con iTextSharp si falla la automatización de Excel
-            Try
-                Using dt As New DataTable("InformeOT")
+            Using dt As New DataTable("InformeOT")
+                For j As Integer = 0 To grilla.ColumnCount - 1
+                    If grilla.Columns(j).Visible Then
+                        Dim dc As New DataColumn("Col_" & j.ToString(), GetType(String))
+                        dc.Caption = grilla.Columns(j).HeaderText
+                        dt.Columns.Add(dc)
+                    End If
+                Next
+                For i As Integer = 0 To grilla.RowCount - 1
+                    If grilla.Rows(i).IsNewRow Then Continue For
+                    Dim dr As DataRow = dt.NewRow()
+                    Dim colIdx As Integer = 0
                     For j As Integer = 0 To grilla.ColumnCount - 1
                         If grilla.Columns(j).Visible Then
-                            Dim dc As New DataColumn("Col_" & j.ToString(), GetType(String))
-                            dc.Caption = grilla.Columns(j).HeaderText
-                            dt.Columns.Add(dc)
+                            Dim val As Object = grilla.Rows(i).Cells(j).Value
+                            dr(colIdx) = Utilitarios.FormatearValorParaPdfOTexto(val, grilla.Columns(j).HeaderText)
+                            colIdx += 1
                         End If
                     Next
-                    For i As Integer = 0 To grilla.RowCount - 1
-                        If grilla.Rows(i).IsNewRow Then Continue For
-                        Dim dr As DataRow = dt.NewRow()
-                        Dim colIdx As Integer = 0
-                        For j As Integer = 0 To grilla.ColumnCount - 1
-                            If grilla.Columns(j).Visible Then
-                                Dim val As Object = grilla.Rows(i).Cells(j).Value
-                                dr(colIdx) = Utilitarios.FormatearValorParaPdfOTexto(val, grilla.Columns(j).HeaderText)
-                                colIdx += 1
-                            End If
-                        Next
-                        dt.Rows.Add(dr)
-                    Next
-                    Using rpt As New InfOt()
-                        rpt.Titulo = "INFORME DE ÓRDENES DE TRABAJO (OT)"
-                        rpt.Subtitulo = "Periodo: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")
-                        rpt.Planta = planta
-                        rpt.SetDataSource(dt)
-                        rpt.ExportarPDF(rutaPdf)
-                    End Using
+                    dt.Rows.Add(dr)
+                Next
+                Dim subtitulo As String = "Período: " & fecha_inicio.ToString("dd-MM-yyyy") & " al " & fecha_fin.ToString("dd-MM-yyyy")
+                If ExportadorPdfCorporativo.ExportarDataTableInfOtAPdf(dt, rutaPdf, "INFORME DE ÓRDENES DE TRABAJO (OT)", subtitulo, planta) Then
                     If Not esSilencioso AndAlso MessageBox.Show("Archivo PDF guardado exitosamente en:" & Environment.NewLine & rutaPdf & Environment.NewLine & Environment.NewLine & "¿Desea abrir el documento PDF ahora?", "Exportación PDF Exitosa", MessageBoxButtons.YesNo, MessageBoxIcon.Information) = DialogResult.Yes Then
                         Utilitarios.AbrirDocumento(rutaPdf)
                     End If
-                End Using
-            Catch ex2 As Exception
-                RegistroErrores.MostrarYRegistrar(ex2, "Exportar Informe OT PDF")
-            End Try
-        Finally
-            Utilitarios.LiberarObjetoCom(worksheet)
-            Utilitarios.LiberarExcel(workbook, excelApp)
+                ElseIf Not esSilencioso Then
+                    MessageBox.Show("No fue posible generar el documento PDF del Informe OT.", "Exportar PDF", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                End If
+            End Using
+        Catch ex As Exception
+            If esSilencioso Then
+                RegistroErrores.RegistrarError(ex, "Exportar Informe OT PDF")
+            Else
+                RegistroErrores.MostrarYRegistrar(ex, "Exportar Informe OT PDF")
+            End If
         End Try
     End Sub
 
@@ -1464,6 +1526,10 @@ Public Class OT
         ByVal estado As String,
         ByVal nodoPadre As String)
         If owner Is Nothing OrElse grilla Is Nothing Then Exit Sub
+        If Not Usuario.AutorizarModulo(Usuario.PermisoResumenOt OrElse Usuario.PermisoInformes, tituloError, owner) Then
+            owner.Close()
+            Exit Sub
+        End If
         Dim otSvc As New OT()
         Dim formatoGrid As New FormatoGrillas()
         owner.KeyPreview = True

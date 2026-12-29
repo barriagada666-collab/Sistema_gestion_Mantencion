@@ -87,7 +87,7 @@ Public Class FrmAdminUsuarios
     Private Sub EstablecerModoNuevo()
         _modoEdicion = False
         txtRutUsuario.Enabled = True
-        txtClave.PlaceholderText = "Contraseña (máx. 10)"
+        txtClave.PlaceholderText = "Contraseña (máx. 128)"
         If chkVerClave IsNot Nothing Then chkVerClave.Checked = False
         txtClave.UseSystemPasswordChar = True
         btnIngUsuario.Enabled = True
@@ -214,7 +214,7 @@ Public Class FrmAdminUsuarios
             Dim permisos = RecolectarPermisosGrillas()
             Dim idPerfilStr As String = If(cmbPerfil1.SelectedValue IsNot Nothing, cmbPerfil1.SelectedValue.ToString(), String.Empty)
 
-            usuario.GuardarUsuarioCompleto(True, txtRutUsuario.Text.Trim(), idPerfilStr, txtNomUsuario.Text.Trim(), txtClave.Text.Trim(), opcActivoSi.Checked, permisos, principal.lblUsuario.Text, cod_resp, resp)
+            usuario.GuardarUsuarioCompleto(True, txtRutUsuario.Text.Trim(), idPerfilStr, txtNomUsuario.Text.Trim(), txtClave.Text.Trim(), opcActivoSi.Checked, permisos, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 MessageBox.Show(Me, resp, "Administración de Usuarios", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -250,7 +250,7 @@ Public Class FrmAdminUsuarios
             Dim nomEditado As String = txtNomUsuario.Text.Trim()
             Dim claveEditada As String = txtClave.Text.Trim()
 
-            usuario.GuardarUsuarioCompleto(False, rutEditado, idPerfilStr, nomEditado, claveEditada, opcActivoSi.Checked, permisos, principal.lblUsuario.Text, cod_resp, resp)
+            usuario.GuardarUsuarioCompleto(False, rutEditado, idPerfilStr, nomEditado, claveEditada, opcActivoSi.Checked, permisos, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
             If cod_resp = 1 Then
                 ' Si el usuario modificado corresponde a la sesión activa, refrescar permisos en caliente
@@ -284,7 +284,7 @@ Public Class FrmAdminUsuarios
                 Dim cod_resp As Integer = 0
                 Dim resp As String = ""
 
-                usuario.DelUsuario(rutSel, principal.lblUsuario.Text, cod_resp, resp)
+                usuario.DelUsuario(rutSel, Usuario.ObtenerSesionActualSegura(), cod_resp, resp)
 
                 If cod_resp = 1 Then
                     MessageBox.Show(Me, resp, "Administración de Usuarios", MessageBoxButtons.OK, MessageBoxIcon.Information)
@@ -630,7 +630,7 @@ Public Class FrmAdminUsuarios
                 Sub(s2, e2)
                     Dim cod As Integer = 0
                     Dim msg As String = String.Empty
-                    usuarioSvc.IngPerfil(txtNombrePerfil.Text, principal.lblUsuario.Text, cod, msg)
+                    usuarioSvc.IngPerfil(txtNombrePerfil.Text, Usuario.ObtenerSesionActualSegura(), cod, msg)
                     If cod = 1 Then
                         MessageBox.Show(dlg, msg, "Perfiles", MessageBoxButtons.OK, MessageBoxIcon.Information)
                         recargarLista()
@@ -643,7 +643,7 @@ Public Class FrmAdminUsuarios
                 Sub(s2, e2)
                     Dim cod As Integer = 0
                     Dim msg As String = String.Empty
-                    usuarioSvc.UpdPerfil(idSeleccionado, txtNombrePerfil.Text, principal.lblUsuario.Text, cod, msg)
+                    usuarioSvc.UpdPerfil(idSeleccionado, txtNombrePerfil.Text, Usuario.ObtenerSesionActualSegura(), cod, msg)
                     If cod = 1 Then
                         MessageBox.Show(dlg, msg, "Perfiles", MessageBoxButtons.OK, MessageBoxIcon.Information)
                         recargarLista()
@@ -660,7 +660,7 @@ Public Class FrmAdminUsuarios
                     End If
                     Dim cod As Integer = 0
                     Dim msg As String = String.Empty
-                    usuarioSvc.DelPerfil(idSeleccionado, principal.lblUsuario.Text, cod, msg)
+                    usuarioSvc.DelPerfil(idSeleccionado, Usuario.ObtenerSesionActualSegura(), cod, msg)
                     If cod = 1 Then
                         MessageBox.Show(dlg, msg, "Perfiles", MessageBoxButtons.OK, MessageBoxIcon.Information)
                         recargarLista()

@@ -371,7 +371,7 @@ Partial Class FrmAdminUsuarios
         '
         Me.txtClave.Font = New System.Drawing.Font("Calibri", 9.0!, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, CType(0, Byte))
         Me.txtClave.Location = New System.Drawing.Point(242, 37)
-        Me.txtClave.MaxLength = 10
+        Me.txtClave.MaxLength = 128
         Me.txtClave.Name = "txtClave"
         Me.txtClave.Size = New System.Drawing.Size(94, 22)
         Me.txtClave.TabIndex = 2
@@ -715,10 +715,10 @@ Partial Class FrmAdminUsuarios
         Me.AutoScaleDimensions = New System.Drawing.SizeF(96.0!, 96.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
         Me.BackColor = System.Drawing.Color.FromArgb(229, 235, 235)
-        Me.ClientSize = New System.Drawing.Size(1040, 680)
+        Me.ClientSize = New System.Drawing.Size(1060, 680)
         Me.ControlBox = False
         Me.Controls.Add(Me.tblPrincipal)
-        Me.MinimumSize = New System.Drawing.Size(900, 560)
+        Me.MinimumSize = New System.Drawing.Size(1056, 620)
         Me.Name = "FrmAdminUsuarios"
         Me.Text = "Administración de Usuarios"
         Me.WindowState = System.Windows.Forms.FormWindowState.Normal

@@ -5,7 +5,6 @@ Public Class FrmDatosTecnicosNodo
     Public nivel As Integer = 0
     Public form_limpio As Boolean = False
     Public DST_DATOS_TECNICOS_NODO As New DataSet
-    Public DST_NODOS As New DataSet
     Public filtro_datos_tecnicos As New DataView
     Private ReadOnly _colaEliminaciones As New List(Of Tuple(Of Integer, Integer))()
 
@@ -46,7 +45,6 @@ Public Class FrmDatosTecnicosNodo
                 cmbGrupoDatoTecnico.SelectedIndex = 0
             End If
             grpFiltroDatosTecnicos.Enabled = False
-            DST_NODOS = nodo.CRG_NODOS_DST()
             Utilitarios.AplicarTemaModerno(Me)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Carga Inicial)", True, Me)
@@ -82,6 +80,11 @@ Public Class FrmDatosTecnicosNodo
         nodo.BuscarYSeleccionarNodoArbol(arbol9, txtBuscarArbol, e, id_nodo_select, nodo_anterior, 2)
     End Sub
 
+    Private Sub txtBuscarArbol_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtBuscarArbol.TextChanged
+        Dim nodo As New Nodo
+        nodo.BuscarYSeleccionarNodoArbol(arbol9, txtBuscarArbol, Nothing, id_nodo_select, nodo_anterior, 2)
+    End Sub
+
     Private Sub btnGuardarDatos_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnGuardarDatos.Click
         If Not TienePermisoDatosTecnicosNodo() Then
             MessageBox.Show(Me, "No posee permisos para guardar datos técnicos.", "Acceso restringido", MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -108,72 +111,56 @@ Public Class FrmDatosTecnicosNodo
             Dim cont_ing As Integer = 0
             Dim cont_upd As Integer = 0
             Dim cont_del As Integer = 0
-            Dim ultimaRespError As String = String.Empty
-            Dim huboError As Boolean = False
+            Dim codResp As Integer = 0
+            Dim respLote As String = String.Empty
             Dim colValor As Integer = If(nivel >= 3, 4, If(nivel = 2, 5, 6))
-
-            Dim guardarFila As Action(Of String, String, String) =
-                Sub(idDt As String, idNd As String, valorDt As String)
-                    If String.IsNullOrEmpty(idDt) OrElse String.IsNullOrEmpty(idNd) Then Exit Sub
-                    Dim cod_resp As Integer = 0
-                    Dim resp As String = ""
-                    Dim existe As Integer = datos_tecnicos.BuscarIdDatoTecnicoNodo(idDt, idNd)
-                    If existe = 0 Then
-                        datos_tecnicos.IngDatoTecnicoNodo(idDt, idNd, valorDt, principal.lblUsuario.Text, cod_resp, resp)
-                        If cod_resp = 1 Then cont_ing += 1 Else huboError = True : ultimaRespError = resp
-                    Else
-                        datos_tecnicos.UpdDatoTecnicoNodo(idDt, idNd, valorDt, principal.lblUsuario.Text, cod_resp, resp)
-                        If cod_resp = 1 Then cont_upd += 1 Else huboError = True : ultimaRespError = resp
-                    End If
-                End Sub
+            Dim itemsGuardar As New List(Of DatosTecnicos.LoteDatoTecnicoNodoItem)()
 
             If DST_DATOS_TECNICOS_NODO IsNot Nothing AndAlso DST_DATOS_TECNICOS_NODO.Tables.Count > 0 Then
                 Dim dt As DataTable = DST_DATOS_TECNICOS_NODO.Tables(0)
                 For i As Integer = 0 To dt.Rows.Count - 1
                     Dim dr As DataRow = dt.Rows(i)
                     If dr.RowState = DataRowState.Deleted Then Continue For
-                    Dim idDt As String = If(IsDBNull(dr(0)), String.Empty, dr(0).ToString().Trim())
-                    Dim idNd As String = If(IsDBNull(dr(1)), String.Empty, dr(1).ToString().Trim())
-                    Dim valObj As Object = If(dt.Columns.Count > colValor, dr(colValor), Nothing)
-                    Dim valorDt As String = If(valObj Is Nothing OrElse IsDBNull(valObj), String.Empty, valObj.ToString().Trim())
-                    guardarFila(idDt, idNd, valorDt)
+                    Dim idDtInt As Integer = 0
+                    Dim idNdInt As Integer = 0
+                    If Integer.TryParse(If(IsDBNull(dr(0)), String.Empty, dr(0).ToString().Trim()), idDtInt) AndAlso
+                       Integer.TryParse(If(IsDBNull(dr(1)), String.Empty, dr(1).ToString().Trim()), idNdInt) AndAlso
+                       idDtInt > 0 AndAlso idNdInt > 0 Then
+                        Dim valObj As Object = If(dt.Columns.Count > colValor, dr(colValor), Nothing)
+                        Dim valorDt As String = If(valObj Is Nothing OrElse IsDBNull(valObj), String.Empty, valObj.ToString().Trim())
+                        itemsGuardar.Add(New DatosTecnicos.LoteDatoTecnicoNodoItem() With {.IdDatoTecnico = idDtInt, .IdNodo = idNdInt, .Valor = valorDt})
+                    End If
                 Next
             Else
                 With grillaDatosTecnicosNodo
                     For i As Integer = 0 To .RowCount - 1
                         Dim row = .Rows(i)
                         If row.IsNewRow Then Continue For
-                        Dim idDt As String = CeldaTextoSeguro(row.Cells(0))
-                        Dim idNd As String = CeldaTextoSeguro(row.Cells(1))
-                        Dim valorDt As String = If(.Columns.Count > colValor, CeldaTextoSeguro(row.Cells(colValor)), String.Empty)
-                        guardarFila(idDt, idNd, valorDt)
+                        Dim idDtInt As Integer = 0
+                        Dim idNdInt As Integer = 0
+                        If Integer.TryParse(CeldaTextoSeguro(row.Cells(0)), idDtInt) AndAlso
+                           Integer.TryParse(CeldaTextoSeguro(row.Cells(1)), idNdInt) AndAlso
+                           idDtInt > 0 AndAlso idNdInt > 0 Then
+                            Dim valorDt As String = If(.Columns.Count > colValor, CeldaTextoSeguro(row.Cells(colValor)), String.Empty)
+                            itemsGuardar.Add(New DatosTecnicos.LoteDatoTecnicoNodoItem() With {.IdDatoTecnico = idDtInt, .IdNodo = idNdInt, .Valor = valorDt})
+                        End If
                     Next
                 End With
             End If
 
-            If _colaEliminaciones.Count > 0 Then
-                For i As Integer = _colaEliminaciones.Count - 1 To 0 Step -1
-                    Dim item = _colaEliminaciones(i)
-                    Dim codDel As Integer = 0
-                    Dim respDel As String = ""
-                    datos_tecnicos.DelDatoTecnicoNodo(item.Item1.ToString(), item.Item2.ToString(), principal.lblUsuario.Text, codDel, respDel)
-                    If codDel = 1 Then
-                        cont_del += 1
-                        _colaEliminaciones.RemoveAt(i)
-                    Else
-                        huboError = True
-                        ultimaRespError = respDel
-                    End If
-                Next
+            If itemsGuardar.Count = 0 AndAlso _colaEliminaciones.Count = 0 Then
+                MessageBox.Show(Me, "No hay cambios para guardar en el nodo seleccionado.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Exit Sub
             End If
 
-            If Not huboError AndAlso (cont_ing + cont_upd + cont_del) > 0 Then
+            datos_tecnicos.GuardarLoteDatosTecnicosNodo(itemsGuardar, _colaEliminaciones, Usuario.ObtenerSesionActualSegura(), cont_ing, cont_upd, cont_del, codResp, respLote)
+
+            If codResp = 1 Then
+                _colaEliminaciones.Clear()
                 MessageBox.Show(Me, String.Format("Registros Ingresados: {0}{3}Registros Modificados: {1}{3}Registros Eliminados: {2}", cont_ing, cont_upd, cont_del, Environment.NewLine), "Confirmación", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 datos_tecnicos.LimpiarFrmDatosTecnicosNodo(Me)
-            ElseIf huboError AndAlso Not String.IsNullOrWhiteSpace(ultimaRespError) Then
-                MessageBox.Show(Me, ultimaRespError, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            ElseIf (cont_ing + cont_upd + cont_del) = 0 Then
-                MessageBox.Show(Me, "No hay cambios para guardar en el nodo seleccionado.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            ElseIf codResp <> -1 AndAlso Not String.IsNullOrWhiteSpace(respLote) Then
+                MessageBox.Show(Me, respLote, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Guardar Datos)", True, Me)
@@ -228,7 +215,7 @@ Public Class FrmDatosTecnicosNodo
             Exit Sub
         End If
         FrmBuscarDatosTecnicos.nombre_form = Me.Name
-        FrmBuscarDatosTecnicos.Show()
+        FrmBuscarDatosTecnicos.ShowDialog(Me)
     End Sub
 
     Private Sub btnEliminarDatoTecnico_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnEliminarDatoTecnico.Click
@@ -297,9 +284,26 @@ Public Class FrmDatosTecnicosNodo
         End If
         Dim informes As New Informes
         Try
-            informes.expInfDatosTecnicos(grillaDatosTecnicosNodo)
+            Dim equipoTxt As String = If(arbol9.SelectedNode IsNot Nothing, arbol9.SelectedNode.Text, String.Empty)
+            informes.expInfDatosTecnicos(grillaDatosTecnicosNodo, String.Empty, equipoTxt)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Exportar Excel)", True, Me)
+        End Try
+    End Sub
+
+    Private Sub btnExportarPdf_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnExportarPdf.Click
+        If grillaDatosTecnicosNodo.RowCount = 0 Then
+            MessageBox.Show(Me, "Debe buscar datos técnicos antes de exportar a PDF.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Exclamation)
+            Exit Sub
+        End If
+        Dim rutaPdf As String = Utilitarios.SolicitarRutaGuardadoPdf("Datos_Tecnicos")
+        If String.IsNullOrEmpty(rutaPdf) Then Exit Sub
+        Dim informes As New Informes
+        Try
+            Dim equipoTxt As String = If(arbol9.SelectedNode IsNot Nothing, arbol9.SelectedNode.Text, String.Empty)
+            informes.expInfDatosTecnicosPDF(grillaDatosTecnicosNodo, rutaPdf, equipoTxt)
+        Catch ex As Exception
+            RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Exportar PDF)", True, Me)
         End Try
     End Sub
 
@@ -317,9 +321,6 @@ Public Class FrmDatosTecnicosNodo
         End If
         If DST_DATOS_TECNICOS_NODO IsNot Nothing Then
             DST_DATOS_TECNICOS_NODO.Dispose()
-        End If
-        If DST_NODOS IsNot Nothing Then
-            DST_NODOS.Dispose()
         End If
     End Sub
 End Class

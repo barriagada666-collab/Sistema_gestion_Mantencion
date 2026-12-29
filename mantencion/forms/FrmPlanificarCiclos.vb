@@ -129,7 +129,7 @@ Public Class FrmPlanificarCiclos
                 End If
             Next
 
-            mant_preventiva.PlanificarCiclosCompleto(FrmMp.txtIdMant.Text, principal.lblUsuario.Text, listaCiclos, listaTareas, cod_resp, resp)
+            mant_preventiva.PlanificarCiclosCompleto(FrmMp.txtIdMant.Text, Usuario.ObtenerSesionActualSegura(), listaCiclos, listaTareas, cod_resp, resp)
 
             If cod_resp = 1 Then
                 MsgBox(If(String.IsNullOrWhiteSpace(resp), "Ciclos planificados correctamente.", resp), MsgBoxStyle.Information, "Validación")

@@ -75,7 +75,7 @@ Partial Class FrmCalendarioTurno
         Me.grpTurnosPersonal.Controls.Add(Me.txtPersonalTurno)
         Me.grpTurnosPersonal.Location = New System.Drawing.Point(12, 110)
         Me.grpTurnosPersonal.Name = "grpTurnosPersonal"
-        Me.grpTurnosPersonal.Size = New System.Drawing.Size(606, 88)
+        Me.grpTurnosPersonal.Size = New System.Drawing.Size(596, 88)
         Me.grpTurnosPersonal.TabIndex = 0
         '
         'Label4

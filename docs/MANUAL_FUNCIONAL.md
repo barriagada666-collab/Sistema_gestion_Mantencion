@@ -1,6 +1,6 @@
 # Manual Funcional del Usuario
 
-**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.3.6` · Windows 64 bits · `.NET 11`)
+**Sistema de Gestión Departamento Mantención** — Cambiaso Hnos. S.A.C. (`v2026.4.0` · Windows 64 bits · `.NET 11`)
 
 ---
 
@@ -13,11 +13,11 @@
    - **Informes:** Consultas de OT, resúmenes estadísticos, mantenciones preventivas (individual y varias máquinas) y Carta Gantt.
    - **Mantenedores:** Administración de activos/nodos, tareas por máquina, fichas técnicas, plantas, secciones, cargos, personal, turnos y usuarios.
    - **Control de Eventos:** Auditoría operativa con estadísticas y filtros.
-   - **Acerca de:** Muestra versión instalada (`v2026.3.6`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
+   - **Acerca de:** Muestra versión instalada (`v2026.4.0`), compilación `.NET 11`, modo de ejecución (instalado o portable), día y hora exacta de instalación y ruta de ejecución.
    - **Salir:** Permite cerrar sesión (cambiando de usuario) o salir de la aplicación (`Ctrl+Q`).
 3. **Barra Inferior de Estado:**
    - **Izquierda:** Usuario en sesión e indicador luminoso del estado de conexión al servidor.
-   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.3.6`); al hacer clic abre directamente la ventana **Acerca de**.
+   - **Esquina Inferior Derecha:** Versión activa (por ejemplo `v2026.4.0`); al hacer clic abre directamente la ventana **Acerca de**.
 
 ---
 
@@ -44,7 +44,14 @@
   - **Fecha Inicio:** un día antes de hoy (`Ayer`).
   - **Fecha Término:** día actual (`Hoy`).
 - Al presionar **Limpiar**, los filtros restablecen el mismo rango predeterminado `[Ayer .. Hoy]`.
-- **Exportación Integrada:** Cada informe dispone de exportación a **Excel** y **PDF horizontal completo** listo para impresión.
+- **Exportación Integrada:** Cada informe dispone de exportación nativa **`.xlsx` (`ClosedXML`)** y **PDF A4 estandarizado** listo para impresión sin requerir Microsoft Office.
+
+---
+
+## 8. Dashboard Ejecutivo KPI y Fusión Inteligente de Personal
+
+- **Dashboard Estadístico (`Informes → Resumen Orden de Trabajo`):** Dispone de **8 KPIs ejecutivos clicables**, filtros globales (`Planta`, `Sección`, `Máquina`, `Técnico`, `Estado`, `Tipo`), comparativa contra el período anterior, **6 gráficos vectoriales planos** y acceso **Drill-Down** (`FrmDrillDownDashboard`) hacia los registros originales con exportación `.xlsx`/PDF.
+- **Fusión Inteligente de Personal (`Mantenedores → Personal → Fusionar Personal`):** Requiere permiso administrativo y permite consolidar múltiples registros de personal duplicados sobre un registro principal conservando historial OT, equivalencias y reversión por lote.
 
 ---
 
