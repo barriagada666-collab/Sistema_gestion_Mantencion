@@ -380,18 +380,14 @@ Public Class Utilitarios
     End Sub
 
     ''' <summary>
-    ''' Configura un TreeView con estilos visuales modernos acordes a la paleta corporativa:
-    ''' doble búfer, selección persistente sin atenuación y renderizado nativo 100% perfecto
-    ''' para casillas de verificación (CheckBoxes), sangría y espacios.
+    ''' Configura un TreeView con la jerarquía ejecutiva moderna (Opción 1 sin badges):
+    ''' tamaños y colores progresivos según nivel jerárquico, espaciado cómodo (26 px),
+    ''' renderizado GDI+ con doble búfer nativo, sin líneas punteadas heredadas y colores
+    ''' diferenciados de selección, check activo, hover y coincidencia de búsqueda.
     ''' </summary>
     Public Shared Sub ConfigurarTreeViewModerno(ByVal tv As TreeView)
-        If tv Is Nothing Then Exit Sub
-        HabilitarDobleBuffer(tv)
-        tv.HideSelection = False
-        tv.DrawMode = TreeViewDrawMode.Normal
-        tv.BackColor = Color.White
-        tv.ForeColor = ColorTextoPrincipal
-        tv.LineColor = ColorSecundario
+        If tv Is Nothing OrElse tv.IsDisposed Then Exit Sub
+        TreeViewModernoRenderer.Configurar(tv)
         RemoveHandler tv.BeforeExpand, AddressOf Nodo.AlExpandirNodoDiferido
         AddHandler tv.BeforeExpand, AddressOf Nodo.AlExpandirNodoDiferido
     End Sub
@@ -1041,7 +1037,6 @@ Public Class Utilitarios
 
             ElseIf TypeOf ctrl Is TreeView Then
                 Dim tv As TreeView = DirectCast(ctrl, TreeView)
-                UnificarFuenteCorporativa(tv)
                 ConfigurarTreeViewModerno(tv)
 
             ElseIf TypeOf ctrl Is MenuStrip Then

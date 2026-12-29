@@ -282,5 +282,82 @@ namespace mantencion.Tests
                 }
             });
         }
+
+        [Fact]
+        public void TreeViewModerno_Op1SinBadge_HitTestAlignmentAndHierarchyRender()
+        {
+            TestHelpers.RunInSta(() =>
+            {
+                using var frm = new Form { Size = new Size(260, 420), StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                var tvChk = new TreeView { CheckBoxes = true, Dock = DockStyle.Left, Width = 220 };
+                frm.Controls.Add(tvChk);
+
+                var r0 = new TreeNode("Cambiaso Hnos. S.A.C.") { Name = "1" };
+                var r1a = new TreeNode("CASA MATRIZ") { Name = "2094" };
+                var r1b = new TreeNode("PLANTA PE") { Name = "2" };
+                var r2 = new TreeNode("SELLADO") { Name = "6" };
+                var r3 = new TreeNode("AMUTEC 6 (132)") { Name = "2855" };
+                var r4 = new TreeNode("MORDAZA SELLADO") { Name = "4102" };
+                r3.Nodes.Add(r4);
+                r2.Nodes.Add(r3);
+                r1b.Nodes.Add(r2);
+                r0.Nodes.Add(r1a);
+                r0.Nodes.Add(r1b);
+                tvChk.Nodes.Add(r0);
+
+                mantencion.Utilitarios.AplicarTemaModerno(frm);
+                frm.Show();
+                r0.Expand();
+                r1b.Expand();
+                r2.Expand();
+                r3.Expand();
+                r1b.Checked = true;
+                r2.Checked = true;
+                tvChk.SelectedNode = r3;
+                Application.DoEvents();
+
+                Assert.Equal(TreeViewDrawMode.OwnerDrawAll, tvChk.DrawMode);
+                Assert.False(tvChk.ShowLines);
+                Assert.Equal(26, tvChk.ItemHeight);
+                Assert.Equal(15, tvChk.Indent);
+
+                // Validar que chevron y checkbox dibujados coincidan exactamente con el HitTest nativo de WinForms
+                var geomR1b = mantencion.TreeViewModernoRenderer.ObtenerGeometriaNodo(tvChk, r1b);
+                var htChev = tvChk.HitTest(geomR1b.ChevRect.X + geomR1b.ChevRect.Width / 2, geomR1b.ChevRect.Y + geomR1b.ChevRect.Height / 2);
+                var htChk = tvChk.HitTest(geomR1b.ChkRect.X + geomR1b.ChkRect.Width / 2, geomR1b.ChkRect.Y + geomR1b.ChkRect.Height / 2);
+                Assert.Equal(TreeViewHitTestLocations.PlusMinus, htChev.Location);
+                Assert.Equal(TreeViewHitTestLocations.StateImage, htChk.Location);
+
+                // También validar sin CheckBoxes (arbol3/arbol1/arbol4/arbol6/arbol9)
+                using var frmNoChk = new Form { Size = new Size(260, 260), StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                var tvNoChk = new TreeView { CheckBoxes = false, Dock = DockStyle.Left, Width = 220 };
+                frmNoChk.Controls.Add(tvNoChk);
+                var rn0 = new TreeNode("Cambiaso Hnos. S.A.C.");
+                var rn1 = new TreeNode("PLANTA PE");
+                rn0.Nodes.Add(rn1);
+                tvNoChk.Nodes.Add(rn0);
+                mantencion.Utilitarios.AplicarTemaModerno(frmNoChk);
+                frmNoChk.Show();
+                rn0.Expand();
+                Application.DoEvents();
+                var geomRn0 = mantencion.TreeViewModernoRenderer.ObtenerGeometriaNodo(tvNoChk, rn0);
+                var htChevNoChk = tvNoChk.HitTest(geomRn0.ChevRect.X + geomRn0.ChevRect.Width / 2, geomRn0.ChevRect.Y + geomRn0.ChevRect.Height / 2);
+                Assert.Equal(TreeViewHitTestLocations.PlusMinus, htChevNoChk.Location);
+
+                // Renderizado real a PNG temporal y validación cromática de Selección (#025E87) y Check (#E3F5F8)
+                using var bmp = new Bitmap(tvChk.Width, tvChk.Height);
+                tvChk.DrawToBitmap(bmp, new Rectangle(0, 0, tvChk.Width, tvChk.Height));
+                var geomSel = mantencion.TreeViewModernoRenderer.ObtenerGeometriaNodo(tvChk, r3);
+                Color selBgSample = bmp.GetPixel(geomSel.PillRect.Right - 10, geomSel.PillRect.Y + 5);
+                Assert.Equal(mantencion.Utilitarios.ColorPrimario.ToArgb(), selBgSample.ToArgb());
+                Color chkBgSample = bmp.GetPixel(geomR1b.PillRect.Right - 10, geomR1b.PillRect.Y + 5);
+                Assert.Equal(Color.FromArgb(227, 245, 248).ToArgb(), chkBgSample.ToArgb());
+
+                string previewPath = Path.Combine(Path.GetTempPath(), "tree_op1_sin_badge_preview.png");
+                bmp.Save(previewPath, System.Drawing.Imaging.ImageFormat.Png);
+                frmNoChk.Close();
+                frm.Close();
+            });
+        }
     }
 }
