@@ -174,9 +174,7 @@ namespace mantencion.Tests
                         (() => new mantencion.FrmCalendarioTurno(), "fecha_desde", "fecha_hasta", expectedStart)
                     })
                     {
-                        using Form f = spec.ctor();
-                        f.StartPosition = FormStartPosition.Manual;
-                        f.Location = new Point(-4000, -4000);
+                        using Form f = TestHelpers.PrepareOffscreen(spec.ctor());
                         f.Show();
                         Application.DoEvents();
                         var d1 = (DateTimePicker)f.Controls.Find(spec.startName, true)[0];
@@ -187,10 +185,8 @@ namespace mantencion.Tests
                     }
 
                     // Lazy TreeView <500 nodes + AMUTEC search
-                    using (var fOt = new mantencion.FrmInfOT())
+                    using (var fOt = TestHelpers.PrepareOffscreen(new mantencion.FrmInfOT()))
                     {
-                        fOt.StartPosition = FormStartPosition.Manual;
-                        fOt.Location = new Point(-4000, -4000);
                         fOt.Show();
                         Application.DoEvents();
                         var tv = (TreeView)fOt.Controls.Find("arbol5", true)[0];
@@ -227,8 +223,7 @@ namespace mantencion.Tests
                     mantencion.Usuario.PermisoModificarOt = false;
                     mantencion.Usuario.PermisoEliminarOt = false;
 
-                    pMdi.StartPosition = FormStartPosition.Manual;
-                    pMdi.Location = new Point(-4000, -4000);
+                    TestHelpers.PrepareOffscreen(pMdi, new Size(1280, 760));
                     pMdi.Show();
                     pMdi.AbrirAmbienteMdi(infOt);
                     Application.DoEvents();
@@ -267,8 +262,7 @@ namespace mantencion.Tests
                         (new mantencion.FrmDetalleOtTurno(), "grillaOtDetalleTurno")
                     })
                     {
-                        spec.frm.StartPosition = FormStartPosition.Manual;
-                        spec.frm.Location = new Point(-4000, -4000);
+                        TestHelpers.PrepareOffscreen(spec.frm);
                         spec.frm.Show();
                         Application.DoEvents();
                         var gDet = (DataGridView)spec.frm.Controls.Find(spec.gridName, true)[0];
@@ -291,6 +285,202 @@ namespace mantencion.Tests
                     TestHelpers.SetMemoryConnString(TestHelpers.DebugConn);
 
                     // 5. Verify +0 bytes added to error log
+                    long logAfter = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
+                    Assert.Equal(logBefore, logAfter);
+                }
+                finally
+                {
+                    mantencion.Usuario.LimpiarSesion();
+                    TestHelpers.SetMemoryConnString(prevConn);
+                }
+            });
+        }
+
+        [Fact]
+        public void All42Forms_RealShowMdiAndStandalone_HaveZeroOverflowAndZeroOverlaps()
+        {
+            string prevConn = TestHelpers.GetCachedConnString();
+            string logPath = mantencion.RegistroErrores.ObtenerRutaLogActual();
+            long logBefore = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
+
+            TestHelpers.RunInSta(() =>
+            {
+                try
+                {
+                    TestHelpers.SetMemoryConnString(TestHelpers.DebugConn);
+                    mantencion.Usuario.LimpiarSesion();
+                    mantencion.Usuario.UsuarioAutenticado = true;
+                    mantencion.Usuario.EsAdministrador = true;
+                    mantencion.Usuario.NombreUsuarioActual = "QA_UI";
+                    mantencion.Usuario.RutUsuarioActual = "1";
+                    mantencion.Usuario.PermisoIngresarOt = true;
+                    mantencion.Usuario.PermisoModificarOt = true;
+                    mantencion.Usuario.PermisoGuardarOt = true;
+                    mantencion.Usuario.PermisoEliminarOt = true;
+                    mantencion.Usuario.PermisoAnularOt = true;
+                    mantencion.Usuario.PermisoIngMp = true;
+                    mantencion.Usuario.PermisoGuardarMp = true;
+                    mantencion.Usuario.PermisoEliminarCicloMp = true;
+                    mantencion.Usuario.PermisoEliminarMp = true;
+                    mantencion.Usuario.PermisoCambiarTareasMp = true;
+                    mantencion.Usuario.PermisoCambiarIdModTareas = true;
+                    mantencion.Usuario.PermisoAdminUsuarios = true;
+                    mantencion.Usuario.PermisoInformes = true;
+                    mantencion.Usuario.PermisoNodos = true;
+                    mantencion.Usuario.PermisoPersonal = true;
+                    mantencion.Usuario.PermisoItems = true;
+                    mantencion.Usuario.PermisoTareasMaquinas = true;
+                    mantencion.Usuario.PermisoResumenOt = true;
+                    mantencion.Usuario.PermisoAuditoria = true;
+                    mantencion.Usuario.PermisoFusionPersonal = true;
+
+                    var asm = typeof(mantencion.principal).Assembly;
+                    var formTypes = asm.GetTypes()
+                        .Where(t => typeof(Form).IsAssignableFrom(t) && !t.IsAbstract)
+                        .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+
+                    Assert.Equal(42, formTypes.Count);
+
+                    string[] mdiFormNames = {
+                        "frm_OT", "FrmPersonal", "FrmPlantas", "FrmSeccion", "FrmMp",
+                        "FrmAdminUsuarios", "FrmInfOT", "FrmAdminTareasNodo", "FrmResumenes",
+                        "FrmInfMantPrev", "FrmInfMantPrevCiclosMaq", "FrmAdminAuditoria",
+                        "FrmCargo", "FrmCalendarioTurno", "FrmAdminNodos", "FrmDatosTecnicos",
+                        "FrmDatosTecnicosNodo", "FrmFusionPersonal"
+                    };
+                    var mdiSet = new HashSet<string>(mdiFormNames, StringComparer.OrdinalIgnoreCase);
+
+                    string[] microIconButtons = {
+                        "btnGestionPerfiles", "btnAgrDatosTecnicos", "btnEliminarDatoTecnico",
+                        "btnAgrFila", "btnDelFila", "btn_agr_tareas", "btn_Limpiar_tabla",
+                        "btn_buscar_personal_mp", "btnAgrfilaOt", "btnDelFilaOt", "btn_buscar_per"
+                    };
+                    var microSet = new HashSet<string>(microIconButtons, StringComparer.OrdinalIgnoreCase);
+
+                    using var mdi = TestHelpers.PrepareOffscreen(new mantencion.principal(), new Size(1280, 760));
+                    mdi.Show();
+                    Application.DoEvents();
+
+                    int totalButtons = 0;
+                    var issues = new List<string>();
+
+                    void InspectRecursive(Control c, string formTag, bool countBtns)
+                    {
+                        if (!(c is TableLayoutPanel) && !(c is TabControl))
+                        {
+                            var children = c.Controls.Cast<Control>().Where(x => x.Visible && !(x is SplitterPanel)).ToList();
+                            bool parentScroll = (c is ScrollableControl sc) && sc.AutoScroll;
+
+                            for (int i = 0; i < children.Count; i++)
+                            {
+                                Control a = children[i];
+                                Rectangle ra = a.Bounds;
+
+                                if (!parentScroll && c.ClientSize.Width > 0 && c.ClientSize.Height > 0)
+                                {
+                                    if (ra.Left < 0 || ra.Top < 0 || ra.Right > c.ClientSize.Width + 1 || ra.Bottom > c.ClientSize.Height + 1)
+                                        issues.Add($"{formTag}.{c.Name} OVERFLOW -> {a.Name} ({a.GetType().Name}) bounds={ra} client={c.ClientSize}");
+                                }
+
+                                if (a is Button btn)
+                                {
+                                    if (countBtns) totalButtons++;
+                                    string txt = btn.Text ?? "";
+                                    Size pref = btn.GetPreferredSize(Size.Empty);
+                                    bool hasImg = btn.Image != null;
+                                    bool clipW = !string.IsNullOrWhiteSpace(txt) && btn.Width < pref.Width;
+                                    bool clipH = !string.IsNullOrWhiteSpace(txt) && btn.Height < pref.Height;
+                                    bool noIcon = txt.Trim().Length > 3 && !hasImg;
+                                    bool leadTrail = txt != txt.Trim();
+                                    bool missingText = string.IsNullOrWhiteSpace(txt) && !microSet.Contains(btn.Name);
+                                    if (clipW || clipH || noIcon || leadTrail || missingText)
+                                        issues.Add($"{formTag}.{btn.Name} ('{txt}'): {btn.Width}x{btn.Height} vs pref {pref.Width}x{pref.Height} img={hasImg} clipW={clipW} clipH={clipH} noIcon={noIcon} spaces={leadTrail} missingText={missingText}");
+                                }
+                                else if (a is CheckBox chk && !chk.AutoSize && chk.Width < chk.PreferredSize.Width)
+                                {
+                                    issues.Add($"{formTag}.{c.Name} CLIP_CHK -> {chk.Name} ('{chk.Text}') sz={chk.Size} pref={chk.PreferredSize}");
+                                }
+                                else if (a is Label lbl && !lbl.AutoSize && !lbl.Name.StartsWith("lblImpacto") && !lbl.Name.StartsWith("lblPeriodo") && !lbl.Name.StartsWith("lblConexion") && !lbl.Name.StartsWith("lblConteo") && lbl.Height < 25)
+                                {
+                                    Size pLbl = lbl.GetPreferredSize(new Size(int.MaxValue, lbl.Height));
+                                    if (lbl.Width + 2 < pLbl.Width)
+                                        issues.Add($"{formTag}.{c.Name} CLIP_LBL -> {lbl.Name} ('{lbl.Text}') sz={lbl.Size} pref={pLbl}");
+                                }
+
+                                for (int j = i + 1; j < children.Count; j++)
+                                {
+                                    Control b = children[j];
+                                    Rectangle inter = Rectangle.Intersect(ra, b.Bounds);
+                                    if (inter.Width > 1 && inter.Height > 1)
+                                    {
+                                        bool minorLabelTolerance = ((a is Label || b is Label) && inter.Height <= 4 && !(a is Button) && !(b is Button));
+                                        if (!minorLabelTolerance)
+                                            issues.Add($"{formTag}.{c.Name} OVERLAP {a.Name}({a.GetType().Name} {ra}) <-> {b.Name}({b.GetType().Name} {b.Bounds}) inter={inter}");
+                                    }
+                                }
+                            }
+                        }
+
+                        foreach (Control child in c.Controls)
+                        {
+                            if (child.Visible || child is TabPage)
+                                InspectRecursive(child, formTag, countBtns);
+                        }
+                    }
+
+                    foreach (Type ft in formTypes)
+                    {
+                        if (ft.Name == "principal" || ft.Name == "Inicio") continue;
+                        ConstructorInfo ctor = ft.GetConstructor(Type.EmptyTypes);
+                        if (ctor == null) continue;
+                        bool isMdi = mdiSet.Contains(ft.Name);
+
+                        foreach (bool standaloneMode in (isMdi ? new[] { false, true } : new[] { false }))
+                        {
+                            using var frm = (Form)ctor.Invoke(null);
+                            if (isMdi && !standaloneMode)
+                            {
+                                frm.MdiParent = mdi;
+                                frm.WindowState = FormWindowState.Normal;
+                                frm.StartPosition = FormStartPosition.Manual;
+                                frm.Location = new Point(0, 0);
+                            }
+                            else
+                            {
+                                TestHelpers.PrepareOffscreen(frm);
+                            }
+
+                            frm.Show();
+                            Application.DoEvents();
+
+                            if (ft.Name == "FrmInfMantPrev")
+                            {
+                                var rb = frm.Controls.Find("opcfiltroTareas", true).FirstOrDefault() as RadioButton;
+                                if (rb != null) { rb.Checked = true; Application.DoEvents(); }
+                                var rb2 = frm.Controls.Find("opcFechas", true).FirstOrDefault() as RadioButton;
+                                if (rb2 != null) { rb2.Checked = true; Application.DoEvents(); }
+                            }
+
+                            foreach (TabControl tc in TestHelpers.AllControls(frm).OfType<TabControl>())
+                            {
+                                for (int t = 0; t < tc.TabPages.Count; t++)
+                                {
+                                    tc.SelectedIndex = t;
+                                    Application.DoEvents();
+                                }
+                                if (tc.TabPages.Count > 0) tc.SelectedIndex = 0;
+                            }
+
+                            InspectRecursive(frm, standaloneMode ? $"{ft.Name}[1020]" : ft.Name, !standaloneMode);
+                            frm.Close();
+                        }
+                    }
+
+                    mdi.Close();
+                    Assert.True(totalButtons >= 165, $"Expected >=165 visible/layout buttons, got {totalButtons}");
+                    Assert.True(issues.Count == 0, "UI runtime issues:\n" + string.Join("\n", issues));
+
                     long logAfter = File.Exists(logPath) ? new FileInfo(logPath).Length : 0;
                     Assert.Equal(logBefore, logAfter);
                 }

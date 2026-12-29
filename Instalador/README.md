@@ -4,9 +4,9 @@ Distribuciones oficiales para **Windows 10 / 11 (64 bits)**:
 
 | Archivo | Modalidad | Formato | Tamaño | SHA-256 Oficial |
 | :--- | :--- | :---: | :---: | :--- |
-| `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | **Instalador Windows Zero-Dependency (Inno Setup 7)** | `.exe` | `45.42 MB` | `00ECD8AE853D1396C88A94AB0DEFFB11FAA504A91BB2688310B807167BEFC624` |
-| `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | **Paquete Portable Zero-Dependency** | `.zip` | `61.17 MB` | `D0D9B3E4848539FFE34909D7C92EE8DF8785EB0616D2429B34C33B48F234E3AE` |
-| `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | **Compilación Debug con símbolos `.pdb` (Diagnóstico)** | `.zip` | `39 MB` | `6DD58AEC071E61A5B3171E3C1C8903AA11B8E2359936CBC28FA82CAA367C07C8` |
+| `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | **Instalador Windows Zero-Dependency (Inno Setup 7)** | `.exe` | `45.42 MB` | `727CC875526C8BF592739ACBA47F5114A3B6FB8944176B475B468F3CBC9282CB` |
+| `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | **Paquete Portable Zero-Dependency** | `.zip` | `61.18 MB` | `22E771584CD44999791F7C436639AC2CBC945DE3CBCCCF1229FF686F3F995023` |
+| `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | **Compilación Debug con símbolos `.pdb` (Diagnóstico)** | `.zip` | `39.01 MB` | `38D559496EA25B20EC24C7C2F3F5237D8E8AAF517DC96647733EC8F899C78D52` |
 
 ## 🚀 Uso Rápido (Windows 64 bits)
 - **Instalador Setup Zero-Dependency (`.exe`):** Ejecute `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` (soporta `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` y registra versión + fecha/hora exacta de instalación en **Acerca de**). Incluye `Configurar Servidor SQL.exe`, runtime `.NET 11` embebido y motor `.xlsx`/PDF nativo sin requerir Microsoft Office.

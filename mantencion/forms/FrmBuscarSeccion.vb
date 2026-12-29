@@ -6,10 +6,15 @@ Public Class FrmBuscarSeccion
         InitializeComponent()
         Me.MinimumSize = New Size(560, 400)
         Me.ClientSize = New Size(580, 420)
-        Dim pnlFiltro As New Panel() With {.Dock = DockStyle.Top, .Height = 40, .Padding = New Padding(10, 8, 10, 6)}
+        Dim pnlFiltro As New Panel() With {.Dock = DockStyle.Top, .Height = 42, .Width = Me.ClientSize.Width, .Padding = New Padding(10, 8, 10, 6)}
         Dim lbl As New Label() With {.Text = "Filtrar:", .AutoSize = True, .Location = New Point(12, 12)}
-        _txtFiltro = New TextBox() With {.Name = "txtFiltroBuscarSeccion", .Location = New Point(64, 9), .Width = 496, .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right, .PlaceholderText = "Código, sección o planta..."}
+        _txtFiltro = New TextBox() With {.Name = "txtFiltroBuscarSeccion", .Location = New Point(64, 9), .Width = Math.Max(160, Me.ClientSize.Width - 78), .PlaceholderText = "Código, sección o planta..."}
         AddHandler _txtFiltro.TextChanged, Sub() AplicarFiltro()
+        AddHandler pnlFiltro.SizeChanged, Sub()
+                                              If _txtFiltro IsNot Nothing AndAlso Not _txtFiltro.IsDisposed Then
+                                                  _txtFiltro.Width = Math.Max(160, pnlFiltro.ClientSize.Width - _txtFiltro.Left - 14)
+                                              End If
+                                          End Sub
         pnlFiltro.Controls.AddRange(New Control() {lbl, _txtFiltro})
         grilla_buscar_seccion.Dock = DockStyle.Fill
         grilla_buscar_seccion.ReadOnly = True

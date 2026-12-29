@@ -62,7 +62,7 @@ namespace mantencion.Tests
                         dt.Rows.Add("450300", "EXTRUSION", "E-327", "03-12-2026 00:15", "03-12-2026 01:30", 1.25, "SI", "Falla sensor temperatura =CMD()", "Eléctrica", "JVILCHES", "BBOUSEK", "JVILCHES", "RJAMETT", "", "");
 
                         using var dgv = new DataGridView { DataSource = dt };
-                        using var fTmp = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                        using var fTmp = TestHelpers.PrepareOffscreen(new Form());
                         fTmp.Controls.Add(dgv);
                         fTmp.Show();
                         Application.DoEvents();
@@ -168,7 +168,7 @@ namespace mantencion.Tests
                     foreach (DataColumn dc in dtCiclo.Columns)
                         dgvCiclo.Columns.Add(dc.ColumnName, dc.ColumnName);
                     dgvCiclo.Rows.Add(false, 10, "SELLADO", "AMUTEC 6", "Revisión completa", "14-12-2026 09:00", "14-12-2026 11:00", 2.0, 1351, "Terminado", "Mecánica", "01-12-2026");
-                    using var fCiclo = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                    using var fCiclo = TestHelpers.PrepareOffscreen(new Form());
                     fCiclo.Controls.Add(dgvCiclo);
                     fCiclo.Show();
                     Application.DoEvents();
@@ -209,7 +209,7 @@ namespace mantencion.Tests
                     using (var gPer = new DataGridView())
                     using (var gTarP = new DataGridView())
                     using (var gIns = new DataGridView())
-                    using (var fMpWrap = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) })
+                    using (var fMpWrap = TestHelpers.PrepareOffscreen(new Form()))
                     {
                         gMp.Columns.Add("ID MP", "ID MP");
                         gMp.Columns.Add("Frec", "Frec");
@@ -279,7 +279,7 @@ namespace mantencion.Tests
 
                     // 4. Datos Técnicos & Auditoría XLSX + PDF
                     using var gDt = new DataGridView();
-                    using var fDt = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                    using var fDt = TestHelpers.PrepareOffscreen(new Form());
                     gDt.Columns.Add("Dato Técnico", "Dato Técnico");
                     gDt.Columns.Add("Valor", "Valor");
                     gDt.Rows.Add("Potencia Motor", "45 kW");
@@ -301,7 +301,7 @@ namespace mantencion.Tests
                     temps.Add(audXlsx);
                     temps.Add(audPdf);
                     using (var gAud = new DataGridView())
-                    using (var fAud = new Form { StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) })
+                    using (var fAud = TestHelpers.PrepareOffscreen(new Form()))
                     {
                         gAud.Columns.Add("Id", "Id");
                         gAud.Columns.Add("Operación", "Operación");

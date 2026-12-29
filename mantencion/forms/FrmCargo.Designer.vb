@@ -49,9 +49,9 @@ Partial Class FrmCargo
         Me.GroupBox1.Controls.Add(Me.txtDescCargo)
         Me.GroupBox1.Controls.Add(Me.Label1)
         Me.GroupBox1.Controls.Add(Me.txtCodCargo)
-        Me.GroupBox1.Location = New System.Drawing.Point(13, 23)
+        Me.GroupBox1.Location = New System.Drawing.Point(13, 12)
         Me.GroupBox1.Name = "GroupBox1"
-        Me.GroupBox1.Size = New System.Drawing.Size(458, 92)
+        Me.GroupBox1.Size = New System.Drawing.Size(470, 84)
         Me.GroupBox1.TabIndex = 0
         Me.GroupBox1.TabStop = False
         Me.GroupBox1.Text = "Información Cargo"
@@ -97,9 +97,10 @@ Partial Class FrmCargo
         Me.btn_buscar_cargo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btn_buscar_cargo.Location = New System.Drawing.Point(350, 34)
         Me.btn_buscar_cargo.Name = "btn_buscar_cargo"
-        Me.btn_buscar_cargo.Size = New System.Drawing.Size(92, 26)
+        Me.btn_buscar_cargo.Size = New System.Drawing.Size(96, 30)
         Me.btn_buscar_cargo.TabIndex = 4
         Me.btn_buscar_cargo.Text = "Buscar"
+        Me.btn_buscar_cargo.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_buscar_cargo.UseVisualStyleBackColor = True
         '
         'GroupBox2
@@ -108,9 +109,9 @@ Partial Class FrmCargo
         Me.GroupBox2.Controls.Add(Me.btn_limpiar)
         Me.GroupBox2.Controls.Add(Me.btn_eliminar_cargo)
         Me.GroupBox2.Controls.Add(Me.btn_guardar_cargo)
-        Me.GroupBox2.Location = New System.Drawing.Point(313, 147)
+        Me.GroupBox2.Location = New System.Drawing.Point(13, 104)
         Me.GroupBox2.Name = "GroupBox2"
-        Me.GroupBox2.Size = New System.Drawing.Size(158, 63)
+        Me.GroupBox2.Size = New System.Drawing.Size(420, 62)
         Me.GroupBox2.TabIndex = 1
         Me.GroupBox2.TabStop = False
         Me.GroupBox2.Text = "Operaciones"
@@ -118,37 +119,49 @@ Partial Class FrmCargo
         'btn_guardar_cargo
         '
         Me.btn_guardar_cargo.Image = Global.mantencion.My.Resources.Resources.guardar
-        Me.btn_guardar_cargo.Location = New System.Drawing.Point(9, 28)
+        Me.btn_guardar_cargo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btn_guardar_cargo.Location = New System.Drawing.Point(10, 22)
         Me.btn_guardar_cargo.Name = "btn_guardar_cargo"
-        Me.btn_guardar_cargo.Size = New System.Drawing.Size(29, 29)
+        Me.btn_guardar_cargo.Size = New System.Drawing.Size(96, 30)
         Me.btn_guardar_cargo.TabIndex = 0
+        Me.btn_guardar_cargo.Text = "Guardar"
+        Me.btn_guardar_cargo.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_guardar_cargo.UseVisualStyleBackColor = True
         '
         'btn_eliminar_cargo
         '
         Me.btn_eliminar_cargo.Image = Global.mantencion.My.Resources.Resources.eliminar
-        Me.btn_eliminar_cargo.Location = New System.Drawing.Point(44, 28)
+        Me.btn_eliminar_cargo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btn_eliminar_cargo.Location = New System.Drawing.Point(114, 22)
         Me.btn_eliminar_cargo.Name = "btn_eliminar_cargo"
-        Me.btn_eliminar_cargo.Size = New System.Drawing.Size(29, 29)
+        Me.btn_eliminar_cargo.Size = New System.Drawing.Size(98, 30)
         Me.btn_eliminar_cargo.TabIndex = 1
+        Me.btn_eliminar_cargo.Text = "Eliminar"
+        Me.btn_eliminar_cargo.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_eliminar_cargo.UseVisualStyleBackColor = True
         '
         'btn_limpiar
         '
         Me.btn_limpiar.Image = Global.mantencion.My.Resources.Resources.clear
-        Me.btn_limpiar.Location = New System.Drawing.Point(80, 28)
+        Me.btn_limpiar.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btn_limpiar.Location = New System.Drawing.Point(220, 22)
         Me.btn_limpiar.Name = "btn_limpiar"
-        Me.btn_limpiar.Size = New System.Drawing.Size(29, 29)
+        Me.btn_limpiar.Size = New System.Drawing.Size(96, 30)
         Me.btn_limpiar.TabIndex = 2
+        Me.btn_limpiar.Text = "Limpiar"
+        Me.btn_limpiar.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_limpiar.UseVisualStyleBackColor = True
         '
         'btn_salir
         '
         Me.btn_salir.Image = Global.mantencion.My.Resources.Resources.salir
-        Me.btn_salir.Location = New System.Drawing.Point(115, 28)
+        Me.btn_salir.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btn_salir.Location = New System.Drawing.Point(324, 22)
         Me.btn_salir.Name = "btn_salir"
-        Me.btn_salir.Size = New System.Drawing.Size(29, 29)
+        Me.btn_salir.Size = New System.Drawing.Size(84, 30)
         Me.btn_salir.TabIndex = 3
+        Me.btn_salir.Text = "Salir"
+        Me.btn_salir.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_salir.UseVisualStyleBackColor = True
         '
         'grillaCargos

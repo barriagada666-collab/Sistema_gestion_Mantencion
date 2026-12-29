@@ -39,12 +39,53 @@ Public Class FrmAdminUsuarios
                 AplicarPlantillaPerfilActual()
             End If
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutUsuarios()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Cargar Administración de Usuarios", True, Me)
         Finally
             _cargando = False
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub AjustarLayoutUsuarios()
+        If chkVerClave IsNot Nothing AndAlso lblPass IsNot Nothing AndAlso txtClave IsNot Nothing Then
+            chkVerClave.Left = Math.Max(lblPass.Right + 8, txtClave.Right - chkVerClave.Width)
+            txtClave.Width = Math.Max(txtClave.Width, chkVerClave.Right - txtClave.Left)
+            Dim xPerfil As Integer = txtClave.Right + 10
+            lblPerfil.Left = xPerfil
+            cmbPerfil1.Left = xPerfil
+            btnGestionPerfiles.Left = cmbPerfil1.Right + 4
+            btnGestionPerfiles.Top = cmbPerfil1.Top + ((cmbPerfil1.Height - 26) \ 2)
+            UiLayoutHelper.ConfigurarMicroBotonIcono(btnGestionPerfiles, 30, 26, My.Resources.Resources.operations)
+            grpActivo.Left = Math.Max(grpActivo.Left, btnGestionPerfiles.Right + 10)
+            lblBuscarUsuario.Left = grpActivo.Right + 10
+            txtBuscarUsuario.Left = lblBuscarUsuario.Left
+            txtBuscarUsuario.Width = Math.Max(150, GrpUsuarios.ClientSize.Width - txtBuscarUsuario.Left - 12)
+        End If
+        UiLayoutHelper.ConfigurarBotonAccion(btnIngUsuario, "Ingresar", My.Resources.Resources.icono_escritura, UiLayoutHelper.AltoBotonEstandar, ToolTipIngresar, "Ingresar nuevo usuario")
+        UiLayoutHelper.ConfigurarBotonAccion(btnActUsuario, "Actualizar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, ToolTipActualizar, "Actualizar usuario seleccionado")
+        UiLayoutHelper.ConfigurarBotonAccion(btnDelUsuario, "Eliminar", My.Resources.Resources.eliminar, UiLayoutHelper.AltoBotonEstandar, ToolTipEliminar, "Eliminar usuario seleccionado")
+        UiLayoutHelper.ConfigurarBotonAccion(btnLimpiarUser, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, ToolTipLimpiar, "Limpiar campos y volver a modo nuevo")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirUser, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTipSalir, "Cerrar Administración de Usuarios")
+        UiLayoutHelper.DistribuirFilaBotones(grpOperUsuario, New Button() {btnIngUsuario, btnActUsuario, btnDelUsuario, btnLimpiarUser, btnSalirUser}, 10, 18, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, True)
+        grpOperUsuario.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        grpOperUsuario.Left = 10
+        UiLayoutHelper.SepararVertical(grpActivo, grpOperUsuario, 6, False)
+        UiLayoutHelper.SepararVertical(grpOperUsuario, grillaUsuarios, 8, True)
+        If pnlAccionesPermisos IsNot Nothing Then
+            UiLayoutHelper.VincularBarraDerecha(pnlAccionesPermisos, 6, 3, 8, UiLayoutHelper.AltoBotonEstandar, btnAplicarPlantilla, btnMarcarTodosPerm, btnDesmarcarTodosPerm)
+        End If
+    End Sub
+
+    Private Sub FrmAdminUsuarios_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutUsuarios()
+    End Sub
+
+    Private Sub FrmAdminUsuarios_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutUsuarios()
+        End If
     End Sub
 
     Public Sub PrepararNuevoUsuario(ByVal rut As String, ByVal nombreUsuario As String)

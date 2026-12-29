@@ -58,9 +58,38 @@ Public Class FrmMp
             ToolTip1.SetToolTip(btn_buscar_personal_mp, "Buscar personal para el ciclo")
             ToolTip1.SetToolTip(btnAgrTareas, "Agregar tareas seleccionadas al ciclo")
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutBotonesMp()
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub AjustarLayoutBotonesMp()
+        UiLayoutHelper.ConfigurarMicroBotonIcono(btn_buscar_personal_mp, 30, 28, My.Resources.Resources.icono_buscar1, ToolTip1, "Buscar personal para el ciclo")
+        UiLayoutHelper.ConfigurarMicroBotonIcono(btn_agr_tareas, 30, 28, My.Resources.Resources.agregar_tareas, ToolTip1, "Buscar Tareas Asociadas")
+        UiLayoutHelper.ConfigurarMicroBotonIcono(btn_Limpiar_tabla, 30, 28, My.Resources.Resources.clear, ToolTip2, "Limpiar Valores Tareas MP")
+        If TareasAdMp IsNot Nothing AndAlso Not TareasAdMp.IsDisposed Then
+            UiLayoutHelper.ConfigurarBotonAccion(btnAgrTareas, "Agregar Tareas", My.Resources.Resources.agregar_tareas, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Agregar tareas seleccionadas al ciclo")
+            Dim aplicarTabAd As Action =
+                Sub()
+                    If TareasAdMp Is Nothing OrElse TareasAdMp.IsDisposed Then Exit Sub
+                    UiLayoutHelper.AjustarTituloSobrePanel(Label4, Panel1, 1)
+                    Panel2.Top = Panel1.Top
+                    btnAgrTareas.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+                    btnAgrTareas.Location = New Point(Math.Max(Panel2.Right + 130, TareasAdMp.ClientSize.Width - btnAgrTareas.Width - 8), Math.Max(8, Panel2.Top))
+                    txtBuscarTarea.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+                    lblFiltro.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+                    Dim xBus As Integer = Panel2.Right + 10
+                    txtBuscarTarea.Width = Math.Max(110, btnAgrTareas.Left - xBus - 10)
+                    txtBuscarTarea.Location = New Point(xBus, Panel2.Top + Math.Max(4, (Panel2.Height - txtBuscarTarea.Height) \ 2))
+                    lblFiltro.Location = New Point(xBus, Math.Max(1, txtBuscarTarea.Top - lblFiltro.Height - 1))
+                    Dim topGrilla As Integer = Math.Max(Panel2.Bottom, btnAgrTareas.Bottom) + 6
+                    grillaTareasAdMp.Top = topGrilla
+                    grillaTareasAdMp.Height = Math.Max(90, TareasAdMp.ClientSize.Height - topGrilla - 6)
+                End Sub
+            aplicarTabAd()
+            AddHandler TareasAdMp.SizeChanged, Sub() aplicarTabAd()
+        End If
     End Sub
 
     Private Sub AgrFila_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnAgrFila.Click
@@ -360,7 +389,17 @@ Public Class FrmMp
             Else
                 id_nodo_padre = id_nodo_select
                 mant_preventiva.CrgNodosHijosMp(id_nodo_padre, DST_NODOS_HIJOS)
-                FrmBuscarMp.ShowDialog(Me)
+                Dim tipoMpBusq As String = If(String.IsNullOrWhiteSpace(cmbTipoMp.Text), "Todos", cmbTipoMp.Text)
+                Dim dsBusq As New DataSet()
+                mant_preventiva.CrgMpNodo(id_nodo_select, tipoMpBusq, dsBusq)
+                If dsBusq.Tables.Count = 0 OrElse dsBusq.Tables(0).Rows.Count = 0 Then
+                    MsgBox("No hay datos para mostrar.", MsgBoxStyle.Exclamation, "Validación")
+                Else
+                    Using dlg As New FrmBuscarMp()
+                        dlg.InicializarResultados(dsBusq, Me)
+                        dlg.ShowDialog(Me)
+                    End Using
+                End If
             End If
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Mantención Preventiva (Buscar MP)", True, Me)

@@ -61,6 +61,53 @@ Public Class FrmAdminNodos
         Me.Controls.Add(_grpImpacto)
     End Sub
 
+    Private Sub AjustarLayoutNodos()
+        If txtBuscarNodoNd IsNot Nothing AndAlso arbol4 IsNot Nothing Then
+            txtBuscarNodoNd.Width = arbol4.Width
+            UiLayoutHelper.SepararVertical(txtBuscarNodoNd, arbol4, 6, True)
+        End If
+
+        Dim xDer As Integer = If(arbol4 IsNot Nothing, arbol4.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        GrpNodoPadre.Left = xDer
+        GrpNodoPadre.Width = wDer
+        UiLayoutHelper.ConfigurarBotonAccion(btnDatosTecnicos, "Ver Datos Técnicos", My.Resources.Resources._16__Find_, UiLayoutHelper.AltoBotonEstandar)
+        UiLayoutHelper.ConfigurarBotonAccion(btnNuevoNodo, "Nuevo Nodo", My.Resources.Resources.add, UiLayoutHelper.AltoBotonEstandar)
+        btnNuevoNodo.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnNuevoNodo.Left = Math.Max(chkModPadre.Right + 12, GrpNodoPadre.ClientSize.Width - btnNuevoNodo.Width - 10)
+        btnNuevoNodo.Top = Math.Max(btnDatosTecnicos.Top, GrpNodoPadre.ClientSize.Height - btnNuevoNodo.Height - 10)
+        btnDatosTecnicos.Top = btnNuevoNodo.Top
+        chkModPadre.Left = Math.Max(btnDatosTecnicos.Right + 12, btnNuevoNodo.Left - chkModPadre.Width - 14)
+
+        GrpInfoNuevoNodo.Left = xDer
+        GrpInfoNuevoNodo.Width = wDer
+        UiLayoutHelper.SepararVertical(GrpNodoPadre, GrpInfoNuevoNodo, 10, False)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btnGuardar, "Guardar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Guardar cambios del nodo")
+        UiLayoutHelper.ConfigurarBotonAccion(btnLimpiarNodo, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Limpiar campos de nodos")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirNodos, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Cerrar Administración de Nodos")
+        GrpOperNodos.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        UiLayoutHelper.DistribuirFilaBotones(GrpOperNodos, New Button() {btnGuardar, btnLimpiarNodo, btnSalirNodos}, 10, 22, 8, UiLayoutHelper.AltoBotonEstandar, 12, 10, True)
+
+        Dim topInferior As Integer = GrpInfoNuevoNodo.Bottom + 10
+        GrpOperNodos.Top = topInferior
+        GrpOperNodos.Left = xDer + wDer - GrpOperNodos.Width
+
+        If _grpImpacto IsNot Nothing Then
+            _grpImpacto.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
+            _grpImpacto.Location = New Point(xDer, topInferior)
+            _grpImpacto.Width = Math.Max(340, GrpOperNodos.Left - xDer - 12)
+            _grpImpacto.Height = Math.Max(140, arbol4.Bottom - topInferior)
+
+            UiLayoutHelper.ConfigurarBotonAccion(_btnCambiarEstadoNodo, "Activar / Desactivar", My.Resources.Resources.icono_escritura_2, UiLayoutHelper.AltoBotonEstandar)
+            UiLayoutHelper.ConfigurarBotonAccion(_btnEliminarNodo, "Eliminar Nodo", My.Resources.Resources._16__Delete_, UiLayoutHelper.AltoBotonEstandar)
+            Dim yBtns As Integer = Math.Max(100, _grpImpacto.ClientSize.Height - UiLayoutHelper.AltoBotonEstandar - 12)
+            _lblImpactoTexto.Size = New Size(Math.Max(200, _grpImpacto.ClientSize.Width - 24), Math.Max(60, yBtns - 32))
+            UiLayoutHelper.DistribuirFilaBotones(_grpImpacto, New Button() {_btnCambiarEstadoNodo, _btnEliminarNodo}, 12, yBtns, 8, UiLayoutHelper.AltoBotonEstandar, 12, 10, False)
+        End If
+    End Sub
+
     Private Sub ActualizarResumenImpactoActual()
         If _lblImpactoTexto Is Nothing Then Exit Sub
         Dim idInt As Integer = 0
@@ -168,11 +215,22 @@ Public Class FrmAdminNodos
             chkModPadre.Enabled = False
             RecargarArbolYDatos()
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutNodos()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Administración de Nodos (Carga Inicial)", True, Me)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmAdminNodos_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutNodos()
+    End Sub
+
+    Private Sub FrmAdminNodos_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutNodos()
+        End If
     End Sub
 
     Private Sub btnNuevoNodo_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btnNuevoNodo.Click

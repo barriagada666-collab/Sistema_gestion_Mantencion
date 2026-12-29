@@ -1,11 +1,14 @@
 Public Class FrmSeccion
     Private _toolTipSeccion As ToolTip
+    Private _lblPlantaSeccion As Label
     Private _cmbPlanta As ComboBox
     Private _chkSeccionActiva As CheckBox
     Private _btnToggleEstado As Button
     Private _grpListado As GroupBox
+    Private _lblFiltroSeccion As Label
     Private _txtFiltro As TextBox
     Private _chkSoloActivas As CheckBox
+    Private _lblDetSeccion As Label
     Private _dgvSecciones As DataGridView
     Private _dgvDetalleSeccion As DataGridView
     Private _vistaSecciones As DataView
@@ -17,7 +20,7 @@ Public Class FrmSeccion
 
     Private Sub InicializarControlesExtendidos()
         GrpSeccion.Location = New Point(13, 14)
-        GrpSeccion.Size = New Size(692, 84)
+        GrpSeccion.Size = New Size(704, 84)
         lblCodSeccion.Location = New Point(8, 22)
         txtCodSeccion.Location = New Point(8, 42)
         txtCodSeccion.Size = New Size(86, 20)
@@ -27,20 +30,20 @@ Public Class FrmSeccion
         txtDescSeccion.Size = New Size(168, 20)
         txtDescSeccion.MaxLength = 20
 
-        Dim lblPlanta As New Label() With {.Text = "Planta Asociada", .AutoSize = True, .Location = New Point(282, 22), .Font = lblDescSeccion.Font}
+        _lblPlantaSeccion = New Label() With {.Name = "lblPlantaSeccion", .Text = "Planta Asociada", .AutoSize = True, .Location = New Point(282, 22), .Font = lblDescSeccion.Font}
         _cmbPlanta = New ComboBox() With {.Name = "cmbPlantaSeccion", .Location = New Point(282, 41), .Size = New Size(206, 21), .DropDownStyle = ComboBoxStyle.DropDownList}
         _chkSeccionActiva = New CheckBox() With {.Name = "chkSeccionActiva", .Text = "Activa", .AutoSize = True, .Checked = True, .Location = New Point(498, 43)}
-        btnBuscarSeccion.Location = New Point(584, 38)
-        btnBuscarSeccion.Size = New Size(94, 26)
-        GrpSeccion.Controls.AddRange(New Control() {lblPlanta, _cmbPlanta, _chkSeccionActiva})
+        btnBuscarSeccion.Location = New Point(584, 37)
+        btnBuscarSeccion.Size = New Size(96, UiLayoutHelper.AltoBotonEstandar)
+        GrpSeccion.Controls.AddRange(New Control() {_lblPlantaSeccion, _cmbPlanta, _chkSeccionActiva})
 
         GrpOperaciones.Location = New Point(13, 108)
-        GrpOperaciones.Size = New Size(382, 62)
+        GrpOperaciones.Size = New Size(740, 62)
         _btnToggleEstado = New Button() With {
             .Name = "btnToggleEstadoSeccion",
             .Text = "Activar / Desactivar",
-            .Size = New Size(180, 29),
-            .Location = New Point(188, 24),
+            .Size = New Size(176, UiLayoutHelper.AltoBotonEstandar),
+            .Location = New Point(448, 22),
             .Image = My.Resources.Resources.icono_escritura_2,
             .ImageAlign = ContentAlignment.MiddleLeft,
             .TextImageRelation = TextImageRelation.ImageBeforeText,
@@ -52,19 +55,20 @@ Public Class FrmSeccion
         _grpListado = New GroupBox() With {
             .Name = "grpListadoSecciones",
             .Text = "Catálogo de Secciones y Personal Asociado",
-            .Location = New Point(13, 178),
-            .Size = New Size(994, 470),
+            .Location = New Point(13, 180),
+            .Size = New Size(994, 468),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
             .BackColor = Color.FromArgb(229, 235, 235)
         }
 
-        Dim lblF As New Label() With {.Text = "Buscar sección:", .AutoSize = True, .Location = New Point(12, 26)}
-        _txtFiltro = New TextBox() With {.Name = "txtFiltroSeccion", .Location = New Point(112, 22), .Size = New Size(260, 22), .PlaceholderText = "Código, descripción o planta..."}
+        _lblFiltroSeccion = New Label() With {.Name = "lblFiltroSeccion", .Text = "Buscar sección:", .AutoSize = True, .Location = New Point(12, 26)}
+        _txtFiltro = New TextBox() With {.Name = "txtFiltroSeccion", .Location = New Point(116, 22), .Size = New Size(260, 22), .PlaceholderText = "Código, descripción o planta..."}
         AddHandler _txtFiltro.TextChanged, Sub() AplicarFiltroSecciones()
-        _chkSoloActivas = New CheckBox() With {.Name = "chkSoloActivasSecc", .Text = "Solo activas", .AutoSize = True, .Location = New Point(386, 25), .Checked = False}
+        _chkSoloActivas = New CheckBox() With {.Name = "chkSoloActivasSecc", .Text = "Solo activas", .AutoSize = True, .Location = New Point(390, 25), .Checked = False}
         AddHandler _chkSoloActivas.CheckedChanged, Sub() AplicarFiltroSecciones()
 
-        Dim lblDet As New Label() With {
+        _lblDetSeccion = New Label() With {
+            .Name = "lblDetallePersonalSeccion",
             .Text = "Personal asignado a la sección seleccionada:",
             .AutoSize = True,
             .Location = New Point(604, 26),
@@ -74,7 +78,7 @@ Public Class FrmSeccion
         _dgvSecciones = New DataGridView() With {
             .Name = "dgvSecciones",
             .Location = New Point(12, 54),
-            .Size = New Size(576, 404),
+            .Size = New Size(576, 402),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left,
             .ReadOnly = True,
             .AllowUserToAddRows = False,
@@ -89,7 +93,7 @@ Public Class FrmSeccion
         _dgvDetalleSeccion = New DataGridView() With {
             .Name = "dgvPersonalSeccion",
             .Location = New Point(604, 54),
-            .Size = New Size(378, 404),
+            .Size = New Size(378, 402),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
             .ReadOnly = True,
             .AllowUserToAddRows = False,
@@ -99,8 +103,46 @@ Public Class FrmSeccion
             .RowHeadersVisible = False
         }
 
-        _grpListado.Controls.AddRange(New Control() {lblF, _txtFiltro, _chkSoloActivas, lblDet, _dgvSecciones, _dgvDetalleSeccion})
+        _grpListado.Controls.AddRange(New Control() {_lblFiltroSeccion, _txtFiltro, _chkSoloActivas, _lblDetSeccion, _dgvSecciones, _dgvDetalleSeccion})
         Me.Controls.Add(_grpListado)
+    End Sub
+
+    Private Sub AjustarLayoutSeccion()
+        If _cmbPlanta IsNot Nothing AndAlso txtDescSeccion IsNot Nothing Then
+            txtCodSeccion.Top = txtDescSeccion.Top
+            _lblPlantaSeccion.Location = New Point(txtDescSeccion.Right + 14, lblDescSeccion.Top)
+            _cmbPlanta.Location = New Point(_lblPlantaSeccion.Left, txtDescSeccion.Top - 1)
+            _chkSeccionActiva.Location = New Point(_cmbPlanta.Right + 14, txtDescSeccion.Top + Math.Max(0, (txtDescSeccion.Height - _chkSeccionActiva.Height) \ 2))
+            UiLayoutHelper.ConfigurarBotonAccion(btnBuscarSeccion, "Buscar", My.Resources.Resources._16__Find_, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Buscar sección en catálogo")
+            btnBuscarSeccion.Location = New Point(_chkSeccionActiva.Right + 16, txtDescSeccion.Top + ((txtDescSeccion.Height - btnBuscarSeccion.Height) \ 2))
+            GrpSeccion.Width = Math.Max(GrpSeccion.Width, btnBuscarSeccion.Right + 16)
+            GrpSeccion.Height = Math.Max(GrpSeccion.Height, Math.Max(_cmbPlanta.Bottom, btnBuscarSeccion.Bottom) + 14)
+        End If
+        UiLayoutHelper.ConfigurarBotonAccion(btnIngSeccion, "Ingresar", My.Resources.Resources.icono_escritura, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Ingresar nueva sección")
+        UiLayoutHelper.ConfigurarBotonAccion(btnUpdSeccion, "Actualizar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Actualizar sección")
+        UiLayoutHelper.ConfigurarBotonAccion(btnDelSeccion, "Eliminar", My.Resources.Resources.eliminar, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Eliminar sección")
+        UiLayoutHelper.ConfigurarBotonAccion(btnLimpiarSeccion, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Limpiar campos")
+        UiLayoutHelper.ConfigurarBotonAccion(_btnToggleEstado, "Activar / Desactivar", My.Resources.Resources.icono_escritura_2, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Activar o desactivar sección conservando historial")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_salir_seccion, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, _toolTipSeccion, "Cerrar ventana de secciones")
+        GrpOperaciones.Left = GrpSeccion.Left
+        UiLayoutHelper.SepararVertical(GrpSeccion, GrpOperaciones, 8, False)
+        UiLayoutHelper.DistribuirFilaBotones(GrpOperaciones, New Button() {btnIngSeccion, btnUpdSeccion, btnDelSeccion, btnLimpiarSeccion, _btnToggleEstado, btn_salir_seccion}, 10, 22, 8, UiLayoutHelper.AltoBotonEstandar, 12, 10, True)
+        If _grpListado IsNot Nothing Then
+            _grpListado.Left = GrpSeccion.Left
+            _grpListado.Width = Math.Max(680, Me.ClientSize.Width - _grpListado.Left - 12)
+            UiLayoutHelper.SepararVertical(GrpOperaciones, _grpListado, 10, True)
+            If _lblFiltroSeccion IsNot Nothing AndAlso _txtFiltro IsNot Nothing Then
+                _txtFiltro.Left = _lblFiltroSeccion.Right + 8
+                _chkSoloActivas.Left = _txtFiltro.Right + 14
+                Dim topTabla As Integer = Math.Max(_txtFiltro.Bottom, _chkSoloActivas.Bottom) + 10
+                Dim anchoIzq As Integer = Math.Max(320, CInt((_grpListado.ClientSize.Width - 36) * 0.56))
+                _dgvSecciones.Location = New Point(12, topTabla)
+                _dgvSecciones.Size = New Size(anchoIzq, Math.Max(120, _grpListado.ClientSize.Height - topTabla - 12))
+                _dgvDetalleSeccion.Location = New Point(_dgvSecciones.Right + 12, topTabla)
+                _dgvDetalleSeccion.Size = New Size(Math.Max(220, _grpListado.ClientSize.Width - _dgvDetalleSeccion.Left - 12), _dgvSecciones.Height)
+                _lblDetSeccion.Location = New Point(_dgvDetalleSeccion.Left, _lblFiltroSeccion.Top)
+            End If
+        End If
     End Sub
 
     Private Sub CargarComboPlantas()
@@ -336,9 +378,20 @@ Public Class FrmSeccion
             _toolTipSeccion.SetToolTip(_btnToggleEstado, "Activar o desactivar sección conservando historial")
             _toolTipSeccion.SetToolTip(btn_salir_seccion, "Cerrar ventana de secciones")
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutSeccion()
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmSeccion_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutSeccion()
+    End Sub
+
+    Private Sub FrmSeccion_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutSeccion()
+        End If
     End Sub
 
     Private Sub FrmSeccion_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed

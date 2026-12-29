@@ -62,6 +62,8 @@ Public Class FrmCalendarioTurno
 
         Try
             Utilitarios.AplicarTemaModerno(Me)
+            _toolTipTurnos = New ToolTip()
+            AjustarLayoutCalendario()
             grillaPersonalTurno.AllowUserToAddRows = False
             For Each col As DataGridViewColumn In grillaPersonalTurno.Columns
                 col.SortMode = DataGridViewColumnSortMode.NotSortable
@@ -73,7 +75,6 @@ Public Class FrmCalendarioTurno
             btn_guardar_turno.Enabled = False
             btn_limpiar.Enabled = False
             btn_salir_turnos.Enabled = True
-            _toolTipTurnos = New ToolTip()
             _toolTipTurnos.SetToolTip(btn_agregar_personal, "Agregar asignación de turno al calendario")
             _toolTipTurnos.SetToolTip(btn_guardar_turno, "Guardar programación de turnos en base de datos y exportar")
             _toolTipTurnos.SetToolTip(btn_limpiar, "Limpiar calendario y asignaciones")
@@ -85,6 +86,52 @@ Public Class FrmCalendarioTurno
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmCalendarioTurno_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutCalendario()
+    End Sub
+
+    Private Sub FrmCalendarioTurno_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutCalendario()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutCalendario()
+        UiLayoutHelper.ConfigurarBotonAccion(btn_crear_fechas, "Crear", My.Resources.Resources.add, UiLayoutHelper.AltoBotonEstandar)
+        btn_crear_fechas.Top = fecha_hasta_cal.Top + ((fecha_hasta_cal.Height - btn_crear_fechas.Height) \ 2)
+        btn_crear_fechas.Left = fecha_hasta_cal.Right + 10
+        grpFechasIniciales.Width = btn_crear_fechas.Right + 10
+        grpFechasIniciales.Height = Math.Max(fecha_hasta_cal.Bottom, btn_crear_fechas.Bottom) + 12
+
+        UiLayoutHelper.ConfigurarBotonAccion(btn_guardar_turno, "Guardar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Guardar programación de turnos")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_limpiar, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Limpiar calendario")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_salir_turnos, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Cerrar calendario de turnos")
+        UiLayoutHelper.ConfigurarBotonAccion(_btnCargarBd, "Cargar BD", My.Resources.Resources._16__Find_, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Cargar programación guardada desde BD")
+        UiLayoutHelper.ConfigurarBotonAccion(_btnQuitarFila, "Quitar Fila", My.Resources.Resources._16__Delete_, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Quitar fila seleccionada")
+        UiLayoutHelper.ConfigurarBotonAccion(_btnExportarPdf, "PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Exportar programación a PDF")
+
+        grpOperaciones.Width = 100
+        grpOperaciones.Height = grpFechasIniciales.Height
+        UiLayoutHelper.DistribuirFilaBotones(grpOperaciones, New Button() {btn_guardar_turno, btn_limpiar, _btnCargarBd, _btnQuitarFila, _btnExportarPdf, btn_salir_turnos}, 8, Math.Max(8, (grpOperaciones.ClientSize.Height - UiLayoutHelper.AltoBotonEstandar) \ 2), 6, UiLayoutHelper.AltoBotonEstandar, 8, 8, True)
+
+        grpOperaciones.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        grpOperaciones.Location = New Point(grpFechasIniciales.Right + 10, grpFechasIniciales.Top)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btn_agregar_personal, "Agregar", My.Resources.Resources.add, UiLayoutHelper.AltoBotonEstandar, _toolTipTurnos, "Agregar asignación de turno")
+        btn_agregar_personal.Left = cmbTurno.Right + 12
+        btn_agregar_personal.Top = cmbTurno.Top + ((cmbTurno.Height - btn_agregar_personal.Height) \ 2)
+        grpTurnosPersonal.Width = Math.Max(grpTurnosPersonal.Width, btn_agregar_personal.Right + 14)
+        grpTurnosPersonal.Height = Math.Max(grpTurnosPersonal.Height, Math.Max(cmbTurno.Bottom, btn_agregar_personal.Bottom) + 12)
+
+        UiLayoutHelper.AjustarTituloSobrePanel(Label5, grpFechasIniciales, 2, New Control() {Label3, grpTurnosPersonal, grillaPersonalTurno, grillaCalendarioTurno})
+        UiLayoutHelper.AjustarTituloSobrePanel(Label6, grpOperaciones, 2)
+        UiLayoutHelper.SepararVertical(grpFechasIniciales, Label3, 10, False)
+        UiLayoutHelper.AjustarTituloSobrePanel(Label3, grpTurnosPersonal, 2, New Control() {grillaPersonalTurno, grillaCalendarioTurno})
+        UiLayoutHelper.SepararVertical(grpTurnosPersonal, grillaPersonalTurno, 10, True)
+        grillaCalendarioTurno.Top = grillaPersonalTurno.Top
+        grillaCalendarioTurno.Height = grillaPersonalTurno.Height
     End Sub
 
     Private Sub FrmCalendarioTurno_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed

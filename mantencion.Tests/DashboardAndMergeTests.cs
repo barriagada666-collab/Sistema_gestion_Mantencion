@@ -80,9 +80,7 @@ namespace mantencion.Tests
                     dt.Rows.Add(450299, "AMUTEC 6", new DateTime(2026, 12, 14, 8, 30, 0));
                     dt.Rows.Add(450300, "E-327", new DateTime(2026, 12, 3, 10, 0, 0));
 
-                    using var frm = new mantencion.FrmDrillDownDashboard("OT Test", "Período QA", dt);
-                    frm.StartPosition = FormStartPosition.Manual;
-                    frm.Location = new Point(-4000, -4000);
+                    using var frm = TestHelpers.PrepareOffscreen(new mantencion.FrmDrillDownDashboard("OT Test", "Período QA", dt));
                     frm.Show();
                     Application.DoEvents();
 
@@ -174,10 +172,8 @@ namespace mantencion.Tests
                     }
 
                     // Test Dashboard WinForm integration & unified exports
-                    using (var frm = new mantencion.FrmResumenes())
+                    using (var frm = TestHelpers.PrepareOffscreen(new mantencion.FrmResumenes()))
                     {
-                        frm.StartPosition = FormStartPosition.Manual;
-                        frm.Location = new Point(-4000, -4000);
                         frm.Show();
                         Application.DoEvents();
 
@@ -639,9 +635,7 @@ namespace mantencion.Tests
 
                         foreach (Type ft in formsToOpen)
                         {
-                            using var frm = (Form)Activator.CreateInstance(ft);
-                            frm.StartPosition = FormStartPosition.Manual;
-                            frm.Location = new Point(-4000, -4000);
+                            using var frm = TestHelpers.PrepareOffscreen((Form)Activator.CreateInstance(ft));
                             frm.Show();
                             Application.DoEvents();
                             frm.Close();

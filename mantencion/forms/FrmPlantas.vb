@@ -2,12 +2,14 @@ Public Class FrmPlantas
     Private _chkPlantaActiva As CheckBox
     Private _btnToggleEstado As Button
     Private _grpCatalogo As GroupBox
+    Private _lblFiltroPlanta As Label
     Private _txtFiltroPlanta As TextBox
     Private _chkSoloActivas As CheckBox
     Private _dgvPlantas As DataGridView
     Private _dgvSeccionesPlanta As DataGridView
     Private _lblDetallePlanta As Label
     Private _vistaPlantas As DataView
+    Private _toolTipPlantas As ToolTip
 
     Public Sub New()
         InitializeComponent()
@@ -22,37 +24,37 @@ Public Class FrmPlantas
             .Text = "Activa",
             .AutoSize = True,
             .Checked = True,
-            .Location = New Point(366, 39)
+            .Location = New Point(txtNomPlanta.Right + 16, txtNomPlanta.Top + 2)
         }
-        btnBuscarPlanta.Location = New Point(496, 34)
+        btnBuscarPlanta.Size = New Size(94, UiLayoutHelper.AltoBotonEstandar)
+        btnBuscarPlanta.Location = New Point(_chkPlantaActiva.Right + 18, txtNomPlanta.Top - 4)
         GrpInfoPlanta.Controls.Add(_chkPlantaActiva)
 
-        GrpOperaciones.Size = New Size(698, 64)
+        GrpOperaciones.Size = New Size(750, 62)
         _btnToggleEstado = New Button() With {
             .Name = "btnToggleEstadoPlanta",
             .Text = "Activar / Desactivar",
-            .Size = New Size(172, 27),
-            .Location = New Point(418, 25),
+            .Size = New Size(176, UiLayoutHelper.AltoBotonEstandar),
+            .Location = New Point(422, 22),
             .Image = My.Resources.Resources.icono_escritura_2,
             .ImageAlign = ContentAlignment.MiddleLeft,
             .TextImageRelation = TextImageRelation.ImageBeforeText,
             .UseVisualStyleBackColor = True
         }
-        btn_salir.Location = New Point(598, 25)
         AddHandler _btnToggleEstado.Click, AddressOf btnToggleEstadoPlanta_Click
         GrpOperaciones.Controls.Add(_btnToggleEstado)
 
         _grpCatalogo = New GroupBox() With {
             .Name = "grpListadoPlantas",
             .Text = "Catálogo de Plantas y Secciones Asociadas",
-            .Location = New Point(12, 174),
-            .Size = New Size(996, 474),
+            .Location = New Point(12, 178),
+            .Size = New Size(996, 470),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
             .BackColor = Color.FromArgb(229, 235, 235)
         }
 
-        Dim lblF As New Label() With {.Text = "Buscar planta:", .AutoSize = True, .Location = New Point(12, 26)}
-        _txtFiltroPlanta = New TextBox() With {.Name = "txtFiltroPlanta", .Location = New Point(108, 22), .Size = New Size(260, 22), .PlaceholderText = "Código o nombre de planta..."}
+        _lblFiltroPlanta = New Label() With {.Name = "lblFiltroPlanta", .Text = "Buscar planta:", .AutoSize = True, .Location = New Point(12, 26)}
+        _txtFiltroPlanta = New TextBox() With {.Name = "txtFiltroPlanta", .Location = New Point(112, 22), .Size = New Size(260, 22), .PlaceholderText = "Código o nombre de planta..."}
         AddHandler _txtFiltroPlanta.TextChanged, Sub() AplicarFiltroCatalogo()
         _chkSoloActivas = New CheckBox() With {.Name = "chkSoloActivasPlantas", .Text = "Solo activas", .AutoSize = True, .Location = New Point(386, 25), .Checked = False}
         AddHandler _chkSoloActivas.CheckedChanged, Sub() AplicarFiltroCatalogo()
@@ -68,7 +70,7 @@ Public Class FrmPlantas
         _dgvPlantas = New DataGridView() With {
             .Name = "dgvPlantas",
             .Location = New Point(12, 54),
-            .Size = New Size(568, 406),
+            .Size = New Size(568, 404),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left,
             .ReadOnly = True,
             .AllowUserToAddRows = False,
@@ -83,7 +85,7 @@ Public Class FrmPlantas
         _dgvSeccionesPlanta = New DataGridView() With {
             .Name = "dgvSeccionesPlanta",
             .Location = New Point(596, 54),
-            .Size = New Size(388, 406),
+            .Size = New Size(388, 404),
             .Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right,
             .ReadOnly = True,
             .AllowUserToAddRows = False,
@@ -93,8 +95,43 @@ Public Class FrmPlantas
             .RowHeadersVisible = False
         }
 
-        _grpCatalogo.Controls.AddRange(New Control() {lblF, _txtFiltroPlanta, _chkSoloActivas, _lblDetallePlanta, _dgvPlantas, _dgvSeccionesPlanta})
+        _grpCatalogo.Controls.AddRange(New Control() {_lblFiltroPlanta, _txtFiltroPlanta, _chkSoloActivas, _lblDetallePlanta, _dgvPlantas, _dgvSeccionesPlanta})
         Me.Controls.Add(_grpCatalogo)
+    End Sub
+
+    Private Sub AjustarLayoutPlantas()
+        If _chkPlantaActiva IsNot Nothing AndAlso txtNomPlanta IsNot Nothing Then
+            _chkPlantaActiva.Location = New Point(txtNomPlanta.Right + 16, txtNomPlanta.Top + Math.Max(0, (txtNomPlanta.Height - _chkPlantaActiva.Height) \ 2))
+            UiLayoutHelper.ConfigurarBotonAccion(btnBuscarPlanta, "Buscar", My.Resources.Resources._16__Find_, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Buscar planta en catálogo")
+            btnBuscarPlanta.Location = New Point(_chkPlantaActiva.Right + 18, txtNomPlanta.Top + ((txtNomPlanta.Height - btnBuscarPlanta.Height) \ 2))
+            GrpInfoPlanta.Width = Math.Max(GrpInfoPlanta.Width, btnBuscarPlanta.Right + 16)
+            GrpInfoPlanta.Height = Math.Max(GrpInfoPlanta.Height, Math.Max(txtNomPlanta.Bottom, btnBuscarPlanta.Bottom) + 14)
+        End If
+        UiLayoutHelper.ConfigurarBotonAccion(btnIngPlanta, "Ingresar", My.Resources.Resources.icono_escritura, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Ingresar nueva planta")
+        UiLayoutHelper.ConfigurarBotonAccion(btnActPlanta, "Actualizar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Actualizar datos de planta")
+        UiLayoutHelper.ConfigurarBotonAccion(btnDelPlanta, "Eliminar", My.Resources.Resources.eliminar, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Eliminar planta")
+        UiLayoutHelper.ConfigurarBotonAccion(btnLimpiarFrmPlanta, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Limpiar campos")
+        UiLayoutHelper.ConfigurarBotonAccion(_btnToggleEstado, "Activar / Desactivar", My.Resources.Resources.icono_escritura_2, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Activar o desactivar planta conservando historial")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_salir, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, _toolTipPlantas, "Cerrar Mantenedor de Plantas")
+        GrpOperaciones.Left = GrpInfoPlanta.Left
+        UiLayoutHelper.SepararVertical(GrpInfoPlanta, GrpOperaciones, 8, False)
+        UiLayoutHelper.DistribuirFilaBotones(GrpOperaciones, New Button() {btnIngPlanta, btnActPlanta, btnDelPlanta, btnLimpiarFrmPlanta, _btnToggleEstado, btn_salir}, 10, 22, 8, UiLayoutHelper.AltoBotonEstandar, 12, 10, True)
+        If _grpCatalogo IsNot Nothing Then
+            _grpCatalogo.Left = GrpInfoPlanta.Left
+            _grpCatalogo.Width = Math.Max(680, Me.ClientSize.Width - _grpCatalogo.Left - 12)
+            UiLayoutHelper.SepararVertical(GrpOperaciones, _grpCatalogo, 10, True)
+            If _lblFiltroPlanta IsNot Nothing AndAlso _txtFiltroPlanta IsNot Nothing Then
+                _txtFiltroPlanta.Left = _lblFiltroPlanta.Right + 8
+                _chkSoloActivas.Left = _txtFiltroPlanta.Right + 14
+                Dim topTabla As Integer = Math.Max(_txtFiltroPlanta.Bottom, _chkSoloActivas.Bottom) + 10
+                Dim anchoIzq As Integer = Math.Max(320, CInt((_grpCatalogo.ClientSize.Width - 36) * 0.56))
+                _dgvPlantas.Location = New Point(12, topTabla)
+                _dgvPlantas.Size = New Size(anchoIzq, Math.Max(120, _grpCatalogo.ClientSize.Height - topTabla - 12))
+                _dgvSeccionesPlanta.Location = New Point(_dgvPlantas.Right + 12, topTabla)
+                _dgvSeccionesPlanta.Size = New Size(Math.Max(220, _grpCatalogo.ClientSize.Width - _dgvSeccionesPlanta.Left - 12), _dgvPlantas.Height)
+                _lblDetallePlanta.Location = New Point(_dgvSeccionesPlanta.Left, _lblFiltroPlanta.Top)
+            End If
+        End If
     End Sub
 
     Private Function TienePermisoEscrituraCatalogo() As Boolean
@@ -307,11 +344,30 @@ Public Class FrmPlantas
         Me.DoubleBuffered = True
         Me.SuspendLayout()
         Try
+            _toolTipPlantas = New ToolTip()
             RecargarCatalogoPlantas()
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutPlantas()
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmPlantas_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutPlantas()
+    End Sub
+
+    Private Sub FrmPlantas_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutPlantas()
+        End If
+    End Sub
+
+    Private Sub FrmPlantas_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed
+        If _toolTipPlantas IsNot Nothing Then
+            _toolTipPlantas.Dispose()
+            _toolTipPlantas = Nothing
+        End If
     End Sub
 
     Private Sub btn_salir_Click(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles btn_salir.Click

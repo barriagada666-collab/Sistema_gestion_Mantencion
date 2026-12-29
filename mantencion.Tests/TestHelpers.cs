@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Threading;
@@ -80,6 +81,29 @@ namespace mantencion.Tests
                     c += CountTreeNodes(n.Nodes);
             }
             return c;
+        }
+
+        public static Point GetOffscreenLocation()
+        {
+            int minLeft = 0;
+            foreach (var s in Screen.AllScreens)
+            {
+                if (s.Bounds.Left < minLeft)
+                    minLeft = s.Bounds.Left;
+            }
+            return new Point(minLeft - 6000, -4000);
+        }
+
+        public static T PrepareOffscreen<T>(T frm, Size? size = null) where T : Form
+        {
+            if (frm == null) return null;
+            frm.WindowState = FormWindowState.Normal;
+            frm.StartPosition = FormStartPosition.Manual;
+            frm.ShowInTaskbar = false;
+            frm.Location = GetOffscreenLocation();
+            if (size.HasValue)
+                frm.Size = size.Value;
+            return frm;
         }
 
         public static void RunInSta(Action action)

@@ -65,11 +65,76 @@ Public Class FrmAdminTareasNodo
             cmbTipoMP.DropDownStyle = ComboBoxStyle.DropDownList
             btnCambiarIDMod.Visible = Usuario.EsAdministrador OrElse Usuario.PermisoCambiarIdModTareas
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutTareasNodo()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Tareas de Nodos/Máquinas (Carga Inicial)", True, Me)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmAdminTareasNodo_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutTareasNodo()
+    End Sub
+
+    Private Sub FrmAdminTareasNodo_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutTareasNodo()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutTareasNodo()
+        If txtBuscarNodoIt IsNot Nothing AndAlso arbol6 IsNot Nothing Then
+            txtBuscarNodoIt.Width = arbol6.Width
+            UiLayoutHelper.SepararVertical(txtBuscarNodoIt, arbol6, 6, True)
+        End If
+
+        Dim xDer As Integer = If(arbol6 IsNot Nothing, arbol6.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        Panel1.Left = xDer
+        Panel1.Width = wDer
+        UiLayoutHelper.ConfigurarBotonAccion(btnNuevaTarea, "Nueva Tarea", My.Resources.Resources.add, UiLayoutHelper.AltoBotonEstandar)
+        btnNuevaTarea.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        Dim xBtnNueva As Integer = Panel1.ClientSize.Width - btnNuevaTarea.Width - 10
+        If xBtnNueva < cmbTipoMP.Right + 10 Then
+            ' Ajustar ancho de campos si el formulario abre en tamaño compacto sin desbordar Panel1
+            cmbTipoMP.Left = Math.Max(420, xBtnNueva - cmbTipoMP.Width - 12)
+            Label3.Left = cmbTipoMP.Left - 3
+            txtOrdenDespliegue.Left = cmbTipoMP.Left - txtOrdenDespliegue.Width - 12
+            Label6.Left = txtOrdenDespliegue.Left - 3
+            txtDescTarea.Width = Math.Max(180, txtOrdenDespliegue.Left - txtDescTarea.Left - 12)
+        End If
+        btnNuevaTarea.Location = New Point(Math.Max(cmbTipoMP.Right + 10, Panel1.ClientSize.Width - btnNuevaTarea.Width - 10), Math.Max(txtDescTarea.Bottom - btnNuevaTarea.Height, 70))
+        Panel1.Height = Math.Max(Panel1.Height, Math.Max(txtDescTarea.Bottom, btnNuevaTarea.Bottom) + 12)
+        UiLayoutHelper.AjustarTituloSobrePanel(Label4, Panel1, 2)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btn_buscar_tarea, "Buscar", My.Resources.Resources.icono_buscar1, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Buscar tareas asociadas")
+        UiLayoutHelper.ConfigurarBotonAccion(btnGuardar, "Guardar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Guardar tarea")
+        UiLayoutHelper.ConfigurarBotonAccion(btnElimTarea, "Eliminar", My.Resources.Resources.eliminar, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Eliminar tarea seleccionada")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalir, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip4, "Cerrar ventana de tareas")
+        Panel2.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        UiLayoutHelper.DistribuirFilaBotones(Panel2, New Button() {btn_buscar_tarea, btnGuardar, btnElimTarea, btnSalir}, 8, 8, 8, UiLayoutHelper.AltoBotonEstandar, 8, 8, True)
+
+        Panel2.Top = Panel1.Bottom + 24
+        Panel2.Left = xDer + wDer - Panel2.Width
+        UiLayoutHelper.AjustarTituloSobrePanel(Label5, Panel2, 2)
+
+        UiLayoutHelper.ConfigurarBotonAccion(_btnLimpiarTarea, "Limpiar", My.Resources.Resources._16__Clear_, UiLayoutHelper.AltoBotonEstandar)
+        UiLayoutHelper.ConfigurarBotonAccion(btnCambiarIDMod, "Cambiar ID Módulo", My.Resources.Resources.operations, UiLayoutHelper.AltoBotonEstandar)
+        _btnLimpiarTarea.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnCambiarIDMod.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        Dim yAccionIzq As Integer = Panel2.Top + Math.Max(0, (Panel2.Height - UiLayoutHelper.AltoBotonEstandar) \ 2)
+        _btnLimpiarTarea.Location = New Point(xDer, yAccionIzq)
+        btnCambiarIDMod.Location = New Point(_btnLimpiarTarea.Right + 8, yAccionIzq)
+
+        Label7.Location = New Point(xDer, Math.Max(Panel2.Bottom, _btnLimpiarTarea.Bottom) + 8)
+        grillaTareasNodo.Left = xDer
+        grillaTareasNodo.Width = wDer
+        UiLayoutHelper.SepararVertical(Label7, grillaTareasNodo, 6, True)
+        If arbol6 IsNot Nothing Then
+            grillaTareasNodo.Height = Math.Max(140, arbol6.Bottom - grillaTareasNodo.Top)
+        End If
     End Sub
 
     Private Sub arbol6_AfterSelect(ByVal sender As System.Object, ByVal e As System.Windows.Forms.TreeViewEventArgs) Handles arbol6.AfterSelect

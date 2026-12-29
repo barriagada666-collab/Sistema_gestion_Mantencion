@@ -54,6 +54,8 @@ Public Class FrmBuscarPersonal
             End Select
             Utilitarios.AjustarColumnasGrilla(grillaPersonal)
             Utilitarios.AplicarTemaModerno(Me)
+            UiLayoutHelper.ConfigurarBotonAccion(btn_agregar_personal, "Agregar", My.Resources.Resources.add, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Agregar personal seleccionado")
+            UiLayoutHelper.ConfigurarMicroBotonIcono(btn_limpiar, 28, 28, My.Resources.Resources.clear, ToolTip1, "Quitar de la selección")
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Personal (Carga)", True, Me)
         Finally

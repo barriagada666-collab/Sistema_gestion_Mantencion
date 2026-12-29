@@ -8,7 +8,7 @@ Rama oficial: `main`
 
 ## Resumen Ejecutivo
 
-La versión **`v2026.4.0`** culmina la auditoría técnica integral, modernización visual (incluyendo el nuevo **Árbol Jerárquico Ejecutivo** con tipografía escalonada por nivel, espaciado `26 px`, doble búfer nativo y colores diferenciados para selección y check), refactorización de reportes sin dependencia de Microsoft Office COM, nuevo **Dashboard Ejecutivo de 8 KPIs** con gráficos vectoriales GDI+ y drill-down, **Fusión Inteligente de Personal y Usuarios** reversible, compatibilidad dual adaptativa en tiempo de ejecución para operar tanto sobre **`mantencion` (sin modificar su esquema ni datos actuales)** como sobre **`mantencion_debug`**, y suite automatizada **`20/20` pruebas aprobadas en Debug y Release** (`0 errores`, `0 advertencias` con `-p:NoWarn=""`, `0` vulnerabilidades de paquetes).
+La versión **`v2026.4.0`** culmina la auditoría técnica integral, modernización visual (incluyendo el nuevo **Árbol Jerárquico Ejecutivo** con tipografía escalonada por nivel, espaciado `26 px`, doble búfer nativo y colores diferenciados para selección y check, además de la estandarización uniforme de los **169 botones** y espaciados en los **42 formularios** mediante `UiLayoutHelper.vb`), refactorización de reportes sin dependencia de Microsoft Office COM, nuevo **Dashboard Ejecutivo de 8 KPIs** con gráficos vectoriales GDI+ y drill-down, **Fusión Inteligente de Personal y Usuarios** reversible, compatibilidad dual adaptativa en tiempo de ejecución para operar tanto sobre **`mantencion` (sin modificar su esquema ni datos actuales)** como sobre **`mantencion_debug`**, y suite automatizada **`21/21` pruebas aprobadas en Debug y Release** (`0 errores`, `0 advertencias` con `-p:NoWarn=""`, `0` vulnerabilidades de paquetes).
 
 ---
 
@@ -37,7 +37,7 @@ La versión **`v2026.4.0`** culmina la auditoría técnica integral, modernizaci
 - Migración incremental idempotente en [`docs/sql/migracion_dba_v2026.4.0.sql`](docs/sql/migracion_dba_v2026.4.0.sql) y reversión en [`docs/sql/rollback_dba_v2026.4.0.sql`](docs/sql/rollback_dba_v2026.4.0.sql) (`ot_nodos`, `ot_detenciones`, `calendario_asignaciones_turno`, `personal_fusion_*`, 9 índices, facultad `22`).
 - **Compatibilidad Dual Adaptativa (`mantencion` + `mantencion_debug`):** Detección en caliente de tablas/columnas/SPs (`ot_nodos`, `ot_detenciones`, `personal.fusionado`, `seccion.idcentro`/`activo`, `calendario_asignaciones_turno`, `BUSCAR_DATO_TECNICO_NODO`, `DEL_NODO`, `CRG_PLANTAS` y guardado/login no mutante), permitiendo usar `v2026.4.0` en la BD actual `mantencion` sin exigir ni ejecutar alteraciones en producción.
 - Seguridad `PBKDF2-SHA256` (`SeguridadHelper.vb`), cifrado DPAPI de conexión, autorización fail-closed y bitácora rotativa (`RegistroErrores.vb`).
-- Pulido UI en `FrmAcercaDe`, `Inicio`, `FrmAdminUsuarios`, `FrmAdminAuditoria` y `FrmResumenes`; cobertura ampliada en **`mantencion.Tests`** (`20/20` en Debug y Release, `15/15` offline, **42 formularios** validados y `0` errores registrados en bitácora en ambas bases).
+- Estandarización integral de botones (`30 px` de alto, textos descriptivos e iconos escalados `16×16`), márgenes responsivos y eliminación de solapamientos mediante `UiLayoutHelper.vb` en los **42 formularios** (incluyendo ajuste responsivo de `FrmCartaGantt` y carga no bloqueante en `FrmBuscarMp`), con pulido UI en `FrmAcercaDe`, `Inicio`, `FrmAdminUsuarios`, `FrmAdminAuditoria` y `FrmResumenes`; cobertura ampliada en **`mantencion.Tests`** (`21/21` en Debug y Release, `15/15` offline, **42 formularios** y **169 botones** validados en modo MDI + standalone fuera de pantalla, con `0` errores registrados en bitácora en ambas bases).
 
 ---
 
@@ -45,9 +45,9 @@ La versión **`v2026.4.0`** culmina la auditoría técnica integral, modernizaci
 
 | Modalidad | Archivo | Tamaño exacto | SHA-256 | Requisitos |
 | :--- | :--- | :---: | :--- | :--- |
-| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.42 MB` (`47,628,763 bytes`) | `00ECD8AE853D1396C88A94AB0DEFFB11FAA504A91BB2688310B807167BEFC624` | Windows 10/11 x64 |
-| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.17 MB` (`64,145,015 bytes`) | `D0D9B3E4848539FFE34909D7C92EE8DF8785EB0616D2429B34C33B48F234E3AE` | Windows 10/11 x64 |
-| **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `39 MB` (`40,889,739 bytes`) | `6DD58AEC071E61A5B3171E3C1C8903AA11B8E2359936CBC28FA82CAA367C07C8` | `.NET 11` Desktop Runtime x64 |
+| **Instalador Windows Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_SETUP_ZERO_DEPENDENCIES.exe` | `45.42 MB` (`47,624,600 bytes`) | `727CC875526C8BF592739ACBA47F5114A3B6FB8944176B475B468F3CBC9282CB` | Windows 10/11 x64 |
+| **Paquete Portable Zero-Dependency** | `Sistema_Mantencion_v2026.4.0_PORTABLE_ZERO_DEPENDENCIES.zip` | `61.18 MB` (`64,156,242 bytes`) | `22E771584CD44999791F7C436639AC2CBC945DE3CBCCCF1229FF686F3F995023` | Windows 10/11 x64 |
+| **Compilación Debug (`.pdb`)** | `Sistema_Mantencion_v2026.4.0_DEBUG.zip` | `39.01 MB` (`40,904,394 bytes`) | `38D559496EA25B20EC24C7C2F3F5237D8E8AAF517DC96647733EC8F899C78D52` | `.NET 11` Desktop Runtime x64 |
 
 Verificación rápida en PowerShell:
 ```powershell

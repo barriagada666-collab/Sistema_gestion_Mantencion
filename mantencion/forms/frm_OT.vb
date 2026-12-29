@@ -178,6 +178,9 @@ Public Class frm_OT
             ToolTip1.SetToolTip(btnDelFilaOt, "Eliminar fila seleccionada en la pestaña actual")
             tipo_turno()
             Utilitarios.AplicarTemaModerno(Me)
+            UiLayoutHelper.ConfigurarMicroBotonIcono(btn_buscar_per, 30, 30, My.Resources.Resources.icono_buscar1, ToolTip1, "Buscar y agregar personal")
+            UiLayoutHelper.ConfigurarMicroBotonIcono(btnAgrfilaOt, 28, 28, My.Resources.Resources.add, ToolTip1, "Agregar fila en la pestaña actual")
+            UiLayoutHelper.ConfigurarMicroBotonIcono(btnDelFilaOt, 28, 28, My.Resources.Resources.eliminar, ToolTip1, "Eliminar fila seleccionada en la pestaña actual")
         Finally
             Me.ResumeLayout(True)
         End Try

@@ -104,16 +104,16 @@ Public Class FrmFusionPersonal
         Me.BackColor = Color.FromArgb(229, 235, 235)
 
         ' Navegación inferior
-        Dim pnlNav As New Panel() With {.Dock = DockStyle.Bottom, .Height = 48, .BackColor = Utilitarios.ColorFondoPanel, .BorderStyle = BorderStyle.FixedSingle}
-        _btnAnterior = CrearBotonIcono("btnAnteriorFusion", "Anterior", My.Resources.Resources.action_remove, New Point(12, 9), New Size(124, 30))
-        _btnSiguiente = CrearBotonIcono("btnSiguienteFusion", "Siguiente", My.Resources.Resources.add, New Point(144, 9), New Size(128, 30))
-        _lblPaso = New Label() With {.Name = "lblPasoFusion", .Location = New Point(288, 16), .AutoSize = True, .Font = Utilitarios.ObtenerFuenteCache("Segoe UI", 9.0F, FontStyle.Bold), .Text = "Paso 1 de 6 — Selección de Personal"}
-        _btnSalir = CrearBotonIcono("btnSalirFusion", "Salir", My.Resources.Resources.salir, New Point(892, 9), New Size(112, 30))
-        _btnSalir.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        Dim pnlNav As New Panel() With {.Name = "pnlNavFusion", .Dock = DockStyle.Bottom, .Height = 48, .Width = Me.ClientSize.Width, .BackColor = Utilitarios.ColorFondoPanel, .BorderStyle = BorderStyle.FixedSingle}
+        _btnAnterior = CrearBotonIcono("btnAnteriorFusion", "Anterior", My.Resources.Resources.action_remove, New Point(12, 9), New Size(112, 30))
+        _btnSiguiente = CrearBotonIcono("btnSiguienteFusion", "Siguiente", My.Resources.Resources.add, New Point(132, 9), New Size(118, 30))
+        _lblPaso = New Label() With {.Name = "lblPasoFusion", .Location = New Point(266, 16), .AutoSize = True, .Font = Utilitarios.ObtenerFuenteCache("Segoe UI", 9.0F, FontStyle.Bold), .Text = "Paso 1 de 6 — Selección de Personal"}
+        _btnSalir = CrearBotonIcono("btnSalirFusion", "Salir", My.Resources.Resources.salir, New Point(892, 9), New Size(98, 30))
         AddHandler _btnAnterior.Click, AddressOf btnAnterior_Click
         AddHandler _btnSiguiente.Click, AddressOf btnSiguiente_Click
         AddHandler _btnSalir.Click, Sub() Me.Close()
         pnlNav.Controls.AddRange(New Control() {_btnAnterior, _btnSiguiente, _lblPaso, _btnSalir})
+        UiLayoutHelper.VincularBarraDerecha(pnlNav, 12, 9, 8, UiLayoutHelper.AltoBotonEstandar, _btnSalir)
 
         _tabAsistente = New TabControl() With {.Dock = DockStyle.Fill}
         _tpSeleccion = New TabPage("Selección y Principal")
@@ -141,7 +141,7 @@ Public Class FrmFusionPersonal
     End Sub
 
     Private Sub ConstruirTabSeleccion()
-        Dim pnlTop As New Panel() With {.Dock = DockStyle.Top, .Height = 88, .Padding = New Padding(8)}
+        Dim pnlTop As New Panel() With {.Name = "pnlTopSelFusion", .Dock = DockStyle.Top, .Height = 88, .Width = Me.ClientSize.Width - 8, .Padding = New Padding(8)}
         Dim lblB As New Label() With {.Text = "Buscar:", .AutoSize = True, .Location = New Point(10, 14)}
         _txtFiltro = New TextBox() With {.Name = "txtFiltroFusion", .Location = New Point(64, 11), .Size = New Size(250, 22), .PlaceholderText = "RUT, nombre, apellido, correo, alias, usuario..."}
         AddHandler _txtFiltro.TextChanged, Sub() PoblarGrillaSeleccionFiltrada()
@@ -152,19 +152,19 @@ Public Class FrmFusionPersonal
         _cmbFiltroModo.SelectedIndex = 0
         AddHandler _cmbFiltroModo.SelectedIndexChanged, Sub() PoblarGrillaSeleccionFiltrada()
 
-        _btnRefrescar = CrearBotonIcono("btnRefrescarFusion", "Refrescar", My.Resources.Resources._16__Find_, New Point(584, 8), New Size(118, 28))
-        _btnDetectarDup = CrearBotonIcono("btnDetectarDuplicados", "Detectar Duplicados", My.Resources.Resources.checklist, New Point(710, 8), New Size(182, 28))
+        _btnRefrescar = CrearBotonIcono("btnRefrescarFusion", "Refrescar", My.Resources.Resources._16__Find_, New Point(584, 8), New Size(118, 30))
+        _btnDetectarDup = CrearBotonIcono("btnDetectarDuplicados", "Detectar Duplicados", My.Resources.Resources.checklist, New Point(710, 8), New Size(182, 30))
         AddHandler _btnRefrescar.Click, Sub() CargarCandidatosDesdeBd()
         AddHandler _btnDetectarDup.Click, Sub()
                                               _cmbFiltroModo.SelectedIndex = 2
                                               PoblarGrillaSeleccionFiltrada()
                                           End Sub
 
-        _btnSelFiltrados = CrearBotonIcono("btnSelFiltrados", "Sel. Filtrados", My.Resources.Resources.checklist, New Point(10, 46), New Size(140, 29))
-        _btnDesmarcar = CrearBotonIcono("btnDesmarcarTodos", "Desmarcar Todos", My.Resources.Resources._16__Clear_, New Point(158, 46), New Size(150, 29))
-        _btnLimpiarSel = CrearBotonIcono("btnLimpiarSelFusion", "Limpiar Sel.", My.Resources.Resources._16__Delete_, New Point(316, 46), New Size(124, 29))
-        _btnAntecedentes = CrearBotonIcono("btnVerAntecedentes", "Ver Antecedentes", My.Resources.Resources.informe, New Point(448, 46), New Size(165, 29))
-        _btnAnalizar = CrearBotonIcono("btnAnalizarFusion", "Analizar Fusión", My.Resources.Resources.operations, New Point(621, 46), New Size(165, 29))
+        _btnSelFiltrados = CrearBotonIcono("btnSelFiltrados", "Sel. Filtrados", My.Resources.Resources.checklist, New Point(10, 46), New Size(140, 30))
+        _btnDesmarcar = CrearBotonIcono("btnDesmarcarTodos", "Desmarcar Todos", My.Resources.Resources._16__Clear_, New Point(158, 46), New Size(150, 30))
+        _btnLimpiarSel = CrearBotonIcono("btnLimpiarSelFusion", "Limpiar Sel.", My.Resources.Resources._16__Delete_, New Point(316, 46), New Size(124, 30))
+        _btnAntecedentes = CrearBotonIcono("btnVerAntecedentes", "Ver Antecedentes", My.Resources.Resources.informe, New Point(448, 46), New Size(165, 30))
+        _btnAnalizar = CrearBotonIcono("btnAnalizarFusion", "Analizar Fusión", My.Resources.Resources.operations, New Point(621, 46), New Size(165, 30))
 
         AddHandler _btnSelFiltrados.Click, AddressOf btnSelFiltrados_Click
         AddHandler _btnDesmarcar.Click, AddressOf btnDesmarcarTodos_Click
@@ -332,14 +332,19 @@ Public Class FrmFusionPersonal
     End Sub
 
     Private Sub ConstruirTabEtapaE()
-        Dim pnlAccion As New Panel() With {.Dock = DockStyle.Bottom, .Height = 128, .Padding = New Padding(10)}
+        Dim pnlAccion As New Panel() With {.Name = "pnlAccionEtapaE", .Dock = DockStyle.Bottom, .Height = 128, .Width = Me.ClientSize.Width - 8, .Padding = New Padding(10)}
         Dim lblMot As New Label() With {.Text = "Motivo de la fusión (obligatorio para auditoría):", .AutoSize = True, .Location = New Point(12, 10), .Font = Utilitarios.ObtenerFuenteCache("Segoe UI", 9.0F, FontStyle.Bold)}
-        _txtMotivoFusion = New TextBox() With {.Name = "txtMotivoFusion", .Location = New Point(12, 32), .Size = New Size(720, 22), .MaxLength = 300, .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right, .PlaceholderText = "Ej. Consolidación de registro duplicado de técnico manteniendo historial de OT"}
+        _txtMotivoFusion = New TextBox() With {.Name = "txtMotivoFusion", .Location = New Point(12, 32), .Size = New Size(720, 22), .MaxLength = 300, .PlaceholderText = "Ej. Consolidación de registro duplicado de técnico manteniendo historial de OT"}
         _chkConfirmar = New CheckBox() With {.Name = "chkConfirmarFusion", .Location = New Point(12, 66), .AutoSize = True, .Text = "Confirmo consolidar los registros seleccionados conservando equivalencia e historial reversible."}
-        _btnEjecutarFusion = CrearBotonIcono("btnEjecutarFusion", "Ejecutar Fusión Transaccional", My.Resources.Resources.guardar_16x16, New Point(750, 56), New Size(242, 34))
-        _btnEjecutarFusion.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        _btnEjecutarFusion = CrearBotonIcono("btnEjecutarFusion", "Ejecutar Fusión Transaccional", My.Resources.Resources.guardar_16x16, New Point(730, 62), New Size(242, 32))
         AddHandler _btnEjecutarFusion.Click, AddressOf btnEjecutarFusion_Click
         pnlAccion.Controls.AddRange(New Control() {lblMot, _txtMotivoFusion, _chkConfirmar, _btnEjecutarFusion})
+        AddHandler pnlAccion.SizeChanged, Sub()
+                                              If _txtMotivoFusion IsNot Nothing AndAlso Not _txtMotivoFusion.IsDisposed Then
+                                                  _txtMotivoFusion.Width = Math.Max(260, pnlAccion.ClientSize.Width - 24)
+                                              End If
+                                          End Sub
+        UiLayoutHelper.VincularBarraDerecha(pnlAccion, 12, 62, 8, 32, _btnEjecutarFusion)
 
         _txtResumenFinal = New TextBox() With {
             .Name = "txtResumenFinalFusion",
@@ -401,12 +406,36 @@ Public Class FrmFusionPersonal
             CargarCandidatosDesdeBd()
             RecargarHistorialLotes()
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutWizardFusion()
             ActualizarNavegacion()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Fusión de Personal (Carga Inicial)", True, Me)
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub AjustarLayoutWizardFusion()
+        If _btnAnterior IsNot Nothing AndAlso _btnAnterior.Parent IsNot Nothing Then
+            Dim pnlNav As Control = _btnAnterior.Parent
+            UiLayoutHelper.DistribuirFilaBotones(pnlNav, New Button() {_btnAnterior, _btnSiguiente}, 12, 9, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, False)
+            _lblPaso.Left = _btnSiguiente.Right + 14
+            UiLayoutHelper.VincularBarraDerecha(pnlNav, 12, 9, 8, UiLayoutHelper.AltoBotonEstandar, _btnSalir)
+        End If
+        If _btnRefrescar IsNot Nothing AndAlso _btnRefrescar.Parent IsNot Nothing Then
+            Dim pnlSelTop As Control = _btnRefrescar.Parent
+            UiLayoutHelper.DistribuirFilaBotones(pnlSelTop, New Button() {_btnRefrescar, _btnDetectarDup}, _cmbFiltroModo.Right + 10, 7, 8, UiLayoutHelper.AltoBotonEstandar, 10, 6, False)
+            UiLayoutHelper.DistribuirFilaBotones(pnlSelTop, New Button() {_btnSelFiltrados, _btnDesmarcar, _btnLimpiarSel, _btnAntecedentes, _btnAnalizar}, 10, 45, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, False)
+        End If
+        If _btnIncTodasOt IsNot Nothing AndAlso _btnIncTodasOt.Parent IsNot Nothing Then
+            UiLayoutHelper.DistribuirFilaBotones(_btnIncTodasOt.Parent, New Button() {_btnIncTodasOt, _btnDesmTodasOt, _btnVerOtDetalle}, Math.Max(420, _lblResumenOtTab.Right + 16), 36, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, False)
+        End If
+        If _btnRefrescarHist IsNot Nothing AndAlso _btnRefrescarHist.Parent IsNot Nothing Then
+            UiLayoutHelper.DistribuirFilaBotones(_btnRefrescarHist.Parent, New Button() {_btnRefrescarHist, _btnRevertirLote, _btnExportHistXlsx, _btnExportHistPdf}, 10, 8, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, False)
+        End If
+        If _btnEjecutarFusion IsNot Nothing AndAlso _btnEjecutarFusion.Parent IsNot Nothing Then
+            UiLayoutHelper.VincularBarraDerecha(_btnEjecutarFusion.Parent, 12, 62, 8, 32, _btnEjecutarFusion)
+        End If
     End Sub
 
     Private Sub CargarCandidatosDesdeBd()

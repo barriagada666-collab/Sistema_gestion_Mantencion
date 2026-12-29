@@ -585,9 +585,9 @@ Partial Class FrmAdminNodos
         Me.GrpOperNodos.Controls.Add(Me.btnLimpiarNodo)
         Me.GrpOperNodos.Controls.Add(Me.btnSalirNodos)
         Me.GrpOperNodos.Controls.Add(Me.btnGuardar)
-        Me.GrpOperNodos.Location = New System.Drawing.Point(885, 387)
+        Me.GrpOperNodos.Location = New System.Drawing.Point(710, 382)
         Me.GrpOperNodos.Name = "GrpOperNodos"
-        Me.GrpOperNodos.Size = New System.Drawing.Size(123, 79)
+        Me.GrpOperNodos.Size = New System.Drawing.Size(298, 66)
         Me.GrpOperNodos.TabIndex = 3
         Me.GrpOperNodos.TabStop = False
         Me.GrpOperNodos.Text = "Operaciones"
@@ -605,39 +605,49 @@ Partial Class FrmAdminNodos
         Me.btnDatosTecnicos.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.btnDatosTecnicos.Location = New System.Drawing.Point(9, 144)
         Me.btnDatosTecnicos.Name = "btnDatosTecnicos"
-        Me.btnDatosTecnicos.Size = New System.Drawing.Size(138, 26)
+        Me.btnDatosTecnicos.Size = New System.Drawing.Size(148, 30)
         Me.btnDatosTecnicos.TabIndex = 24
         Me.btnDatosTecnicos.Text = "Ver Datos Técnicos"
+        Me.btnDatosTecnicos.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btnDatosTecnicos.UseVisualStyleBackColor = True
         '
         'btnLimpiarNodo
         '
         Me.btnLimpiarNodo.Image = Global.mantencion.My.Resources.Resources.clear
-        Me.btnLimpiarNodo.Location = New System.Drawing.Point(42, 33)
+        Me.btnLimpiarNodo.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnLimpiarNodo.Location = New System.Drawing.Point(108, 22)
         Me.btnLimpiarNodo.Name = "btnLimpiarNodo"
-        Me.btnLimpiarNodo.Size = New System.Drawing.Size(29, 29)
+        Me.btnLimpiarNodo.Size = New System.Drawing.Size(92, 30)
         Me.btnLimpiarNodo.TabIndex = 2
-        Me.ToolTip2.SetToolTip(Me.btnLimpiarNodo, "Limpiar")
+        Me.btnLimpiarNodo.Text = "Limpiar"
+        Me.btnLimpiarNodo.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.ToolTip2.SetToolTip(Me.btnLimpiarNodo, "Limpiar campos")
         Me.btnLimpiarNodo.UseVisualStyleBackColor = True
         '
         'btnSalirNodos
         '
         Me.btnSalirNodos.Image = Global.mantencion.My.Resources.Resources.salir
-        Me.btnSalirNodos.Location = New System.Drawing.Point(77, 33)
+        Me.btnSalirNodos.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnSalirNodos.Location = New System.Drawing.Point(208, 22)
         Me.btnSalirNodos.Name = "btnSalirNodos"
-        Me.btnSalirNodos.Size = New System.Drawing.Size(29, 29)
+        Me.btnSalirNodos.Size = New System.Drawing.Size(80, 30)
         Me.btnSalirNodos.TabIndex = 1
-        Me.ToolTip3.SetToolTip(Me.btnSalirNodos, "Salir")
+        Me.btnSalirNodos.Text = "Salir"
+        Me.btnSalirNodos.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.ToolTip3.SetToolTip(Me.btnSalirNodos, "Cerrar formulario")
         Me.btnSalirNodos.UseVisualStyleBackColor = True
         '
         'btnGuardar
         '
         Me.btnGuardar.Image = Global.mantencion.My.Resources.Resources.guardar
-        Me.btnGuardar.Location = New System.Drawing.Point(7, 33)
+        Me.btnGuardar.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnGuardar.Location = New System.Drawing.Point(10, 22)
         Me.btnGuardar.Name = "btnGuardar"
-        Me.btnGuardar.Size = New System.Drawing.Size(29, 29)
+        Me.btnGuardar.Size = New System.Drawing.Size(90, 30)
         Me.btnGuardar.TabIndex = 0
-        Me.ToolTip1.SetToolTip(Me.btnGuardar, "Guardar")
+        Me.btnGuardar.Text = "Guardar"
+        Me.btnGuardar.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
+        Me.ToolTip1.SetToolTip(Me.btnGuardar, "Guardar nodo")
         Me.btnGuardar.UseVisualStyleBackColor = True
         '
         'FrmAdminNodos

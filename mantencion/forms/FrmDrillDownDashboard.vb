@@ -57,7 +57,8 @@ Public Class FrmDrillDownDashboard
 
         _pnlTop = New Panel() With {
             .Dock = DockStyle.Top,
-            .Height = 82,
+            .Height = 94,
+            .Width = Me.ClientSize.Width,
             .BackColor = Utilitarios.ColorFondoPanel,
             .Padding = New Padding(12, 8, 12, 8)
         }
@@ -74,69 +75,52 @@ Public Class FrmDrillDownDashboard
             .Text = _subtitulo,
             .Font = New Font("Segoe UI", 8.75F, FontStyle.Regular),
             .ForeColor = Utilitarios.ColorPrimario,
-            .Location = New Point(14, 30),
-            .Size = New Size(640, 18),
-            .AutoEllipsis = True,
-            .Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+            .Location = New Point(14, 34),
+            .Size = New Size(620, 20),
+            .AutoEllipsis = True
         }
 
         _lblFiltro = New Label() With {
             .Text = "Buscar:",
             .Font = New Font("Segoe UI", 9.0F, FontStyle.Bold),
             .ForeColor = Utilitarios.ColorTextoPrincipal,
-            .Location = New Point(12, 54),
+            .Location = New Point(12, 62),
             .AutoSize = True
         }
 
         _txtFiltro = New TextBox() With {
-            .Location = New Point(70, 51),
-            .Size = New Size(320, 23),
+            .Location = New Point(72, 59),
+            .Size = New Size(340, 23),
             .Font = New Font("Segoe UI", 9.0F)
         }
         AddHandler _txtFiltro.TextChanged, AddressOf txtFiltro_TextChanged
 
         _btnXlsx = New Button() With {
             .Name = "btnDrillXlsx",
-            .Text = "Exportar XLSX",
-            .Size = New Size(134, 34),
-            .Location = New Point(672, 22),
-            .Anchor = AnchorStyles.Top Or AnchorStyles.Right,
-            .Image = New Bitmap(My.Resources.Resources.icono_excel1, New Size(16, 16)),
-            .ImageAlign = ContentAlignment.MiddleLeft,
-            .TextImageRelation = TextImageRelation.ImageBeforeText,
             .UseVisualStyleBackColor = True
         }
+        UiLayoutHelper.ConfigurarBotonAccion(_btnXlsx, "Exportar XLSX", My.Resources.Resources.icono_excel1, UiLayoutHelper.AltoBotonEstandar)
         AddHandler _btnXlsx.Click, AddressOf btnXlsx_Click
 
         _btnPdf = New Button() With {
             .Name = "btnDrillPdf",
-            .Text = "Exportar PDF",
-            .Size = New Size(126, 34),
-            .Location = New Point(812, 22),
-            .Anchor = AnchorStyles.Top Or AnchorStyles.Right,
-            .Image = New Bitmap(My.Resources.Resources.icono_pdf, New Size(16, 16)),
-            .ImageAlign = ContentAlignment.MiddleLeft,
-            .TextImageRelation = TextImageRelation.ImageBeforeText,
             .UseVisualStyleBackColor = True
         }
+        UiLayoutHelper.ConfigurarBotonAccion(_btnPdf, "Exportar PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar)
         AddHandler _btnPdf.Click, AddressOf btnPdf_Click
 
         _btnCerrar = New Button() With {
             .Name = "btnDrillCerrar",
-            .Text = "Cerrar",
-            .Size = New Size(96, 34),
-            .Location = New Point(944, 22),
-            .Anchor = AnchorStyles.Top Or AnchorStyles.Right,
-            .Image = New Bitmap(My.Resources.Resources.salir, New Size(16, 16)),
-            .ImageAlign = ContentAlignment.MiddleLeft,
-            .TextImageRelation = TextImageRelation.ImageBeforeText,
             .UseVisualStyleBackColor = True
         }
+        UiLayoutHelper.ConfigurarBotonAccion(_btnCerrar, "Cerrar", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar)
         AddHandler _btnCerrar.Click, Sub(s, e) Me.Close()
 
         _pnlTop.Controls.AddRange(New Control() {
             _lblTitulo, _lblSubtitulo, _lblFiltro, _txtFiltro, _btnXlsx, _btnPdf, _btnCerrar
         })
+        AddHandler _pnlTop.SizeChanged, AddressOf AjustarHeaderDrillDown
+        AjustarHeaderDrillDown(Me, EventArgs.Empty)
 
         _grilla = New DataGridView() With {
             .Dock = DockStyle.Fill,
@@ -182,6 +166,22 @@ Public Class FrmDrillDownDashboard
 
         ActualizarConteo()
         Utilitarios.AplicarTemaModerno(Me)
+        AjustarHeaderDrillDown(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub AjustarHeaderDrillDown(ByVal sender As Object, ByVal e As EventArgs)
+        If _pnlTop Is Nothing OrElse _pnlTop.IsDisposed Then Exit Sub
+        UiLayoutHelper.SepararVertical(_lblTitulo, _lblSubtitulo, 4, False)
+        UiLayoutHelper.SepararVertical(_lblSubtitulo, _txtFiltro, 6, False)
+        _lblFiltro.Top = _txtFiltro.Top + Math.Max(0, (_txtFiltro.Height - _lblFiltro.Height) \ 2)
+        UiLayoutHelper.VincularBarraDerecha(_pnlTop, 12, 28, 8, UiLayoutHelper.AltoBotonEstandar, _btnXlsx, _btnPdf, _btnCerrar)
+        Dim bordeDerechoTexto As Integer = Math.Max(220, _btnXlsx.Left - 14)
+        _lblSubtitulo.Width = Math.Max(180, bordeDerechoTexto - _lblSubtitulo.Left)
+        _txtFiltro.Width = Math.Max(180, Math.Min(420, bordeDerechoTexto - _txtFiltro.Left))
+        Dim altoNecesario As Integer = Math.Max(_txtFiltro.Bottom, _btnCerrar.Bottom) + 10
+        If _pnlTop.Height <> altoNecesario Then
+            _pnlTop.Height = altoNecesario
+        End If
     End Sub
 
     Private Sub FrmDrillDownDashboard_KeyDown(ByVal sender As Object, ByVal e As KeyEventArgs)

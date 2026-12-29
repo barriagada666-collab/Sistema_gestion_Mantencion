@@ -48,6 +48,22 @@ namespace mantencion.Tests
 
                     int totalButtons = 0;
                     var issues = new List<string>();
+                    string[] allowEmptyOffline = {
+                        "btnGestionPerfiles", "btnAgrDatosTecnicos", "btnEliminarDatoTecnico",
+                        "btnAgrFila", "btnDelFila", "btn_agr_tareas", "btn_Limpiar_tabla",
+                        "btn_buscar_personal_mp", "btnAgrfilaOt", "btnDelFilaOt", "btn_buscar_per",
+                        "btn_limpiar", "btnAgrTareas",
+                        // Botones inicializados con texto completo durante Load() en modo conectado:
+                        "btnSalirUser", "btnLimpiarUser", "btnDelUsuario", "btnActUsuario", "btnIngUsuario",
+                        "btn_buscar_tarea", "btnSalir", "btnElimTarea", "btnGuardar",
+                        "btn_guardar_turno", "btn_salir_turnos", "btn_agregar_personal",
+                        "btnBuscarDatos", "btnNuevoDato", "btnLimpiar",
+                        "btnBuscarDatoTecnico", "btnGuardarDatos", "btnLimpiarDatos", "btnExportarExcel", "btnExportarPdf", "btnSalirDatos",
+                        "btnBuscarMp", "btnExpExcel", "btnExpPdf", "btnGantt", "btn_Limpiar", "btnSalirInfMp",
+                        "btnBuscarCiclos", "btnExpListado", "btnExpPdfListado", "btnExpGantt",
+                        "btnBuscarOt", "btnExcExcel", "btnPdf", "btnSalirInfOt"
+                    };
+                    var emptyOfflineSet = new HashSet<string>(allowEmptyOffline, StringComparer.OrdinalIgnoreCase);
 
                     foreach (Type ft in formTypes)
                     {
@@ -91,7 +107,6 @@ namespace mantencion.Tests
                                     Rectangle inter = Rectangle.Intersect(r1, r2);
                                     if (inter.Width > 4 && inter.Height > 4)
                                     {
-                                        // Allow AutoSize labels intentionally adjacent to controls only if zero text collision, otherwise flag
                                         if (leaves[i] is Button || leaves[j] is Button)
                                             issues.Add($"{ft.Name}.{container.Name} button overlap: {leaves[i].Name} ({r1}) <-> {leaves[j].Name} ({r2})");
                                     }
@@ -109,12 +124,13 @@ namespace mantencion.Tests
                             bool clipH = txt.Trim().Length > 0 && btn.Height < pref.Height;
                             bool noIcon = txt.Trim().Length > 3 && !hasImg;
                             bool leadTrail = txt != txt.Trim();
-                            if (clipW || clipH || noIcon || leadTrail)
-                                issues.Add($"{ft.Name}.{btn.Name} ('{txt}'): {btn.Width}x{btn.Height} vs pref {pref.Width}x{pref.Height} img={hasImg} clipW={clipW} clipH={clipH} noIcon={noIcon} spaces={leadTrail}");
+                            bool missingText = string.IsNullOrWhiteSpace(txt) && !emptyOfflineSet.Contains(btn.Name);
+                            if (clipW || clipH || noIcon || leadTrail || missingText)
+                                issues.Add($"{ft.Name}.{btn.Name} ('{txt}'): {btn.Width}x{btn.Height} vs pref {pref.Width}x{pref.Height} img={hasImg} clipW={clipW} clipH={clipH} noIcon={noIcon} spaces={leadTrail} missingText={missingText}");
                         }
                     }
 
-                    Assert.True(totalButtons >= 130, $"Expected >=130 buttons, got {totalButtons}");
+                    Assert.True(totalButtons >= 150, $"Expected >=150 buttons, got {totalButtons}");
                     Assert.True(issues.Count == 0, "UI issues:\n" + string.Join("\n", issues));
 
                     string cfgSrc = File.ReadAllText(Path.Combine(repoRoot, @"mantencion\forms\FrmConfiguracionServidor.vb"));
@@ -137,10 +153,8 @@ namespace mantencion.Tests
                 try
                 {
                     mantencion.Usuario.LimpiarSesion();
-                    using (var logFrm = new mantencion.Login())
+                    using (var logFrm = TestHelpers.PrepareOffscreen(new mantencion.Login()))
                     {
-                        logFrm.StartPosition = FormStartPosition.Manual;
-                        logFrm.Location = new Point(-4000, -4000);
                         logFrm.Show();
                         Application.DoEvents();
                         Assert.Empty(logFrm.Controls.Find("cmbEntornoDestino", true));
@@ -151,10 +165,8 @@ namespace mantencion.Tests
                         logFrm.Close();
                     }
 
-                    using (var ac = new mantencion.FrmAcercaDe())
+                    using (var ac = TestHelpers.PrepareOffscreen(new mantencion.FrmAcercaDe()))
                     {
-                        ac.StartPosition = FormStartPosition.Manual;
-                        ac.Location = new Point(-4000, -4000);
                         ac.Show();
                         Application.DoEvents();
                         string expectedVer = mantencion.Utilitarios.ObtenerVersionAplicacion();
@@ -163,10 +175,8 @@ namespace mantencion.Tests
                         ac.Close();
                     }
 
-                    using (var ini = new mantencion.Inicio())
+                    using (var ini = TestHelpers.PrepareOffscreen(new mantencion.Inicio()))
                     {
-                        ini.StartPosition = FormStartPosition.Manual;
-                        ini.Location = new Point(-4000, -4000);
                         ini.Show();
                         Application.DoEvents();
                         string expectedVer = mantencion.Utilitarios.ObtenerVersionAplicacion();
@@ -174,10 +184,8 @@ namespace mantencion.Tests
                         ini.Close();
                     }
 
-                    using (var p = new mantencion.principal())
+                    using (var p = TestHelpers.PrepareOffscreen(new mantencion.principal(), new Size(1280, 760)))
                     {
-                        p.StartPosition = FormStartPosition.Manual;
-                        p.Location = new Point(-4000, -4000);
                         mantencion.Usuario.UsuarioAutenticado = true;
                         mantencion.Usuario.EsAdministrador = true;
                         p.Show();
@@ -234,9 +242,7 @@ namespace mantencion.Tests
                     }
                 };
 
-                using var gForm = new mantencion.FrmCartaGantt();
-                gForm.StartPosition = FormStartPosition.Manual;
-                gForm.Location = new Point(-4000, -4000);
+                using var gForm = TestHelpers.PrepareOffscreen(new mantencion.FrmCartaGantt());
                 gForm.EstablecerDatosGantt(regs, 2558, consultarTareasEnBd: false);
                 gForm.Show();
                 Application.DoEvents();
@@ -288,7 +294,7 @@ namespace mantencion.Tests
         {
             TestHelpers.RunInSta(() =>
             {
-                using var frm = new Form { Size = new Size(260, 420), StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                using var frm = TestHelpers.PrepareOffscreen(new Form(), new Size(260, 420));
                 var tvChk = new TreeView { CheckBoxes = true, Dock = DockStyle.Left, Width = 220 };
                 frm.Controls.Add(tvChk);
 
@@ -329,7 +335,7 @@ namespace mantencion.Tests
                 Assert.Equal(TreeViewHitTestLocations.StateImage, htChk.Location);
 
                 // También validar sin CheckBoxes (arbol3/arbol1/arbol4/arbol6/arbol9)
-                using var frmNoChk = new Form { Size = new Size(260, 260), StartPosition = FormStartPosition.Manual, Location = new Point(-4000, -4000) };
+                using var frmNoChk = TestHelpers.PrepareOffscreen(new Form(), new Size(260, 260));
                 var tvNoChk = new TreeView { CheckBoxes = false, Dock = DockStyle.Left, Width = 220 };
                 frmNoChk.Controls.Add(tvNoChk);
                 var rn0 = new TreeNode("Cambiaso Hnos. S.A.C.");
@@ -353,10 +359,18 @@ namespace mantencion.Tests
                 Color chkBgSample = bmp.GetPixel(geomR1b.PillRect.Right - 10, geomR1b.PillRect.Y + 5);
                 Assert.Equal(Color.FromArgb(227, 245, 248).ToArgb(), chkBgSample.ToArgb());
 
-                string previewPath = Path.Combine(Path.GetTempPath(), "tree_op1_sin_badge_preview.png");
-                bmp.Save(previewPath, System.Drawing.Imaging.ImageFormat.Png);
-                frmNoChk.Close();
-                frm.Close();
+                string previewPath = Path.Combine(Path.GetTempPath(), $"tree_op1_sin_badge_{Guid.NewGuid():N}.png");
+                try
+                {
+                    bmp.Save(previewPath, System.Drawing.Imaging.ImageFormat.Png);
+                    Assert.True(File.Exists(previewPath) && new FileInfo(previewPath).Length > 0);
+                }
+                finally
+                {
+                    try { if (File.Exists(previewPath)) File.Delete(previewPath); } catch { }
+                    frmNoChk.Close();
+                    frm.Close();
+                }
             });
         }
     }

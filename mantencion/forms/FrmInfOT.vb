@@ -160,10 +160,68 @@ Public Class FrmInfOT
             OT.ConfigurarMenuContextualOt(grillaInfOt, Me, True)
             ToolTip1.SetToolTip(grillaInfOt, "Doble clic para visualizar la OT · Clic derecho para visualizar, editar o copiar el N° de OT")
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutInfOt()
         Finally
             arbol5.EndUpdate()
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmInfOT_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutInfOt()
+    End Sub
+
+    Private Sub FrmInfOT_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutInfOt()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutInfOt()
+        If txtBuscarNodo5 IsNot Nothing AndAlso arbol5 IsNot Nothing Then
+            txtBuscarNodo5.Width = arbol5.Width
+            UiLayoutHelper.SepararVertical(txtBuscarNodo5, arbol5, 6, True)
+        End If
+
+        Dim xDer As Integer = If(arbol5 IsNot Nothing, arbol5.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        GrpFiltroInfOt2.Location = New Point(xDer, 24)
+        GrpFiltroInfOt2.Width = wDer
+
+        GrpFiltroFechas.Left = Math.Max(opcFechasOt.Right + 12, txtNumOtInfOt.Right + 18)
+        GrpFiltroFechas.Top = 22
+        GrpFiltroFechas.Width = Math.Max(GrpFiltroFechas.Width, chkNulas.Right + 12)
+        UiLayoutHelper.AjustarTituloSobrePanel(Label4, GrpFiltroFechas, 2)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btnBuscarOt, "Buscar", My.Resources.Resources.icono_buscar1, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Buscar órdenes de trabajo")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExcExcel, "XLSX", My.Resources.Resources.icono_excel1, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Exportar a Excel (.xlsx)")
+        UiLayoutHelper.ConfigurarBotonAccion(btnPdf, "PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Exportar a PDF")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirInfOt, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip4, "Cerrar informe de OT")
+
+        Dim botones() As Button = {btnBuscarOt, btnExcExcel, btnPdf, btnSalirInfOt}
+        Dim totalW As Integer = 0
+        For Each b As Button In botones
+            totalW += b.Width
+        Next
+        totalW += UiLayoutHelper.GapBotonesEstandar * (botones.Length - 1)
+
+        Dim yBtn As Integer = Math.Max(GrpFiltroFechas.Bottom, txtNumOtInfOt.Bottom) + 8
+        Dim xBtn As Integer = Math.Max(GrpFiltroFechas.Left, GrpFiltroInfOt2.ClientSize.Width - totalW - 12)
+        For Each b As Button In botones
+            b.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+            b.Location = New Point(xBtn, yBtn)
+            xBtn += b.Width + UiLayoutHelper.GapBotonesEstandar
+        Next
+
+        GrpFiltroInfOt2.Height = yBtn + UiLayoutHelper.AltoBotonEstandar + 10
+        UiLayoutHelper.AjustarTituloSobrePanel(Label3, GrpFiltroInfOt2, 2)
+
+        grillaInfOt.Location = New Point(xDer, GrpFiltroInfOt2.Bottom + 8)
+        grillaInfOt.Width = wDer
+        If arbol5 IsNot Nothing Then
+            grillaInfOt.Height = Math.Max(160, arbol5.Bottom - grillaInfOt.Top)
+        End If
     End Sub
 
     Private Sub ActualizarEstadoFiltrosModo()

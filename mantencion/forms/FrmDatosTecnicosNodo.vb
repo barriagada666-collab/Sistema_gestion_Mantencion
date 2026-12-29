@@ -46,12 +46,62 @@ Public Class FrmDatosTecnicosNodo
             End If
             grpFiltroDatosTecnicos.Enabled = False
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutDatosTecnicosNodo()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Datos Técnicos por Nodo (Carga Inicial)", True, Me)
         Finally
             arbol9.EndUpdate()
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmDatosTecnicosNodo_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutDatosTecnicosNodo()
+    End Sub
+
+    Private Sub FrmDatosTecnicosNodo_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutDatosTecnicosNodo()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutDatosTecnicosNodo()
+        If txtBuscarArbol IsNot Nothing AndAlso arbol9 IsNot Nothing Then
+            txtBuscarArbol.Width = arbol9.Width
+            UiLayoutHelper.SepararVertical(txtBuscarArbol, arbol9, 6, True)
+        End If
+
+        Dim xDer As Integer = If(arbol9 IsNot Nothing, arbol9.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        grpFiltroDatosTecnicos.Location = New Point(xDer, 26)
+        grpFiltroDatosTecnicos.Width = Math.Max(grpFiltroDatosTecnicos.Width, Math.Min(wDer, cmbGrupoDatoTecnico.Right + 16))
+        grpFiltroDatosTecnicos.Height = Math.Max(grpFiltroDatosTecnicos.Height, Math.Max(txtFiltroDescDatoTecnico.Bottom, cmbGrupoDatoTecnico.Bottom) + 12)
+        UiLayoutHelper.AjustarTituloSobrePanel(Label1, grpFiltroDatosTecnicos, 2)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btnBuscarDatoTecnico, "Buscar", My.Resources.Resources.icono_buscar1, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Buscar datos técnicos")
+        UiLayoutHelper.ConfigurarBotonAccion(btnGuardarDatos, "Guardar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Guardar cambios")
+        UiLayoutHelper.ConfigurarBotonAccion(btnLimpiarDatos, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, ToolTip6, "Limpiar tabla")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExportarExcel, "XLSX", My.Resources.Resources.icono_excel1, UiLayoutHelper.AltoBotonEstandar, ToolTip7, "Exportar a Excel (.xlsx)")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExportarPdf, "PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar, ToolTip7, "Exportar a PDF Corporativo (A4)")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirDatos, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Cerrar ventana")
+
+        Panel2.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        Panel2.Location = New Point(xDer, grpFiltroDatosTecnicos.Bottom + 24)
+        UiLayoutHelper.DistribuirFilaBotones(Panel2, New Button() {btnBuscarDatoTecnico, btnGuardarDatos, btnLimpiarDatos, btnExportarExcel, btnExportarPdf, btnSalirDatos}, 8, 8, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, True)
+        Panel2.Width = Math.Max(Panel2.Width, wDer)
+        UiLayoutHelper.AjustarTituloSobrePanel(Label3, Panel2, 2)
+
+        lblGrillaDatosTecnicos.Location = New Point(xDer, Panel2.Bottom + 10)
+        grillaDatosTecnicosNodo.Location = New Point(xDer, lblGrillaDatosTecnicos.Bottom + 6)
+        UiLayoutHelper.ConfigurarMicroBotonIcono(btnAgrDatosTecnicos, 28, 28, My.Resources.Resources.add, ToolTip5, "Agregar Datos Técnicos")
+        UiLayoutHelper.ConfigurarMicroBotonIcono(btnEliminarDatoTecnico, 28, 28, My.Resources.Resources.eliminar, ToolTip4, "Eliminar Dato Técnico")
+        Dim anchoGrilla As Integer = Math.Max(380, wDer - 38)
+        grillaDatosTecnicosNodo.Size = New Size(anchoGrilla, Math.Max(140, arbol9.Bottom - grillaDatosTecnicosNodo.Top))
+        btnAgrDatosTecnicos.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnEliminarDatoTecnico.Anchor = AnchorStyles.Top Or AnchorStyles.Right
+        btnAgrDatosTecnicos.Location = New Point(grillaDatosTecnicosNodo.Right + 8, grillaDatosTecnicosNodo.Top)
+        btnEliminarDatoTecnico.Location = New Point(grillaDatosTecnicosNodo.Right + 8, btnAgrDatosTecnicos.Bottom + 6)
     End Sub
 
     Private Sub arbol9_AfterSelect(ByVal sender As System.Object, ByVal e As System.Windows.Forms.TreeViewEventArgs) Handles arbol9.AfterSelect

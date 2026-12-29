@@ -118,7 +118,7 @@ Partial Class FrmCartaGantt
         Me.pnlCardHeaderGantt.Dock = System.Windows.Forms.DockStyle.Top
         Me.pnlCardHeaderGantt.Location = New System.Drawing.Point(0, 0)
         Me.pnlCardHeaderGantt.Name = "pnlCardHeaderGantt"
-        Me.pnlCardHeaderGantt.Size = New System.Drawing.Size(1280, 58)
+        Me.pnlCardHeaderGantt.Size = New System.Drawing.Size(1280, 62)
         Me.pnlCardHeaderGantt.TabIndex = 0
 
         Me.lblTituloGantt.AutoSize = True
@@ -132,7 +132,7 @@ Partial Class FrmCartaGantt
 
         Me.Label2.AutoSize = True
         Me.Label2.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular)
-        Me.Label2.Location = New System.Drawing.Point(13, 33)
+        Me.Label2.Location = New System.Drawing.Point(13, 37)
         Me.Label2.Name = "Label2"
         Me.Label2.Size = New System.Drawing.Size(44, 15)
         Me.Label2.TabIndex = 1
@@ -140,7 +140,7 @@ Partial Class FrmCartaGantt
 
         Me.lblDesdeGantt.AutoSize = True
         Me.lblDesdeGantt.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblDesdeGantt.Location = New System.Drawing.Point(60, 33)
+        Me.lblDesdeGantt.Location = New System.Drawing.Point(60, 37)
         Me.lblDesdeGantt.Name = "lblDesdeGantt"
         Me.lblDesdeGantt.Size = New System.Drawing.Size(76, 15)
         Me.lblDesdeGantt.TabIndex = 2
@@ -148,7 +148,7 @@ Partial Class FrmCartaGantt
 
         Me.Label3.AutoSize = True
         Me.Label3.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Regular)
-        Me.Label3.Location = New System.Drawing.Point(152, 33)
+        Me.Label3.Location = New System.Drawing.Point(152, 37)
         Me.Label3.Name = "Label3"
         Me.Label3.Size = New System.Drawing.Size(42, 15)
         Me.Label3.TabIndex = 3
@@ -156,7 +156,7 @@ Partial Class FrmCartaGantt
 
         Me.lblHastaGantt.AutoSize = True
         Me.lblHastaGantt.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
-        Me.lblHastaGantt.Location = New System.Drawing.Point(198, 33)
+        Me.lblHastaGantt.Location = New System.Drawing.Point(198, 37)
         Me.lblHastaGantt.Name = "lblHastaGantt"
         Me.lblHastaGantt.Size = New System.Drawing.Size(76, 15)
         Me.lblHastaGantt.TabIndex = 4
@@ -165,7 +165,7 @@ Partial Class FrmCartaGantt
         Me.lblResumenGantt.AutoSize = True
         Me.lblResumenGantt.Font = New System.Drawing.Font("Segoe UI", 9.0!, System.Drawing.FontStyle.Bold)
         Me.lblResumenGantt.ForeColor = System.Drawing.Color.FromArgb(2, 94, 135)
-        Me.lblResumenGantt.Location = New System.Drawing.Point(296, 33)
+        Me.lblResumenGantt.Location = New System.Drawing.Point(296, 37)
         Me.lblResumenGantt.Name = "lblResumenGantt"
         Me.lblResumenGantt.Size = New System.Drawing.Size(180, 15)
         Me.lblResumenGantt.TabIndex = 5
@@ -585,13 +585,13 @@ Partial Class FrmCartaGantt
         Me.pnlDetalleMeta.Dock = System.Windows.Forms.DockStyle.Top
         Me.pnlDetalleMeta.Location = New System.Drawing.Point(0, 0)
         Me.pnlDetalleMeta.Name = "pnlDetalleMeta"
-        Me.pnlDetalleMeta.Size = New System.Drawing.Size(1262, 46)
+        Me.pnlDetalleMeta.Size = New System.Drawing.Size(1262, 50)
         Me.pnlDetalleMeta.TabIndex = 0
 
         Me.lblDetalleCicloTitulo.AutoSize = True
         Me.lblDetalleCicloTitulo.Font = New System.Drawing.Font("Segoe UI", 9.5!, System.Drawing.FontStyle.Bold)
         Me.lblDetalleCicloTitulo.ForeColor = System.Drawing.Color.FromArgb(15, 45, 68)
-        Me.lblDetalleCicloTitulo.Location = New System.Drawing.Point(10, 4)
+        Me.lblDetalleCicloTitulo.Location = New System.Drawing.Point(10, 5)
         Me.lblDetalleCicloTitulo.Name = "lblDetalleCicloTitulo"
         Me.lblDetalleCicloTitulo.Size = New System.Drawing.Size(340, 17)
         Me.lblDetalleCicloTitulo.TabIndex = 0
@@ -600,7 +600,7 @@ Partial Class FrmCartaGantt
         Me.lblDetalleObsCompleta.AutoSize = True
         Me.lblDetalleObsCompleta.Font = New System.Drawing.Font("Segoe UI", 8.75!, System.Drawing.FontStyle.Regular)
         Me.lblDetalleObsCompleta.ForeColor = System.Drawing.Color.FromArgb(51, 65, 85)
-        Me.lblDetalleObsCompleta.Location = New System.Drawing.Point(10, 24)
+        Me.lblDetalleObsCompleta.Location = New System.Drawing.Point(10, 28)
         Me.lblDetalleObsCompleta.Name = "lblDetalleObsCompleta"
         Me.lblDetalleObsCompleta.Size = New System.Drawing.Size(260, 15)
         Me.lblDetalleObsCompleta.TabIndex = 1

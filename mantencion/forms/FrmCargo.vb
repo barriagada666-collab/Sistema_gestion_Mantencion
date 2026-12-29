@@ -1,18 +1,44 @@
 Public Class FrmCargo
     Private _toolTipCargo As ToolTip
     Private _vistaCargos As DataView
+    Private _lblFiltroCargo As Label
     Private _txtFiltroCargo As TextBox
 
     Public Sub New()
         InitializeComponent()
         txtDescCargo.MaxLength = 30
-        Dim lblF As New Label() With {.Text = "Filtrar cargos:", .AutoSize = True, .Location = New Point(13, 224)}
-        _txtFiltroCargo = New TextBox() With {.Name = "txtFiltroCargo", .Location = New Point(108, 221), .Size = New Size(320, 22), .PlaceholderText = "Código o descripción del cargo..."}
+        _lblFiltroCargo = New Label() With {.Name = "lblFiltroCargo", .Text = "Filtrar cargos:", .AutoSize = True, .Location = New Point(13, 180)}
+        _txtFiltroCargo = New TextBox() With {.Name = "txtFiltroCargo", .Location = New Point(108, 176), .Size = New Size(320, 22), .PlaceholderText = "Código o descripción del cargo..."}
         AddHandler _txtFiltroCargo.TextChanged, Sub() AplicarFiltroCargos()
-        grillaCargos.Location = New Point(13, 253)
-        grillaCargos.Size = New Size(994, 394)
+        grillaCargos.Location = New Point(13, 208)
+        grillaCargos.Size = New Size(994, 440)
         grillaCargos.Anchor = AnchorStyles.Top Or AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
-        Me.Controls.AddRange(New Control() {lblF, _txtFiltroCargo})
+        Me.Controls.AddRange(New Control() {_lblFiltroCargo, _txtFiltroCargo})
+    End Sub
+
+    Private Sub AjustarLayoutCargo()
+        UiLayoutHelper.ConfigurarBotonAccion(btn_buscar_cargo, "Buscar", My.Resources.Resources._16__Find_, UiLayoutHelper.AltoBotonEstandar, _toolTipCargo, "Buscar cargo existente")
+        btn_buscar_cargo.Location = New Point(txtDescCargo.Right + 14, txtDescCargo.Top + ((txtDescCargo.Height - btn_buscar_cargo.Height) \ 2))
+        GroupBox1.Width = Math.Max(GroupBox1.Width, btn_buscar_cargo.Right + 16)
+        GroupBox1.Height = Math.Max(GroupBox1.Height, Math.Max(txtDescCargo.Bottom, btn_buscar_cargo.Bottom) + 14)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btn_guardar_cargo, "Guardar", My.Resources.Resources.guardar, UiLayoutHelper.AltoBotonEstandar, _toolTipCargo, "Guardar cargo")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_eliminar_cargo, "Eliminar", My.Resources.Resources.eliminar, UiLayoutHelper.AltoBotonEstandar, _toolTipCargo, "Eliminar cargo")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_limpiar, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, _toolTipCargo, "Limpiar campos")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_salir, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, _toolTipCargo, "Cerrar ventana de cargos")
+
+        GroupBox2.Left = GroupBox1.Left
+        UiLayoutHelper.SepararVertical(GroupBox1, GroupBox2, 8, False)
+        UiLayoutHelper.DistribuirFilaBotones(GroupBox2, New Button() {btn_guardar_cargo, btn_eliminar_cargo, btn_limpiar, btn_salir}, 10, 22, 8, UiLayoutHelper.AltoBotonEstandar, 12, 10, True)
+
+        If _lblFiltroCargo IsNot Nothing AndAlso _txtFiltroCargo IsNot Nothing Then
+            _txtFiltroCargo.Left = _lblFiltroCargo.Right + 8
+            _txtFiltroCargo.Top = GroupBox2.Bottom + 10
+            _lblFiltroCargo.Top = _txtFiltroCargo.Top + Math.Max(0, (_txtFiltroCargo.Height - _lblFiltroCargo.Height) \ 2)
+            UiLayoutHelper.SepararVertical(_txtFiltroCargo, grillaCargos, 8, True)
+            grillaCargos.Left = GroupBox1.Left
+            grillaCargos.Width = Math.Max(320, Me.ClientSize.Width - grillaCargos.Left - 12)
+        End If
     End Sub
 
     Private Sub AplicarFiltroCargos()
@@ -151,9 +177,20 @@ Public Class FrmCargo
             _toolTipCargo.SetToolTip(btn_salir, "Cerrar ventana de cargos")
             CargarListadoCargos()
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutCargo()
         Finally
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmCargo_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutCargo()
+    End Sub
+
+    Private Sub FrmCargo_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutCargo()
+        End If
     End Sub
 
     Private Sub FrmCargo_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed

@@ -107,9 +107,9 @@ Partial Class FrmSeccion
         Me.GrpOperaciones.Controls.Add(Me.btnDelSeccion)
         Me.GrpOperaciones.Controls.Add(Me.btnUpdSeccion)
         Me.GrpOperaciones.Controls.Add(Me.btnIngSeccion)
-        Me.GrpOperaciones.Location = New System.Drawing.Point(13, 135)
+        Me.GrpOperaciones.Location = New System.Drawing.Point(13, 108)
         Me.GrpOperaciones.Name = "GrpOperaciones"
-        Me.GrpOperaciones.Size = New System.Drawing.Size(183, 71)
+        Me.GrpOperaciones.Size = New System.Drawing.Size(740, 62)
         Me.GrpOperaciones.TabIndex = 1
         Me.GrpOperaciones.TabStop = False
         Me.GrpOperaciones.Text = "Operaciones"
@@ -117,46 +117,61 @@ Partial Class FrmSeccion
         'btn_salir_seccion
         '
         Me.btn_salir_seccion.Image = Global.mantencion.My.Resources.Resources.salir
-        Me.btn_salir_seccion.Location = New System.Drawing.Point(143, 24)
+        Me.btn_salir_seccion.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btn_salir_seccion.Location = New System.Drawing.Point(640, 22)
         Me.btn_salir_seccion.Name = "btn_salir_seccion"
-        Me.btn_salir_seccion.Size = New System.Drawing.Size(29, 29)
+        Me.btn_salir_seccion.Size = New System.Drawing.Size(84, 30)
         Me.btn_salir_seccion.TabIndex = 4
+        Me.btn_salir_seccion.Text = "Salir"
+        Me.btn_salir_seccion.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btn_salir_seccion.UseVisualStyleBackColor = True
         '
         'btnLimpiarSeccion
         '
         Me.btnLimpiarSeccion.Image = Global.mantencion.My.Resources.Resources.clear
-        Me.btnLimpiarSeccion.Location = New System.Drawing.Point(107, 24)
+        Me.btnLimpiarSeccion.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnLimpiarSeccion.Location = New System.Drawing.Point(344, 22)
         Me.btnLimpiarSeccion.Name = "btnLimpiarSeccion"
-        Me.btnLimpiarSeccion.Size = New System.Drawing.Size(29, 29)
+        Me.btnLimpiarSeccion.Size = New System.Drawing.Size(96, 30)
         Me.btnLimpiarSeccion.TabIndex = 3
+        Me.btnLimpiarSeccion.Text = "Limpiar"
+        Me.btnLimpiarSeccion.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btnLimpiarSeccion.UseVisualStyleBackColor = True
         '
         'btnDelSeccion
         '
         Me.btnDelSeccion.Image = Global.mantencion.My.Resources.Resources.eliminar
-        Me.btnDelSeccion.Location = New System.Drawing.Point(72, 24)
+        Me.btnDelSeccion.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnDelSeccion.Location = New System.Drawing.Point(238, 22)
         Me.btnDelSeccion.Name = "btnDelSeccion"
-        Me.btnDelSeccion.Size = New System.Drawing.Size(29, 29)
+        Me.btnDelSeccion.Size = New System.Drawing.Size(98, 30)
         Me.btnDelSeccion.TabIndex = 2
+        Me.btnDelSeccion.Text = "Eliminar"
+        Me.btnDelSeccion.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btnDelSeccion.UseVisualStyleBackColor = True
         '
         'btnUpdSeccion
         '
         Me.btnUpdSeccion.Image = Global.mantencion.My.Resources.Resources.guardar
-        Me.btnUpdSeccion.Location = New System.Drawing.Point(37, 24)
+        Me.btnUpdSeccion.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnUpdSeccion.Location = New System.Drawing.Point(120, 22)
         Me.btnUpdSeccion.Name = "btnUpdSeccion"
-        Me.btnUpdSeccion.Size = New System.Drawing.Size(29, 29)
+        Me.btnUpdSeccion.Size = New System.Drawing.Size(110, 30)
         Me.btnUpdSeccion.TabIndex = 1
+        Me.btnUpdSeccion.Text = "Actualizar"
+        Me.btnUpdSeccion.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btnUpdSeccion.UseVisualStyleBackColor = True
         '
         'btnIngSeccion
         '
         Me.btnIngSeccion.Image = Global.mantencion.My.Resources.Resources.icono_escritura
-        Me.btnIngSeccion.Location = New System.Drawing.Point(2, 24)
+        Me.btnIngSeccion.ImageAlign = System.Drawing.ContentAlignment.MiddleLeft
+        Me.btnIngSeccion.Location = New System.Drawing.Point(12, 22)
         Me.btnIngSeccion.Name = "btnIngSeccion"
-        Me.btnIngSeccion.Size = New System.Drawing.Size(29, 29)
+        Me.btnIngSeccion.Size = New System.Drawing.Size(100, 30)
         Me.btnIngSeccion.TabIndex = 0
+        Me.btnIngSeccion.Text = "Ingresar"
+        Me.btnIngSeccion.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText
         Me.btnIngSeccion.UseVisualStyleBackColor = True
         '
         'FrmSeccion

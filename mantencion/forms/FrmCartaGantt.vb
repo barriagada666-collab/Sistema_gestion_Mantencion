@@ -105,6 +105,7 @@ Public Class FrmCartaGantt
             Utilitarios.HabilitarDobleBuffer(dgvTareasCicloDetalle)
 
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutGantt()
             AplicarEstilosLeyendaYDetalle()
             ConfigurarOrdenColumnasInfo()
             Utilitarios.AsegurarColumnaSeleccionGantt(grillaInfoGantt)
@@ -182,13 +183,81 @@ Public Class FrmCartaGantt
     End Sub
 
     Private Sub FrmCartaGantt_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutGantt()
         AjustarProporcionSplitters()
         AjustarAnchosInfoGantt()
     End Sub
 
     Private Sub FrmCartaGantt_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
         If Not Me.IsHandleCreated OrElse Me.WindowState = FormWindowState.Minimized Then Exit Sub
+        AjustarLayoutGantt()
         AjustarProporcionSplitters()
+    End Sub
+
+    Private Sub AjustarLayoutGantt()
+        UiLayoutHelper.SepararVertical(lblTituloGantt, lblDesdeGantt, 4, False)
+        Label2.Top = lblDesdeGantt.Top
+        Label3.Top = lblDesdeGantt.Top
+        lblHastaGantt.Top = lblDesdeGantt.Top
+        lblResumenGantt.Top = lblDesdeGantt.Top
+        If pnlCardHeaderGantt.Height < lblDesdeGantt.Bottom + 8 Then
+            pnlCardHeaderGantt.Height = lblDesdeGantt.Bottom + 8
+        End If
+        UiLayoutHelper.VincularBarraDerecha(pnlCardHeaderGantt, 12, 14, 8, UiLayoutHelper.AltoBotonEstandar, btnFiltrarMarcados, btnExpPdf, btnExpExcel, btnSalirGantt)
+        UiLayoutHelper.SepararVertical(lblDetalleCicloTitulo, lblDetalleObsCompleta, 4, False)
+        If pnlDetalleMeta.Height < lblDetalleObsCompleta.Bottom + 6 Then
+            pnlDetalleMeta.Height = lblDetalleObsCompleta.Bottom + 6
+        End If
+
+        ' Distribuir filtros y botones adaptándose al ancho disponible (1280px en 1 fila; <1220px pasa leyenda a 2a fila)
+        Dim cw As Integer = pnlCardFiltrosGantt.ClientSize.Width
+        If cw <= 200 Then cw = 1280
+        pnlLeyendaGantt.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+
+        Dim wNumMp As Integer = If(cw < 1300, 54, 66)
+        Dim wIdCiclo As Integer = If(cw < 1300, 50, 60)
+        Dim wEstado As Integer = If(cw < 1300, 88, 96)
+        Dim wZoom As Integer = If(cw < 1300, 82, 94)
+
+        lblBuscarNumMp.Left = 10
+        txtBuscarNumMp.Left = lblBuscarNumMp.Right + 4
+        txtBuscarNumMp.Width = wNumMp
+
+        lblBuscarIdCiclo.Left = txtBuscarNumMp.Right + 8
+        txtBuscarIdCiclo.Left = lblBuscarIdCiclo.Right + 4
+        txtBuscarIdCiclo.Width = wIdCiclo
+
+        lblBuscarGantt.Left = txtBuscarIdCiclo.Right + 8
+        txtBuscarGantt.Left = lblBuscarGantt.Right + 4
+
+        Dim wBtnBuscar As Integer = UiLayoutHelper.CalcularAnchoMinimoBoton(btnBuscarGantt)
+        Dim wBtnLimpiar As Integer = UiLayoutHelper.CalcularAnchoMinimoBoton(btnLimpiarGantt)
+        Dim wBtnToggle As Integer = UiLayoutHelper.CalcularAnchoMinimoBoton(btnToggleDetalle)
+        Dim anchoBotones As Integer = wBtnBuscar + wBtnLimpiar + wBtnToggle + 16
+        Dim anchoDerechaFijo As Integer = 8 + lblFiltroEstado.Width + 3 + wEstado + 8 + lblZoomGantt.Width + 3 + wZoom + 10 + anchoBotones + 12 + pnlLeyendaGantt.Width + 10
+        Dim wBuscarTxt As Integer = Math.Max(108, Math.Min(150, cw - txtBuscarGantt.Left - anchoDerechaFijo))
+        txtBuscarGantt.Width = wBuscarTxt
+
+        lblFiltroEstado.Left = txtBuscarGantt.Right + 8
+        cmbFiltroEstado.Left = lblFiltroEstado.Right + 3
+        cmbFiltroEstado.Width = wEstado
+
+        lblZoomGantt.Left = cmbFiltroEstado.Right + 8
+        cmbZoomGantt.Left = lblZoomGantt.Right + 3
+        cmbZoomGantt.Width = wZoom
+
+        UiLayoutHelper.DistribuirFilaBotones(pnlCardFiltrosGantt, New Button() {btnBuscarGantt, btnLimpiarGantt, btnToggleDetalle}, cmbZoomGantt.Right + 10, 10, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, False)
+
+        Dim xLeyenda As Integer = cw - pnlLeyendaGantt.Width - 10
+        If xLeyenda >= btnToggleDetalle.Right + 10 Then
+            pnlLeyendaGantt.Left = xLeyenda
+            pnlLeyendaGantt.Top = 13
+            pnlCardFiltrosGantt.Height = 50
+        Else
+            pnlLeyendaGantt.Left = 10
+            pnlLeyendaGantt.Top = 46
+            pnlCardFiltrosGantt.Height = 76
+        End If
     End Sub
 
     Private Sub AplicarEstilosLeyendaYDetalle()

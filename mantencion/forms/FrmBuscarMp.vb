@@ -1,4 +1,11 @@
 Public Class FrmBuscarMp
+    Private _dsPrecargado As DataSet
+    Private _ownerMp As FrmMp
+
+    Public Sub InicializarResultados(ByVal dsPrecargado As DataSet, Optional ByVal ownerMp As FrmMp = Nothing)
+        _dsPrecargado = dsPrecargado
+        _ownerMp = ownerMp
+    End Sub
 
     Private Sub FrmBuscarMp_Load(ByVal sender As System.Object, ByVal e As System.EventArgs) Handles MyBase.Load
         If Not Usuario.AutorizarModulo(Usuario.PermisoIngMp OrElse Usuario.PermisoGuardarMp OrElse Usuario.PermisoInformes, "Buscar Mantención Preventiva", Me) Then
@@ -9,22 +16,23 @@ Public Class FrmBuscarMp
         Me.KeyPreview = True
         Me.SuspendLayout()
         Try
-            Dim mant_prev As New MantPreventiva
-            Dim DS As New DataSet
+            Dim DS As DataSet = _dsPrecargado
+            If DS Is Nothing Then
+                DS = New DataSet
+                Dim mant_prev As New MantPreventiva
+                Dim targetMp As FrmMp = If(_ownerMp, FrmMp)
+                Dim idNodoBusq As String = If(targetMp Is Nothing OrElse String.IsNullOrWhiteSpace(targetMp.id_nodo_select), "1", targetMp.id_nodo_select)
+                Dim tipoMpBusq As String = If(targetMp Is Nothing OrElse String.IsNullOrWhiteSpace(targetMp.cmbTipoMp.Text), "Todos", targetMp.cmbTipoMp.Text)
+                mant_prev.CrgMpNodo(idNodoBusq, tipoMpBusq, DS)
+            End If
 
-            Dim idNodoBusq As String = If(String.IsNullOrWhiteSpace(FrmMp.id_nodo_select), "1", FrmMp.id_nodo_select)
-            Dim tipoMpBusq As String = If(String.IsNullOrWhiteSpace(FrmMp.cmbTipoMp.Text), "Todos", FrmMp.cmbTipoMp.Text)
-            mant_prev.CrgMpNodo(idNodoBusq, tipoMpBusq, DS)
-            If DS.Tables.Count > 0 AndAlso DS.Tables(0).Rows.Count > 0 Then
+            If DS.Tables.Count > 0 Then
                 grillaBuscarMp.DataSource = DS.Tables(0)
                 Dim grillas As New FormatoGrillas
                 grillas.grillasMp(grillaBuscarMp)
                 Utilitarios.AjustarColumnasGrilla(grillaBuscarMp)
-                Utilitarios.AplicarTemaModerno(Me)
-            Else
-                MsgBox("No hay datos para mostrar.", MsgBoxStyle.Exclamation, "Validación")
-                Me.BeginInvoke(New Action(AddressOf Me.Close))
             End If
+            Utilitarios.AplicarTemaModerno(Me)
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Buscar Mantención Preventiva", True, Me)
         Finally
@@ -43,7 +51,8 @@ Public Class FrmBuscarMp
                               Return row.Cells(idx).Value.ToString()
                           End Function
             Dim idMpSel As String = valCell(0).Trim()
-            Dim idNodoPrev As String = FrmMp.id_nodo_select
+            Dim targetMp As FrmMp = If(_ownerMp, FrmMp)
+            Dim idNodoPrev As String = targetMp.id_nodo_select
             Dim mp As New MantPreventiva
             mp.LimpiarFrmMp()
 
@@ -52,7 +61,7 @@ Public Class FrmBuscarMp
                 idNodoReal = If(String.IsNullOrWhiteSpace(idNodoPrev), "1", idNodoPrev)
             End If
 
-            With FrmMp
+            With targetMp
                 .txtIdMant.Text = idMpSel
                 .txtFrecuenciaMp.Text = valCell(1)
                 .txtTiempoAviso.Text = valCell(2)

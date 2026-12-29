@@ -37,8 +37,7 @@ Public Class FrmInfMantPrevCiclosMaq
             mant_preventiva.CrgCmbTipoMpGantt(cmbTipoMpGantt)
             Utilitarios.InicializarRangoPorDefecto(fecha_ini_inf_mp, fecha_fin_inf_mp)
             Utilitarios.AplicarTemaModerno(Me)
-            Label3.BringToFront()
-            Label4.BringToFront()
+            AjustarLayoutCiclosMaq()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Ciclos MP Varias Máquinas (Carga)", True, Me)
         Finally
@@ -46,6 +45,51 @@ Public Class FrmInfMantPrevCiclosMaq
             Arbol7.EndUpdate()
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmInfMantPrevCiclosMaq_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutCiclosMaq()
+    End Sub
+
+    Private Sub FrmInfMantPrevCiclosMaq_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutCiclosMaq()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutCiclosMaq()
+        If txtBuscarNodo7 IsNot Nothing AndAlso Arbol7 IsNot Nothing Then
+            txtBuscarNodo7.Width = Arbol7.Width
+            UiLayoutHelper.SepararVertical(txtBuscarNodo7, Arbol7, 6, True)
+        End If
+
+        Dim xDer As Integer = If(Arbol7 IsNot Nothing, Arbol7.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        Panel2.Location = New Point(xDer, 24)
+        Panel2.Size = New Size(Math.Max(Panel2.Width, cmbTipoMpGantt.Right + 14), Math.Max(Panel2.Height, Math.Max(fecha_fin_inf_mp.Bottom, cmbTipoMpGantt.Bottom) + 12))
+        UiLayoutHelper.AjustarTituloSobrePanel(Label4, Panel2, 2)
+
+        chkSoloCicloGantt.Location = New Point(Panel2.Right + 14, Panel2.Top + Math.Max(8, (Panel2.Height - chkSoloCicloGantt.Height) \ 2))
+
+        UiLayoutHelper.ConfigurarBotonAccion(btnBuscarCiclos, "Buscar", My.Resources.Resources.icono_buscar1, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Buscar ciclos")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExpListado, "XLSX", My.Resources.Resources.icono_excel1, UiLayoutHelper.AltoBotonEstandar, ToolTip4, "Exportar listado de ciclos a XLSX")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExpPdfListado, "PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar, ToolTip4, "Exportar listado de ciclos a PDF")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExpGantt, "Carta Gantt", My.Resources.Resources.Ícono__Gantt, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Reporte y Gráfico Gantt")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirInfMp, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Cerrar informe")
+
+        Panel1.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        Panel1.Location = New Point(xDer, Panel2.Bottom + 24)
+        UiLayoutHelper.DistribuirFilaBotones(Panel1, New Button() {btnBuscarCiclos, btnExpListado, btnExpPdfListado, btnExpGantt, btnSalirInfMp}, 8, 8, 8, UiLayoutHelper.AltoBotonEstandar, 10, 8, True)
+        Panel1.Width = Math.Max(Panel1.Width, wDer)
+        Label3.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        UiLayoutHelper.AjustarTituloSobrePanel(Label3, Panel1, 2)
+
+        grillaCiclosMaquinas.Location = New Point(xDer, Panel1.Bottom + 10)
+        grillaCiclosMaquinas.Width = wDer
+        If Arbol7 IsNot Nothing Then
+            grillaCiclosMaquinas.Height = Math.Max(140, Arbol7.Bottom - grillaCiclosMaquinas.Top)
+        End If
     End Sub
 
     Private Sub FrmInfMantPrevCiclosMaq_FormClosed(ByVal sender As Object, ByVal e As FormClosedEventArgs) Handles MyBase.FormClosed

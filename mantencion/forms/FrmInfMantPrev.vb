@@ -63,6 +63,7 @@ Public Class FrmInfMantPrev
             opcFechas.Checked = True
             ActualizarVisibilidadFiltros()
             Utilitarios.AplicarTemaModerno(Me)
+            AjustarLayoutInfMp()
         Catch ex As Exception
             RegistroErrores.MostrarYRegistrar(ex, "Informe Mantención Preventiva (Carga)", True, Me)
         Finally
@@ -70,6 +71,90 @@ Public Class FrmInfMantPrev
             Arbol2.EndUpdate()
             Me.ResumeLayout(True)
         End Try
+    End Sub
+
+    Private Sub FrmInfMantPrev_Shown(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Shown
+        AjustarLayoutInfMp()
+    End Sub
+
+    Private Sub FrmInfMantPrev_Resize(ByVal sender As Object, ByVal e As EventArgs) Handles MyBase.Resize
+        If Me.IsHandleCreated AndAlso Me.WindowState <> FormWindowState.Minimized Then
+            AjustarLayoutInfMp()
+        End If
+    End Sub
+
+    Private Sub AjustarLayoutInfMp()
+        If txtBuscarNodo IsNot Nothing AndAlso Arbol2 IsNot Nothing Then
+            txtBuscarNodo.Width = Arbol2.Width
+            UiLayoutHelper.SepararVertical(txtBuscarNodo, Arbol2, 6, True)
+        End If
+
+        Dim xDer As Integer = If(Arbol2 IsNot Nothing, Arbol2.Right + 14, 260)
+        Dim wDer As Integer = Math.Max(660, Me.ClientSize.Width - xDer - 12)
+
+        GrpFiltroInf.Left = xDer
+        GrpFiltroInf.Width = wDer
+
+        Dim xFiltroDinamico As Integer = GrpOpciones.Right + 12
+        lbltipoMpInf.Location = New Point(xFiltroDinamico, lblFechaIniInfMp.Top)
+        CmbTipoMp.Location = New Point(xFiltroDinamico, f_ini_inf_mp.Top)
+        GrpFiltroTareas.Location = New Point(xFiltroDinamico, GrpOpciones.Top)
+
+        UiLayoutHelper.ConfigurarBotonAccion(btnBuscarMp, "Buscar", My.Resources.Resources.icono_buscar1, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Buscar mantenciones")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExpExcel, "XLSX", My.Resources.Resources.icono_excel1, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Exportar a Excel (.xlsx)")
+        UiLayoutHelper.ConfigurarBotonAccion(btnExpPdf, "PDF", My.Resources.Resources.icono_pdf, UiLayoutHelper.AltoBotonEstandar, ToolTip1, "Exportar a PDF")
+        UiLayoutHelper.ConfigurarBotonAccion(btnGantt, "Carta Gantt", My.Resources.Resources.Ícono__Gantt, UiLayoutHelper.AltoBotonEstandar, ToolTip2, "Generar Carta Gantt")
+        UiLayoutHelper.ConfigurarBotonAccion(btn_Limpiar, "Limpiar", My.Resources.Resources.clear, UiLayoutHelper.AltoBotonEstandar, ToolTip4, "Limpiar tablas")
+        UiLayoutHelper.ConfigurarBotonAccion(btnSalirInfMp, "Salir", My.Resources.Resources.salir, UiLayoutHelper.AltoBotonEstandar, ToolTip3, "Cerrar informe")
+
+        Dim wRow1 As Integer = btnBuscarMp.Width + btnExpExcel.Width + btnExpPdf.Width + (UiLayoutHelper.GapBotonesEstandar * 2)
+        Dim wRow2 As Integer = btnGantt.Width + btn_Limpiar.Width + btnSalirInfMp.Width + (UiLayoutHelper.GapBotonesEstandar * 2)
+        Dim maxRowW As Integer = Math.Max(wRow1, wRow2)
+        Dim minRightAreaX As Integer = Math.Max(f_fin_inf_mp.Right, GrpFiltroTareas.Right) + 12
+        Dim xBarStart As Integer = Math.Max(minRightAreaX, GrpFiltroInf.ClientSize.Width - maxRowW - 12)
+
+        btnBuscarMp.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnExpExcel.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnExpPdf.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnGantt.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btn_Limpiar.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+        btnSalirInfMp.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+
+        Dim x1 As Integer = xBarStart + (maxRowW - wRow1)
+        btnBuscarMp.Location = New Point(x1, 20)
+        btnExpExcel.Location = New Point(btnBuscarMp.Right + UiLayoutHelper.GapBotonesEstandar, 20)
+        btnExpPdf.Location = New Point(btnExpExcel.Right + UiLayoutHelper.GapBotonesEstandar, 20)
+
+        Dim x2 As Integer = xBarStart + (maxRowW - wRow2)
+        btnGantt.Location = New Point(x2, 56)
+        btn_Limpiar.Location = New Point(btnGantt.Right + UiLayoutHelper.GapBotonesEstandar, 56)
+        btnSalirInfMp.Location = New Point(btn_Limpiar.Right + UiLayoutHelper.GapBotonesEstandar, 56)
+
+        If chkSoloCicloGantt IsNot Nothing Then
+            chkSoloCicloGantt.Anchor = AnchorStyles.Top Or AnchorStyles.Left
+            chkSoloCicloGantt.Location = New Point(Math.Max(xFiltroDinamico, x2), btnGantt.Bottom + 6)
+            GrpFiltroInf.Height = Math.Max(128, Math.Max(GrpOpciones.Bottom, chkSoloCicloGantt.Bottom) + 10)
+        Else
+            GrpFiltroInf.Height = Math.Max(128, Math.Max(GrpOpciones.Bottom, btnGantt.Bottom) + 10)
+        End If
+
+        lblGrillaMp.Left = xDer
+        grillaInfMant.Left = xDer
+        grillaInfMant.Width = wDer
+        lblCiclosMp.Left = xDer
+        grillaDetalleCicloMp.Left = xDer
+        grillaDetalleCicloMp.Width = wDer
+        TabDetalleCicloMp.Left = xDer
+        TabDetalleCicloMp.Width = wDer
+
+        UiLayoutHelper.SepararVertical(GrpFiltroInf, lblGrillaMp, 8, False)
+        UiLayoutHelper.SepararVertical(lblGrillaMp, grillaInfMant, 4, False)
+        UiLayoutHelper.SepararVertical(grillaInfMant, lblCiclosMp, 8, False)
+        UiLayoutHelper.SepararVertical(lblCiclosMp, grillaDetalleCicloMp, 4, False)
+        UiLayoutHelper.SepararVertical(grillaDetalleCicloMp, TabDetalleCicloMp, 10, True)
+        If Arbol2 IsNot Nothing Then
+            TabDetalleCicloMp.Height = Math.Max(140, Arbol2.Bottom - TabDetalleCicloMp.Top)
+        End If
     End Sub
 
     Private Sub ActualizarVisibilidadFiltros()
